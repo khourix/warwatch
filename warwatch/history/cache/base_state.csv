@@ -29,11 +29,11 @@ olenya,nodata,,2026-11-01,2026-10-23,0.00,apron,,apron:nodata:0.00::0:0:0:1;grou
 shaykovka,nodata,,2026-10-26,2026-10-28,0.00,apron,Burn scars seen on 2026-10-28 (114.8 ha).,apron:nodata:0.00::3:3:1:4;ground:nodata:-0.18::18:20:14:36
 mozdok,normal,2026-11-25,2026-11-25,2026-11-11,0.67,apron,,apron:normal:0.67:2026-11-25:2:1:0:3;ground:changed:10.00:2026-11-25:110:66:58:83
 novorossiysk,normal,2026-11-23,2026-11-23,,0.00,harbour,,harbour:normal:0.00:2026-11-23:25:25:19:30;ground:normal:0.00:2026-11-23:0:0:0:1
-longtian,normal,2026-11-24,2026-11-24,2026-10-29,0.00,apron,,apron:normal:0.00:2026-11-24:1:1:0:1;ground:normal:0.54:2026-11-24:28:26:18:66
+longtian,normal,2026-11-24,2026-11-24,2026-11-28,0.00,apron,,apron:normal:0.00:2026-11-24:1:1:0:1;ground:normal:0.54:2026-11-24:28:26:18:66
 huian,normal,2026-11-24,2026-11-24,2026-11-13,0.00,apron,,apron:normal:0.00:2026-11-24:2:2:2:3;ground:normal:0.51:2026-11-24:64:56:39:95
-zhangzhou,nodata,,2026-11-17,2026-11-21,1.35,apron,,apron:nodata:1.35::5:3:1:5;ground:nodata:-0.90::44:56:42:126
-shuimen,normal,2026-11-19,2026-11-19,2026-10-19,0.00,apron,,apron:normal:0.00:2026-11-19:0:0:0:0;ground:normal:0.00:2026-11-19:28:28:23:43
-ningbo_zhuangqiao,nodata,,2026-11-14,2026-11-20,2.02,apron,,apron:nodata:2.02::12:9:8:12;harbour:nodata:1.00::10:9:7:11;ground:nodata:1.79::168:123:98:171
+zhangzhou,nodata,,2026-11-17,2026-11-28,1.35,apron,,apron:nodata:1.35::5:3:1:5;ground:nodata:-0.90::44:56:42:126
+shuimen,normal,2026-11-19,2026-11-19,2026-11-28,0.00,apron,,apron:normal:0.00:2026-11-19:0:0:0:0;ground:normal:0.00:2026-11-19:28:28:23:43
+ningbo_zhuangqiao,nodata,,2026-11-14,2026-11-28,2.02,apron,,apron:nodata:2.02::12:9:8:12;harbour:nodata:1.00::10:9:7:11;ground:nodata:1.79::168:123:98:171
 hsinchu,normal,2026-11-19,2026-11-19,2026-11-17,-0.67,apron,,apron:normal:-0.67:2026-11-19:7:8:7:11;harbour:normal:0.00:2026-11-19:1:1:0:3;ground:normal:-0.53:2026-11-19:73:90:68:235
 ching_chuan_kang,normal,2026-11-19,2026-11-19,2026-11-17,1.35,apron,,apron:normal:1.35:2026-11-19:6:4:2:8;ground:normal:-1.65:2026-11-19:154:202:177:361
 chiayi,normal,2026-11-19,2026-11-19,2026-11-17,-0.34,apron,,apron:normal:-0.34:2026-11-19:14:15:13:23;ground:normal:-1.13:2026-11-19:74:100:82:145
@@ -52,7 +52,7 @@ basa,normal,2026-11-22,2026-11-22,2026-11-24,0.00,apron,Burn scars seen on 2026-
 bautista,normal,2026-11-21,2026-11-21,2026-11-25,0.00,apron,,apron:normal:0.00:2026-11-21:6:6:4:9;harbour:normal:-2.02:2026-11-21:5:8:6:10;ground:normal:-1.01:2026-11-21:17:20:17:23
 cam_ranh,normal,2026-11-22,2026-11-22,2026-11-17,-1.35,apron,,apron:normal:-1.35:2026-11-22:10:13:10:15;harbour:changed:2.70:2026-11-22:21:17:15:21;ground:normal:-0.47:2026-11-22:43:47:42:92
 sunan,nodata,,2026-10-29,2026-11-20,1.35,apron,,apron:nodata:1.35::9:7:5:9;ground:nodata:0.37::69:58:38:128
-sohae,nodata,,2026-10-23,2026-11-20,-1.03,ground,,ground:nodata:-1.03::71:194:92:577
+sohae,nodata,,2026-10-23,2026-11-28,-1.03,ground,,ground:nodata:-1.03::71:194:92:577
 wonsan_kalma,nodata,,2026-11-17,2026-11-24,0.00,apron,,apron:nodata:0.00::2:2:1:7;harbour:nodata:0.97::26:20:14:33;ground:nodata:0.67::15:14:13:30
 sinpo,nodata,,2026-11-17,2026-11-24,0.10,harbour,,harbour:nodata:0.10::17:17:12:25;ground:nodata:-0.29::54:56:48:84
 osan,nodata,,2026-11-17,2026-11-27,1.35,apron,,apron:nodata:1.35::6:4:3:6;ground:nodata:-0.06::310:311:298:333
@@ -134,7 +134,7 @@ israel_sdot_micha,normal,2026-11-22,2026-11-22,2026-11-22,-1.20,ground,,ground:n
 ru_luga_26_missile_brigade,normal,2026-11-22,2026-11-22,2026-11-26,-0.16,ground,,ground:normal:-0.16:2026-11-22:161:171:128:277
 by_asipovichy_465_missile_brigade,normal,2026-11-22,2026-11-22,2026-11-10,-0.22,ground,,ground:normal:-0.22:2026-11-22:157:160:147:178
 ru_yelnya_camp,changed,2026-11-24,2026-11-24,2026-10-28,-2.88,ground,Burn scars seen on 2026-10-28 (761.8 ha).,ground:changed:-2.88:2026-11-24:0:170:118:1956
-crimea_kurhanne_s400,nodata,,2026-11-02,2026-11-08,-1.04,ground,,ground:nodata:-1.04::2:71:0:115
+crimea_kurhanne_s400,nodata,,2026-11-03,2026-11-08,0.81,ground,,ground:nodata:0.81::138:120:105:150
 crimea_cape_zyuk_airdef,in,2026-11-21;2026-11-22,2026-11-22,2026-11-26,7.42,ground,Burn scars seen on 2026-11-06 (3.8 ha).,ground:in:7.42:2026-11-21/2026-11-22:31:20:19:23
 ru_gelendzhik_s400,normal,2026-11-23,2026-11-23,2026-11-25,1.57,ground,,ground:normal:1.57:2026-11-23:117:109:102:114
 kp_sino_ri,nodata,,2026-11-16,2026-11-20,-0.33,ground,,ground:nodata:-0.33::27:37:14:214
@@ -149,7 +149,7 @@ cn_613_brigade_shangrao,normal,2026-11-24,2026-11-24,2026-11-26,-0.53,ground,,gr
 cn_614_brigade_yongan,nodata,,2026-11-17,2026-11-26,-0.41,ground,,ground:nodata:-0.41::252:274:228:354
 cn_615_brigade_meizhou,normal,2026-11-22,2026-11-22,2026-11-21,-0.96,ground,,ground:normal:-0.96:2026-11-22:239:276:154:331
 cn_616_brigade_ganzhou,normal,2026-11-22,2026-11-22,2026-10-30,-1.49,ground,,ground:normal:-1.49:2026-11-22:267:342:280:591
-cn_617_brigade_jinhua,normal,2026-11-19,2026-11-19,2026-11-10,-1.55,ground,,ground:normal:-1.55:2026-11-19:250:324:291:444
+cn_617_brigade_jinhua,normal,2026-11-19,2026-11-19,2026-11-28,-1.55,ground,,ground:normal:-1.55:2026-11-19:250:324:291:444
 pk_akro_garrison,nodata,,2026-11-17,2026-11-23,-0.67,ground,,ground:nodata:-0.67::35:37:34:42
 pk_gujranwala_garrison,nodata,,2026-11-09,2026-11-27,1.05,ground,,ground:nodata:1.05::81:50:30:93
 pk_sargodha_garrison,nodata,,2026-11-02,2026-11-25,-0.79,ground,,ground:nodata:-0.79::87:94:77:135
