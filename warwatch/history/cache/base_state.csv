@@ -52,7 +52,7 @@ basa,normal,2026-11-22,2026-11-22,2026-11-24,0.00,apron,Burn scars seen on 2026-
 bautista,normal,2026-11-21,2026-11-21,2026-11-25,0.00,apron,,apron:normal:0.00:2026-11-21:6:6:4:9;harbour:normal:-2.02:2026-11-21:5:8:6:10;ground:normal:-1.01:2026-11-21:17:20:17:23
 cam_ranh,normal,2026-11-22,2026-11-22,2026-11-17,-1.35,apron,,apron:normal:-1.35:2026-11-22:10:13:10:15;harbour:changed:2.70:2026-11-22:21:17:15:21;ground:normal:-0.47:2026-11-22:43:47:42:92
 sunan,nodata,,2026-10-29,2026-11-20,1.35,apron,,apron:nodata:1.35::9:7:5:9;ground:nodata:0.37::69:58:38:128
-sohae,nodata,,2026-11-03,2026-11-28,-0.78,ground,,ground:nodata:-0.78::232:419:160:696
+sohae,nodata,,2026-11-04,2026-11-28,-0.33,ground,,ground:nodata:-0.33::137:172:71:577
 wonsan_kalma,nodata,,2026-11-17,2026-11-24,0.00,apron,,apron:nodata:0.00::2:2:1:7;harbour:nodata:0.97::26:20:14:33;ground:nodata:0.67::15:14:13:30
 sinpo,nodata,,2026-11-17,2026-11-24,0.10,harbour,,harbour:nodata:0.10::17:17:12:25;ground:nodata:-0.29::54:56:48:84
 osan,nodata,,2026-11-17,2026-11-27,1.35,apron,,apron:nodata:1.35::6:4:3:6;ground:nodata:-0.06::310:311:298:333
