@@ -28,7 +28,7 @@ export type BriefTheatre = {
 }
 export type Brief = {
   generated: string; demo: boolean; eventsThrough: string; headline: string
-  counts: { tells: number; bases: number; theatres: number; signals: number; strong: number }
+  counts: { tells: number; bases: number; theatres: number; signals: number; strong: number; basesWatched?: number }
   global: { level: Level; score: number | null; lead: string }
   regions: { id: string; name: string; theatres: string[]; level: Level; lead: string }[]
   theatres: BriefTheatre[]; feed: FeedItem[]
@@ -44,7 +44,8 @@ export type Health = { statuses: Record<string, number>; sources: { source: stri
    Watch is 50 and Critical 90 by construction; older data has no field, and then the app draws 50 and 90 and no Elevated line. */
 export type Lines = { watch: number; elevated: number; critical: number }
 export type Gates = { bss: number; auc: number; auc_lo: number; auc_hi: number; shuffle_p_auc: number; shuffle_p_bss?: number; bss_positive: boolean; auc_lo_above_half: boolean; beats_shuffled: boolean; pass: boolean }
-export type Tell = { id: string; name: string; on: boolean; date: string | null; says: string; cases: string; record: TellRecord | null }
+/* short: an optional label written by the contract (proposal 17); where it is missing the full name wraps, never cut */
+export type Tell = { id: string; name: string; short?: string; on: boolean; date: string | null; says: string; cases: string; record: TellRecord | null }
 /* a tripwire's past: fired `episodes` times since `first`, `hits` of them followed by an event; it fired before `caught` of `events` past events */
 export type TellRecord = { hits?: number; episodes?: number; caught?: number; events?: number; first?: string; last?: string; theatres?: number }
 /* military aircraft broadcasting over a theatre, about every half hour for 48 hours: [time, count] */
@@ -69,7 +70,7 @@ export type Theatre = {
 }
 export type Usual = { median: number; low: number; high: number; days: number }
 export type Question = { q: string; word: string; say: string; series: string; label: string; url: string; last: string; value: number; usual: Usual | null }
-export type ContextNumber = { id: string; label: string; value: number; last: string; change7: number | null; usual: Usual | null; source: string; licence: string; url: string; untested: boolean }
+export type ContextNumber = { id: string; label: string; short?: string; value: number; last: string; change7: number | null; usual: Usual | null; source: string; licence: string; url: string; untested: boolean }
 export type Signal = { id: string; label: string; group: Group; sub: string; theatre: string; z: number | null; status: string; stale: string; last: string; lagging: boolean; kind: string; why: string; url: string; event: string | null; untested?: boolean; spark: (number | null)[] }
 export type Signals = { generated: string; groups: Record<Group, string>; signals: Signal[] }
 /* west, south, east, north: the ground a satellite chip covers, so the map can lay it in place */
@@ -201,7 +202,9 @@ export const ago = (now: Date, d: string) => { const n = daysBetween(now, d); re
 /* Tripwires by their short names (the feed and the prototype's), falling back to the name the data carries */
 const WIRE: Record<string, string> = { departure: 'Embassy drawdown', leave: 'Advisories raised', airlines: 'Airliners thin out', tankers: 'Tankers forward', airspace: 'Airspace closed',
   sea: 'Sea firing warnings', wave: 'Strike waves', bases: 'Bases emptying', diverted: 'Flights diverted', bizjets: 'Bizjets fly out', dark: 'Ships go dark', civil: 'Civil defence' }
-export const wireName = (x: { id: string; name: string }) => WIRE[x.id] || x.name
+export const wireName = (x: { id: string; name: string; short?: string }) => x.short || WIRE[x.id] || x.name
+/* a situation figure's label: its short label, else the label without its trailing source in brackets (never cut) */
+export const figName = (c: { label: string; short?: string }) => c.short || c.label.replace(/\s*\([^)]*\)\s*$/, '')
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
 export const countWord = (n: number) => NUM[n] ?? String(n)
 

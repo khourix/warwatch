@@ -27,6 +27,7 @@ import re
 import config as C
 import geo
 import share
+from tells import SHORT as _TELL_SHORT
 
 SCHEMA = "warwatch/v1"
 GROUPS = {"logistics": "Logistics", "financial": "Markets", "behavioral": "People", "information": "News", "geospatial": "Physical"}
@@ -349,7 +350,7 @@ SITUATION_SKIP = ("state_dep_", "state_main_", "state_od_")
 
 
 def situation(data, t):
-    """Added November 2026: [{id, label, value, last, change7, usual, source, licence, url, untested}] for the theatre's context
+    """Added November 2026: [{id, label, short, value, last, change7, usual, source, licence, url, untested}] for the theatre's context
     numbers (SITUATION), in that order. A series with no points yet is left out, so a card appears with its first data."""
     out = []
     for pre, src, lic in SITUATION:
@@ -362,7 +363,7 @@ def situation(data, t):
             by = dict(pts)
             last_d = dt.date.fromisoformat(pts[-1][0][:10]) if len(pts[-1][0]) >= 10 else None
             prev = by.get((last_d - dt.timedelta(days=7)).isoformat()) if last_d else None
-            out.append({"id": s["id"], "label": s["l"], "value": round(pts[-1][1], 2), "last": pts[-1][0],
+            out.append({"id": s["id"], "label": s["l"], "short": re.sub(r"\s*\([^)]*\)\s*$", "", s["l"]), "value": round(pts[-1][1], 2), "last": pts[-1][0],
                         "change7": None if prev is None else round(pts[-1][1] - prev, 2), "usual": _usual(pts),
                         "source": src, "licence": lic, "url": s.get("url", ""), "untested": bool(s.get("ut"))})
     return out
@@ -591,7 +592,7 @@ def brief(data):
     mo = data.get("model") or {}
     g = data.get("global") or {}
     return _head("brief", data["generated"], demo=bool(data.get("demo")), eventsThrough=(data.get("events") or {}).get("through", ""),
-                 headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths)), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
+                 headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
                  regions=[{"id": r["id"], "name": r["name"], "theatres": r["kids"], "level": r["level"], "lead": r.get("lead")} for r in data.get("regions") or []],
                  theatres=ths, feed=feed(data)[:400],
                  model={"version": mo.get("v"), "fitted": mo.get("fitted"), "active": bool(mo.get("active")), "gates": mo.get("gates")},
@@ -610,7 +611,7 @@ def theatre(data, t):
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
-                 tells=[{"id": x.get("id", ""), "name": x["n"], "on": bool(x.get("on")), "date": x.get("date"), "says": x.get("says", ""),
+                 tells=[{"id": x.get("id", ""), "name": x["n"], "short": _TELL_SHORT.get(x.get("id", "")), "on": bool(x.get("on")), "date": x.get("date"), "says": x.get("says", ""),
                          "cases": x.get("cases", ""), "record": x.get("rec")} for x in v.get("tells") or []],
                  groups=_groups(data, t, top=4),
                  official=[{"name": o["n"], "id": o["id"], "date": o["d"], "value": o["v"]} for o in v.get("official") or []],

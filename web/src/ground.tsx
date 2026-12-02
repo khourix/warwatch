@@ -1,13 +1,11 @@
 import { gradeAll, gradeClass, GRADE_WORD, GRADE_SAYS } from './grade'
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { motion } from 'motion/react'
-import { Satellite, Flame, Plane, Ship, TriangleAlert, ExternalLink, ImageIcon } from 'lucide-react'
-import { focusOnMap } from './sat'
-import { useBase, asset, baseState, shortDate, short, ago, parseGen, emergency, heatColour,
+import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useBase, asset, baseState, shortDate, short, emergency,
   type Brief, type LiveMap, type Route, type BasePart, type BaseFile, type Pic, type MapBase, type Theatre, type AirKey, type MapAirport } from './data'
-import { Spark, Lnk, Tag, Facts, Block, Note, Skeleton, Failed, listAnim, useWidth, Explain } from './ui'
-import { Crumbs } from './views'
-import { usePrefs, fmtAlt } from './settings'
+import { Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape } from './ui'
+import { Crumbs, Tile } from './views'
+import { Pager, Keys, Swipe, Segs, usePager, useArrowKeys } from './pane'
 
 /* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
    theatres/<id>.json (aircraft48h) and bases/<id>.json. */
@@ -24,74 +22,87 @@ export const KIND: Record<string, string> = { air: 'Air base', naval: 'Naval bas
 export const rankBase = (b: MapBase) => (({ out: 5, in: 5, changed: 4, normal: 2, optical: 1, nodata: 0 } as Record<string, number>)[b.state] || 0) * 10 + Math.abs(b.z || 0)
 
 /* ---------------------------------------------------------------- the theatre's Ground tab */
-export function GroundTab({ id, t, live, brief, go }: { id: string; t: Theatre; live?: LiveMap; brief: Brief; go: Go }) {
-  const now = parseGen(brief.generated)
-  const [all, setAll] = useState(false)
-  if (!live) return <Skeleton lines={6} />
-  const bases = live.bases.filter(b => b.theatres.includes(id)).sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
-  const news = live.incidents.filter(x => x.th === id && x.t).sort((a, b) => (b.d || '').localeCompare(a.d || ''))
-  const grades = gradeAll(live.incidents)
-  const fires = live.fires.filter(f => f.theatre === id).sort((a, b) => b.score - a.score || b.mw - a.mw)
-  const ships = live.ships.filter(s => s.th === id)
-  const warn = live.warnings.filter(w => w.theatre === id)
-  const shown = all ? bases : bases.slice(0, 8)
-  return <>
-    <Block title="Watched bases" aside="Sentinel-1 radar, about every two days">
+/* One screen (proposal 4): the watched bases eight to a page, changed first, as pictures with their state and radar line; the
+   reports on the ground three to a page, folded by incident; and the air picture as five small lines. Heat and ships are on the
+   map and on the Ground page. */
+const fold = (L: LiveMap['incidents']) => {
+  const out: { x: LiveMap['incidents'][number]; more: number }[] = [], at = new Map<string, number>()
+  for (const x of L) { const k = `${(x.d || '').slice(0, 10)}|${(x.loc || '').toLowerCase()}`; const i = x.loc ? at.get(k) : undefined
+    if (i != null) { out[i].more++; continue } at.set(k, out.length); out.push({ x, more: 0 }) }
+  return out
+}
+export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: Theatre; live?: LiveMap; brief: Brief; go: Go; phone?: boolean }) {
+  const bases = useMemo(() => live ? live.bases.filter(b => b.theatres.includes(id)).sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name)) : [], [live, id])
+  const news = useMemo(() => live ? fold(live.incidents.filter(x => x.th === id && x.t).sort((a, b) => (b.d || '').localeCompare(a.d || ''))) : [], [live, id])
+  const grades = useMemo(() => gradeAll(live?.incidents || []), [live])
+  const bp = usePager(bases, phone ? 6 : 8, id), np = usePager(news, 3, id)
+  if (!live) return <Shape kind="tiles" n={8} />
+  const basesTile = (
+    <Tile title="Watched bases" aside={phone ? bp.pages > 1 && <Pager {...bp} label="bases" /> : <span className="flex items-center justify-end gap-3"><span>changed first · Sentinel-1 radar about every two days</span><Pager {...bp} label="bases" dots keys /></span>}>
       {bases.length === 0 ? <p className="text-[12.5px] text-fg3">No base in this theatre is watched yet.</p>
-        : <ul>{shown.map((b, i) => <li key={b.id} className="border-t border-line first:border-0"><BaseRow b={b} i={i} go={go} /></li>)}</ul>}
-      {bases.length > 8 && <button onClick={() => setAll(!all)} aria-expanded={all} className="lnk mt-2 text-[12px]">{all ? 'Show the first 8' : `Show all ${bases.length} bases`}</button>}
-    </Block>
-    {news.length > 0 && <Block title="Reported on the ground" aside={<><Explain k="evidence">graded by source</Explain>, not checked by WarWatch</>}>
-      <ol className="relative ml-[5px] border-l border-line2 pl-4">
-        {news.slice(0, 8).map((x, i) => (
-          <li key={i} className="relative pb-3 last:pb-0">
-            <i aria-hidden className="absolute -left-[20.5px] top-[6px] h-[7px] w-[7px] rounded-full border-[1.5px] border-fg3 bg-s1" />
-            <p className="flex min-w-0 items-center gap-2 text-[11px] leading-none text-fg3">{(() => { const g = grades.get(x) || 'single'; return <span className={gradeClass(g)} title={GRADE_SAYS[g]}>{GRADE_WORD[g]}</span> })()}<span className="min-w-0 truncate">{[x.d && shortDate(x.d.slice(0, 10)), x.loc, x.src].filter(Boolean).join(' · ')}</span></p>
-            <p className="mt-1 text-[12.5px] leading-[1.35] text-fg">{x.u ? <a href={x.u} target="_blank" rel="noreferrer" className="hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{(x.t || '').replace(/ - [^-]*$/, '')}<span className="sr-only"> (opens the report)</span></a> : (x.t || '').replace(/ - [^-]*$/, '')}</p>
+        : <ul className={`grid gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}>{bp.slice.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
+    </Tile>)
+  const newsTile = (
+    <Tile title="Reported on the ground" aside={news.length > 3 ? <Pager {...np} label="reports" /> : news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
+      {news.length === 0 ? <p className="text-[12.5px] text-fg3">No report from this theatre in the last week.</p> : <ol>
+        {np.slice.map(({ x, more }, i) => (
+          <li key={i} className="border-t border-line py-1.5 first:border-0 first:pt-0">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-[1.3] text-fg3">{(() => { const g = grades.get(x) || 'single'; return <span className={gradeClass(g)} title={GRADE_SAYS[g]}>{GRADE_WORD[g]}</span> })()}<span>{[x.d && shortDate(x.d.slice(0, 10)), x.loc].filter(Boolean).join(' · ')}</span>{more > 0 && <span>· {more} more {more === 1 ? 'report' : 'reports'}</span>}</p>
+            <p className="mt-0.5 text-[12.5px] leading-[1.3] text-fg">{x.u ? <a href={x.u} target="_blank" rel="noreferrer" className="hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{(x.t || '').replace(/ - [^-]*$/, '')}<span className="sr-only"> (opens the report)</span></a> : (x.t || '').replace(/ - [^-]*$/, '')}</p>
           </li>))}
-      </ol>
-    </Block>}
-    <AirPicture id={id} t={t} live={live} />
-    {fires.length > 0 && <Block title="Heat, last 48 hours" aside="NASA VIIRS">
-      {fires.slice(0, 8).map((f, i) => (
-        <motion.button key={i} {...listAnim(i)} onClick={() => focusOnMap({ kind: 'fire', x: f })} className="-mx-2 flex w-[calc(100%+16px)] gap-3 rounded-r2 px-2 py-1.5 text-left text-[12.5px] hover:bg-s2">
-          <Flame size={14} aria-hidden className="mt-0.5 shrink-0" style={{ color: heatColour(f.score, f.class) }} />
-          <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-fg">{f.site ? `Near ${f.site}` : fireWord(f.class)}{f.images && <ImageIcon size={12} className="text-fg3" aria-label="with Sentinel-2 close-ups" />}</span><span className="line-clamp-2 text-[11.5px] text-fg3">{f.why || fireWord(f.class)}</span></span>
-          <span className="num shrink-0 text-right text-[11.5px] text-fg3">{Math.round(f.mw)} MW<span className="block">{ago(now, f.date)}{f.night ? ', night' : ''}</span></span>
-          <span className="sr-only">Show it on the map</span>
-        </motion.button>))}
-      <p className="mt-1 text-[11px] text-fg3">Pick one to see it on the map with that day's satellite pass.</p>
-    </Block>}
-    {(ships.length > 0 || warn.length > 0) && <Block title="At sea" aside={`${ships.length} ${ships.length === 1 ? 'ship' : 'ships'} · ${warn.length} ${warn.length === 1 ? 'warning' : 'warnings'}`}>
-      {ships.slice(0, 8).map((s, i) => (
-        <div key={'s' + i} className="flex gap-3 py-1.5 text-[12.5px]">
-          <Ship size={14} aria-hidden className="mt-0.5 shrink-0 text-cool" />
-          <span className="min-w-0 flex-1"><span className="block text-fg">{s.name}</span><span className="block text-[11.5px] text-fg3">{[s.loc, s.note || s.tx].filter(Boolean).join(' · ')}</span></span>
-          {s.d && <span className="num shrink-0 text-[11.5px] text-fg3">{shortDate(s.d.slice(0, 10))}</span>}
-        </div>))}
-      {warn.slice(0, 6).map((w, i) => (
-        <div key={'w' + i} className="flex gap-3 py-1.5 text-[12.5px]">
-          <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" style={{ color: 'var(--z2)' }} />
-          <span className="min-w-0 flex-1 text-fg2"><span className="line-clamp-3">{w.text}</span></span>
-          <span className="num shrink-0 text-[11.5px] text-fg3">{w.id}</span>
-        </div>))}
-    </Block>}
-  </>
+      </ol>}
+      <p className="mt-auto pt-1.5 text-[11px] text-fg3"><Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.</p>
+    </Tile>)
+  const airTile = <AirPicture id={id} t={t} live={live} />
+  if (phone) return <Swipe label="Ground" pages={[['Bases', basesTile], ['Reports', newsTile], ['Air picture', airTile]]} />
+  return (
+    <div className="scroll-thin grid h-full content-start gap-2.5 overflow-y-auto p-3">
+      {basesTile}
+      <div className="grid grid-cols-2 gap-2.5">{newsTile}{airTile}</div>
+      <Keys className="px-1" items={[[['←', '→'], 'bases'], [['↑', '↓'], 'switch theatre']]} />
+    </div>
+  )
 }
 
-function BaseRow({ b, i, go }: { b: MapBase; i: number; go: Go }) {
+/* a base as a picture: its latest radar image ringed by its state, the name (wraps, never cut), the state word and its radar line */
+function BaseCell({ b, go }: { b: MapBase; go: Go }) {
   const mark = baseMark(b.state)
   return (
-    <motion.div {...listAnim(i)}>
-      <Lnk to={{ v: 'base', id: b.id }} go={go} className="group grid grid-cols-[52px_minmax(0,1fr)_74px] items-center gap-3 py-[7px]">
-        <span className="grid h-[52px] w-[52px] place-items-center overflow-hidden rounded-r1 bg-s3">{b.thumb ? <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <Satellite size={16} className="text-fg3" aria-hidden />}</span>
-        <span className="min-w-0">
-          <span className="block text-[12.5px] font-medium leading-[1.3] text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{b.name}</span>
-          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-fg3">{mark && <i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark }} />}<span className={mark ? 'text-fg2' : ''}>{baseWord(b.state, b.part)}</span>{b.last && b.state !== 'nodata' ? <span className="num">· last pass {shortDate(b.last)}</span> : null}</span>
-        </span>
-        <span className="justify-self-end" aria-hidden><Spark v={b.radar} w={70} h={24} stroke="var(--fg3)" dot={mark || 'var(--fg)'} fill={false} /></span>
-      </Lnk>
-    </motion.div>
+    <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
+      <span className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}>{b.thumb ? <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover transition-opacity duration-[120ms] group-hover:opacity-80" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="grid h-full place-items-center"><Satellite size={16} className="text-fg3" aria-hidden /></span>}</span>
+      <span className="mt-1 block text-[12px] font-medium leading-[1.25] text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{b.name.split(',')[0]}</span>
+      <span className="mt-0.5 flex items-center justify-between gap-1.5 text-[11px] text-fg3"><span className="flex min-w-0 items-center gap-1.5">{<i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark || 'var(--fg3)' }} />}<span className={`truncate ${mark ? 'text-fg2' : ''}`} title={baseWord(b.state, b.part)}>{baseWord(b.state, b.part)}</span></span>
+        <span aria-hidden className="shrink-0 max-[520px]:hidden"><Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} fill={false} /></span></span>
+    </Lnk>
+  )
+}
+
+/* the bases of the open base's theatre, changed first, beside the map; ↑ ↓ step from base to base */
+export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; live?: LiveMap; go: Go }) {
+  const th = live?.bases.find(b => b.id === id)?.theatres[0]
+  const bases = useMemo(() => live && th ? live.bases.filter(b => b.theatres.includes(th)).sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name)) : [], [live, th])
+  const at = bases.findIndex(b => b.id === id)
+  useArrowKeys(bases.length > 1, () => at > 0 && go({ v: 'base', id: bases[at - 1].id }, true), () => at < bases.length - 1 && go({ v: 'base', id: bases[at + 1].id }, true), 'y')
+  const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || th) : ''
+  return (
+    <nav aria-label={`Bases in ${thName}`} className="flex h-full min-h-0 flex-col">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
+        <button onClick={() => go(th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' })} className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-1.5 text-[13px] text-fg2 hover:bg-s2 hover:text-fg"><ArrowLeft size={14} aria-hidden />{thName || 'World'}</button>
+        <span className="ml-auto text-[11.5px] text-fg3">{bases.length} bases</span>
+      </div>
+      <ul className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+        {bases.map(b => { const on = b.id === id, m = baseMark(b.state); return (
+          <li key={b.id} data-row={b.id} className="border-b border-line">
+            <button onClick={() => go({ v: 'base', id: b.id }, true)} aria-current={on ? 'true' : undefined} ref={el => { if (on && el) el.scrollIntoView({ block: 'nearest' }) }}
+              className={`relative flex min-h-[34px] w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] leading-[1.25] transition-colors duration-[120ms] ${on ? 'bg-s3 font-medium text-fg' : 'text-fg hover:bg-s2'}`}>
+              {on && <i className="absolute inset-y-0 left-0 w-[2px] bg-sel" aria-hidden />}
+              <i aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${b.state === 'nodata' ? 'border border-fg3' : ''}`} style={{ background: b.state === 'nodata' ? 'transparent' : m || 'var(--fg3)' }} />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{b.name.split(',')[0]}</span>
+            </button>
+          </li>) })}
+      </ul>
+      <div className="flex h-9 shrink-0 items-center border-t border-line px-3"><Keys items={[[['↑', '↓'], 'next base']]} /></div>
+    </nav>
   )
 }
 
@@ -102,52 +113,23 @@ const ratio = (a: MapAirport) => a.usual > 0 ? a.departures / a.usual : Infinity
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) {
-  const [allPorts, setAllPorts] = useState(false)
   const ports = (live.airports || []).filter(a => a.theatre === id).sort((a, b) => ratio(a) - ratio(b) || b.usual - a.usual)
-  const divs = (live.diversions || []).filter(d => d.theatre === id).sort((a, b) => b.time - a.time)
+  const divs = (live.diversions || []).filter(d => d.theatre === id)
   const series = AIR.map(([k, label]) => [k, label, (t.aircraft48h?.[k] || []).filter(p => p && p[0])] as const).filter(s => s[2].filter(p => p[1] != null).length > 1)
   const nowAir = [...live.aircraft, ...live.squawks].filter(a => a.th === id)
-  const { units } = usePrefs().prefs
-  const holds = ports.reduce((n, a) => n + (a.holds || 0), 0), biz = ports.reduce((n, a) => n + (a.bizjets || 0), 0), bizOut = ports.reduce((n, a) => n + (a.bizjetsOut || 0), 0)
-  const turn = divs.filter(d => d.kind === 'turnback').length
+  const low = ports.filter(a => ratio(a) < LOW)
+  const sq = nowAir.filter(a => emergency(a))
   const nothing = !ports.length && !divs.length && !series.length && !nowAir.length
-  const shownPorts = allPorts ? ports : ports.slice(0, 6)
   return (
-    <Block title="Air picture" aside={nothing ? undefined : 'adsb.lol and OpenSky; airline flights a day behind'}>
+    <Tile title="Air picture, 48 hours" aside={series.length ? 'count per run' : undefined}>
       {nothing && <p className="text-[12.5px] text-fg3">No air data for this theatre.</p>}
-      {ports.length > 0 && <>
-        <h3 className="mb-1 text-[11.5px] font-medium text-fg2">Airports, departures against usual</h3>
-        <ul>{shownPorts.map(a => { const r = ratio(a), low = r < LOW; const week = [a.divertedAway && `${a.divertedAway} diverted away`, a.divertedIn && `${a.divertedIn} diverted in`, a.turnbacks && `${a.turnbacks} turned back`, a.holds && `${a.holds} held`, a.bizjets && `${a.bizjets} business ${a.bizjets === 1 ? 'jet' : 'jets'} out${a.bizjetsOut ? `, ${a.bizjetsOut} abroad` : ''}`].filter(Boolean)
-          return (
-            <li key={a.icao} className="border-t border-line py-1.5 first:border-0">
-              <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                <span className="flex min-w-0 items-center gap-1.5 text-fg">{low && <i aria-hidden className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full bg-z2" />}<span className="truncate">{a.name}</span></span>
-                <span className="num shrink-0 text-right text-fg">{a.departures} <span className="text-fg3">{a.usual >= 1 ? `of ${Math.round(a.usual)}` : 'with no usual count'}</span></span>
-              </div>
-              <p className="text-[11px] leading-[1.35] text-fg3">{a.icao} · {shortDate(a.date)}{low ? <span className="text-fg2"> · below 70% of usual</span> : ''}{week.length ? ` · last 7 days: ${week.join(', ')}` : ''}</p>
-            </li>) })}
-        </ul>
-        {ports.length > 6 && <button onClick={() => setAllPorts(!allPorts)} aria-expanded={allPorts} className="lnk mt-1 text-[12px]">{allPorts ? 'Show the first 6' : `Show all ${ports.length} airports`}</button>}
-      </>}
-      {(divs.length > 0 || holds > 0 || biz > 0) && <div className={ports.length ? 'mt-3' : ''}>
-        <h3 className="mb-1 text-[11.5px] font-medium text-fg2">Diversions, holds and business jets</h3>
-        {divs.length > 0 && <p className="text-[12px] leading-[1.45] text-fg2">Since {shortDate(divs.reduce((m, d) => d.date < m ? d.date : m, divs[0].date))}: {[divs.length - turn > 0 && plural(divs.length - turn, 'flight diverted', 'flights diverted'), turn > 0 && `${turn} turned back`].filter(Boolean).join(' · ')}.</p>}
-        {(holds > 0 || biz > 0) && <p className="text-[12px] leading-[1.45] text-fg2">Last 7 days at these airports: {[holds > 0 && `${holds} held before landing`, biz > 0 && `${plural(biz, 'business-jet departure', 'business-jet departures')}${bizOut ? `, ${bizOut} abroad` : ''}`].filter(Boolean).join(' · ')}.</p>}
-        {divs.length > 0 && <ul className="mt-1">{divs.slice(0, 4).map((d, i) => (
-          <li key={i} className="flex justify-between gap-3 py-[3px] text-[11.5px]"><span className="min-w-0 truncate text-fg2"><span className="text-fg">{d.call}</span>{d.type ? ` · ${d.type}` : ''} · {d.kind === 'turnback' ? `turned back to ${d.landed}` : `${d.from} to ${d.planned}, landed ${d.landed}`}</span><span className="num shrink-0 text-fg3">{shortDate(d.date)}</span></li>))}</ul>}
-      </div>}
-      {series.length > 0 && <div className={ports.length || divs.length ? 'mt-3.5' : ''}><AirCharts series={series} /></div>}
-      {nowAir.length > 0 && <div className="mt-3">
-        <h3 className="mb-1 text-[11.5px] font-medium text-fg2">Broadcasting now</h3>
-        {nowAir.slice(0, 6).map((a, i) => (
-          <div key={i} className="flex items-center gap-2.5 py-1 text-[12px]">
-            <Plane size={13} aria-hidden className="shrink-0" style={{ color: emergency(a) ? 'var(--crit)' : 'var(--cool)', transform: `rotate(${(a.trk ?? 45) - 45}deg)` }} />
-            <span className="min-w-0 flex-1 truncate"><span className="text-fg">{a.call || a.hex || 'Unknown'}</span><span className="text-fg3"> · {[a.t, a.o || a.ct].filter(Boolean).join(' · ')}</span></span>
-            <span className="num shrink-0 text-[11.5px] text-fg3">{a.sq ? `squawk ${a.sq}` : a.alt != null ? fmtAlt(a.alt, units) : ''}</span>
-          </div>))}
-      </div>}
-      {!nothing && <p className="mt-2.5 text-[11px] leading-[1.45] text-fg3">Most military aircraft fly with their transponder off, so none seen is not none there.</p>}
-    </Block>
+      {series.length > 0 && <AirCharts series={series} />}
+      {(ports.length > 0 || divs.length > 0) && <p className="mt-2 text-[12px] leading-[1.4] text-fg2">
+        {low.length ? <><b className="font-medium text-fg">{low.map(a => a.name.split(' ')[0]).slice(0, 2).join(', ')}</b> {low.length === 1 ? 'airport is' : 'airports are'} below 70% of usual departures. </> : ports.length ? `${plural(ports.length, 'airport', 'airports')} at their usual departures. ` : ''}
+        {divs.length ? `${plural(divs.length, 'flight', 'flights')} diverted or turned back in 7 days.` : ''}</p>}
+      {sq.length > 0 && <p className="mt-1 flex items-center gap-1.5 text-[12px] text-fg"><Plane size={12} aria-hidden style={{ color: 'var(--crit)' }} />{sq.length} emergency {sq.length === 1 ? 'squawk' : 'squawks'} now</p>}
+      {!nothing && <p className="mt-auto pt-1.5 text-[11px] leading-[1.4] text-fg3">Most military aircraft fly with the transponder off, so none seen is not none there. adsb.lol and OpenSky.</p>}
+    </Tile>
   )
 }
 
@@ -186,28 +168,31 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
 }
 
 /* ---------------------------------------------------------------- Base dossier */
-export function BaseView({ id, brief, live, go }: { id: string; brief: Brief; live?: LiveMap; go: Go }) {
+/* One screen (proposal 5): the breadcrumb World / region / theatre / base, the name with its tags and why it is marked; then the
+   before-and-after slider on the radar image beside the count on each pass against its usual range, why it is watched and the way
+   on. The theatre's other bases are listed beside the map (BaseList); ↑ ↓ step through them. */
+export function BaseView({ id, brief, live, go, phone = false }: { id: string; brief: Brief; live?: LiveMap; go: Go; phone?: boolean }) {
   const q = useBase(id)
   const mb = live?.bases.find(b => b.id === id)
   const th = (q.data?.theatres || mb?.theatres || [])[0]
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || th) : null
+  const region = th ? brief.regions.find(r => r.theatres.includes(th))?.name : undefined
   const back: Route = th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' }
-  const crumbs = <Crumbs back={back} items={[['Watch', { v: 'brief' }], ...(th && thName ? [[thName, { v: 'theatre', id: th, tab: 'ground' }] as [string, Route]] : []), ['Base']]} go={go} />
-  if (q.isPending) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">{mb?.name || 'Base'}</h1><Skeleton lines={8} /></>
+  const name = (q.data?.name || mb?.name || 'Base').split(',')[0]
+  const crumbs = <Crumbs back={back} items={[['World', { v: 'brief' }], ...(region ? [[region] as [string]] : []), ...(th && thName ? [[thName, { v: 'theatre', id: th, tab: 'ground' }] as [string, Route]] : []), [name]]} go={go} />
+  if (q.isPending) return <div className="flex h-full min-h-0 flex-col">{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">{mb?.name || 'Base'}</h1><div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] max-[899px]:grid-cols-1"><Shape kind="block" /><Shape kind="rows" n={5} /></div></div>
   if (q.isError && !mb) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">Base</h1><Failed what="this base" error={q.error} /></>
-  return q.data ? <BaseFull b={q.data} mb={mb} crumbs={crumbs} th={th} thName={thName} go={go} /> : <BaseLite b={mb!} crumbs={crumbs} />
+  return q.data ? <BaseFull b={q.data} mb={mb} crumbs={crumbs} th={th} thName={thName} go={go} phone={phone} /> : <BaseLite b={mb!} crumbs={crumbs} />
 }
 
-function BaseHead({ name, state, part, kind, side, why }: { name: string; state: string; part?: string; kind: string; side: string; why: string }) {
+function BaseHead({ name, state, part, kind, side, why, phone }: { name: string; state: string; part?: string; kind: string; side: string; why: string; phone?: boolean }) {
   return (
-    <div className="px-5 pb-3.5 pt-2">
-      <h1 className="text-[23px] font-semibold leading-[1.15] tracking-[-0.028em]">{name}</h1>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        <Tag mark={baseMark(state)}>{baseWord(state, part)}</Tag>
-        <Tag>{KIND[kind] || kind || 'Site'}</Tag>
-        {side && <Tag>{side}</Tag>}
+    <div className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1.5'}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <h1 className={`font-semibold leading-[1.15] tracking-[-0.028em] ${phone ? 'text-[21px]' : 'text-[25px]'}`}>{name}</h1>
+        <span className="flex flex-wrap gap-1.5"><Tag mark={baseMark(state)}>{baseWord(state, part)}</Tag><Tag>{KIND[kind] || kind || 'Site'}</Tag>{side && <Tag>{side}</Tag>}</span>
       </div>
-      <p className="mt-3 font-serif text-[16.5px] leading-[1.42] text-fg [text-wrap:pretty]">{why ? whyText(why) : 'No radar reading for this base yet.'}</p>
+      <p className={`mt-2 font-serif leading-[1.38] text-fg [text-wrap:pretty] ${phone ? 'text-[15px]' : 'text-[16.5px]'}`}>{why ? whyText(why) : 'No radar reading for this base yet.'}</p>
     </div>
   )
 }
@@ -218,22 +203,24 @@ const coords = (ll: [number, number]) => <span className="font-mono">{ll[1].toFi
 
 /* a base whose own file is missing: what the map knows */
 function BaseLite({ b, crumbs }: { b: MapBase; crumbs: ReactNode }) {
-  return <>
-    {crumbs}
-    <BaseHead name={b.name} state={b.state} part={b.part} kind={b.kind} side={b.side} why={b.why} />
-    {b.thumb && <><div className="mx-5 overflow-hidden rounded-r2 bg-black"><img src={asset(b.thumb)} alt={`Latest radar image of ${b.name}`} className="block w-full" /></div>
-      <p className="mx-5 mt-1.5 text-[11px] leading-[1.45] text-fg3">Latest Sentinel-1 radar image. Bright points are metal objects.</p></>}
-    <div className="mt-3 border-t border-line" />
-    {b.radar.length > 1 && <Block title="Radar on each pass" aside={`last ${b.radar.length} passes, band is the usual range`}><RadarSpark v={b.radar} mark={baseMark(b.state)} /></Block>}
-    <Note><b>What this does not say.</b> A change on radar is a reason to look, not proof. Coordinates {coords(b.ll)}.</Note>
-  </>
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {crumbs}
+      <BaseHead name={b.name} state={b.state} part={b.part} kind={b.kind} side={b.side} why={b.why} />
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 px-5 pb-3">
+        {b.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img src={asset(b.thumb)} alt={`Latest radar image of ${b.name}`} className="block h-full w-full object-cover" /></div> : <span />}
+        {b.radar.length > 1 && <Tile title="Radar on each pass" aside="band is the usual range"><RadarSpark v={b.radar} mark={baseMark(b.state)} /></Tile>}
+      </div>
+      <p className="px-5 pb-3 text-[11.5px] text-fg3">A change on radar is a reason to look, not proof. Coordinates {coords(b.ll)}.</p>
+    </div>
+  )
 }
 function RadarSpark({ v, mark }: { v: number[]; mark?: string }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   return <div ref={ref} role="img" aria-label={`Radar reading against this base's usual on the last ${v.length} passes; latest ${v[v.length - 1]?.toFixed(1)} standard deviations`} style={{ height: 60 }}>{w > 0 && <Spark v={v} w={w} h={60} stroke="var(--fg2)" band={[-1, 1]} dot={mark || 'var(--fg)'} fill={false} />}</div>
 }
 
-function BaseFull({ b, mb, crumbs, th, thName, go }: { b: BaseFile; mb?: MapBase; crumbs: ReactNode; th?: string; thName: string | null; go: Go }) {
+function BaseFull({ b, mb, crumbs, th, thName, go, phone }: { b: BaseFile; mb?: MapBase; crumbs: ReactNode; th?: string; thName: string | null; go: Go; phone: boolean }) {
   const main = Math.max(0, b.parts.findIndex(p => p.part === b.mainPart))
   const [sel, setSel] = useState(main)
   const [optical, setOptical] = useState(false)
@@ -243,60 +230,55 @@ function BaseFull({ b, mb, crumbs, th, thName, go }: { b: BaseFile; mb?: MapBase
   const showOpt = optical && !!optPair || (!radarPair && !!optPair)
   const pair = showOpt ? optPair : radarPair
   const hot = baseMark(p?.state || b.state)
+  const caveat = <p className="mt-1.5 shrink-0 text-[11px] leading-[1.4] text-fg3">A change on radar is a reason to look, not proof. Bright points are metal objects; shelters hide them.{p && !p.tested ? ' This count is not yet tested against past events.' : ''} Contains modified Copernicus Sentinel data.</p>
+  const parts = b.parts.length > 1 && <ul role="group" aria-label="Parts of the base" className="mt-2 shrink-0 rounded-r2 border border-line px-2.5 py-1">
+      {b.parts.map((q, i) => { const m = baseMark(q.state); return (
+        <li key={q.part}><button aria-pressed={i === sel} onClick={() => { setSel(i); setOptical(false) }} className={`flex w-full items-baseline justify-between gap-3 rounded-r1 py-1 text-left text-[12px] ${i === sel ? 'text-fg' : 'text-fg2 hover:text-fg'}`}>
+          <span><b className={i === sel ? 'font-medium' : 'font-normal'}>{PART_TITLE[q.part] || q.what}</b> <span className="text-fg3">{q.where}</span></span>
+          <span className="flex shrink-0 items-center gap-1.5">{m && <i aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m }} />}{baseWord(q.state, q.part)}{q.now != null && q.usual != null ? <span className="num text-fg3"> · {Math.round(q.now)} of {Math.round(q.usual)}</span> : null}</span>
+        </button></li>) })}
+    </ul>
+  const picture = <div className="flex min-h-0 min-w-0 flex-col">
+    <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
+      {radarPair && optPair ? <Segs size="sm" label="Kind of image" value={showOpt ? 'opt' : 'radar'} onChange={k => setOptical(k === 'opt')} items={[['radar', 'Radar'], ['opt', 'Optical']]} /> : <span />}
+      <span className="min-w-0 text-right text-[11.5px] text-fg3">{!showOpt && p ? <>{PART_TITLE[p.part] || p.what} {p.where} · </> : null}drag to compare</span>
+    </div>
+    {pair ? <Compare before={pair[0]} after={pair[1]} what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'} name={b.name.split(',')[0]} className={`min-h-0 ${phone ? '[&>img:first-child]:aspect-[16/10]' : '[&>img:first-child]:aspect-square'} [&>img:first-child]:object-cover`} />
+      : mb?.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img src={asset(mb.thumb)} alt={`Latest radar image of ${b.name}`} className={`block ${phone ? 'aspect-[16/10]' : 'aspect-square'} w-full object-cover`} /></div>
+      : <p className="text-[12.5px] text-fg3">No image of this base yet. Images arrive with the next imagery run.</p>}
+    {!phone && parts}
+    {!phone && caveat}
+  </div>
+  const pass = p ? <PassTile p={p} hot={hot} /> : b.radar.length > 1 && <Tile title="Radar on each pass" aside="band is the usual range"><RadarSpark v={b.radar} mark={baseMark(b.state)} /></Tile>
+  const why = <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
+    {(b.about || b.note) && <Tile title="Why it is watched"><p className="text-[12.5px] leading-[1.45] text-fg2">{b.about || plainDates(b.note!)}</p></Tile>}
+    <div className="grid gap-1.5">
+      {th && thName && <Lnk to={{ v: 'theatre', id: th, tab: 'ground' }} go={go} className="grid h-9 place-items-center rounded-r2 bg-sel text-[12.5px] font-medium text-selink">Open {thName}</Lnk>}
+      <a href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${b.ll[1]}&lng=${b.ll[0]}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-r2 border border-line text-[12.5px] text-fg2 hover:bg-s2">Copernicus Browser <ExternalLink size={12} aria-hidden /></a>
+    </div>
+    {phone && caveat}
+    <p className="mt-auto text-[11px] text-fg3">Coordinates {coords(b.ll)}</p>
+  </div>
+  const side = <div className="flex min-h-0 min-w-0 flex-col gap-2.5">{pass}{why}</div>
   return (
-    <div>
+    <div className="flex h-full min-h-0 flex-col">
       {crumbs}
-      <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} />
-      {pair ? <>
-        {radarPair && optPair && <div className="mx-5 mb-2 flex items-center justify-between gap-2">
-          <span className="inline-flex rounded-r2 border border-line p-0.5 text-[11.5px]" role="group" aria-label="Kind of image">
-            {([[false, 'Radar'], [true, 'Optical']] as const).map(([k, l]) => <button key={l} aria-pressed={showOpt === k} onClick={() => setOptical(k)} className={`rounded-[6px] px-2 py-0.5 transition-colors duration-[120ms] ${showOpt === k ? 'bg-sel text-selink' : 'text-fg2 hover:text-fg'}`}>{l}</button>)}
-          </span>
-          {b.parts.length > 1 && !showOpt && p && <span className="truncate text-[11.5px] text-fg3">{PART_TITLE[p.part] || p.what} {p.where}</span>}
-        </div>}
-        <Compare before={pair[0]} after={pair[1]} what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'} name={b.name.split(',')[0]} />
-        <p className="mx-5 mt-1.5 text-[11px] leading-[1.45] text-fg3">
-          {pair[0] ? 'Drag the divider, or focus it and use the arrow keys, to compare. ' : ''}
-          {showOpt ? 'Sentinel-2 optical, 10 m. Clouds and night hide it; radar sees through both.'
-            : `Sentinel-1 radar: bright points are metal objects such as vehicles and aircraft.${p?.marks && p.images.marked ? ` ${p.marks.objects} ${p.marks.objects === 1 ? 'object' : 'objects'} on the latest pass${p.marks.gone != null && p.marks.new != null ? `, ${p.marks.gone} gone and ${p.marks.new} new since ${shortDate(p.marks.before)}` : ''}.` : ''}`}
-          {' '}Contains modified Copernicus Sentinel data.</p>
-      </> : mb?.thumb ? <>
-        <div className="mx-5 overflow-hidden rounded-r2 bg-black"><img src={asset(mb.thumb)} alt={`Latest radar image of ${b.name}`} className="block w-full" /></div>
-        <p className="mx-5 mt-1.5 text-[11px] leading-[1.45] text-fg3">Latest Sentinel-1 radar image. Bright points are metal objects.</p>
-      </> : <p className="px-5 text-[12.5px] text-fg3">No image of this base yet. Images arrive with the next imagery run.</p>}
-      <div className="mt-2 border-t border-line" />
-      {p ? <PassBlock p={p} hot={hot} /> : b.radar.length > 1 && <Block title="Radar on each pass" aside={`last ${b.radar.length} passes, band is the usual range`}><RadarSpark v={b.radar} mark={baseMark(b.state)} /></Block>}
-      {b.parts.length > 1 && <Block title="Parts of the base">
-        <ul role="group" aria-label="Parts of the base">{b.parts.map((q, i) => { const m = baseMark(q.state); return (
-          <li key={q.part} className="border-t border-line first:border-0">
-            <button aria-pressed={i === sel} onClick={() => { setSel(i); setOptical(false) }} className={`-mx-2 flex w-[calc(100%+16px)] items-baseline justify-between gap-3 rounded-r1 px-2 py-1.5 text-left text-[12.5px] ${i === sel ? 'bg-s2 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}>
-              <span className={i === sel ? 'font-medium text-fg' : 'text-fg2'}>{PART_TITLE[q.part] || q.what} <span className="font-normal text-fg3">{q.where}</span></span>
-              <span className="flex shrink-0 items-center gap-1.5 text-right text-fg2">{m && <i aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m }} />}{baseWord(q.state, q.part)}{q.now != null && q.usual != null ? <span className="num text-fg3"> · {Math.round(q.now)} of {Math.round(q.usual)}</span> : null}</span>
-            </button>
-          </li>) })}
-        </ul>
-      </Block>}
-      {(b.about || b.note) && <Block title="Why this base is watched">
-        {b.about && <p className="text-[12.5px] leading-[1.5] text-fg2">{b.about}</p>}
-        {b.note && <p className="mt-1.5 text-[12px] leading-[1.5] text-fg3">{plainDates(b.note)}</p>}
-      </Block>}
-      <Note><b>What this does not say.</b> A change on radar is a reason to look, not proof. One pass far outside the usual range marks a base as changed; two passes in a row within a week, both far below or both far above it, mark it as far fewer or far more bright objects than usual.
-        {p && !p.tested ? ' This count is not yet tested against past events, so it carries no weight in the reading.' : ''} Coordinates {coords(b.ll)}.</Note>
-      <div className="flex flex-wrap gap-2 px-5 pb-6">
-        <a href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${b.ll[1]}&lng=${b.ll[0]}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-r2 border border-line px-3 py-1.5 text-[12.5px] text-fg2 hover:bg-s2">Copernicus Browser <ExternalLink size={12} aria-hidden /></a>
-        {th && thName && <Lnk to={{ v: 'theatre', id: th, tab: 'ground' }} go={go} className="inline-flex items-center gap-1.5 rounded-r2 bg-sel px-3 py-1.5 text-[12.5px] font-medium text-selink">Open {thName}</Lnk>}
-      </div>
+      <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone={phone} />
+      {phone ? <Swipe label="Base" pages={[['Picture', picture], ...(b.parts.length > 1 ? [['Parts', parts] as [string, ReactNode]] : []), ['Count per pass', pass], ['Why it is watched', why]]} />
+        : <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-3 overflow-hidden px-5 pb-3">{picture}{side}</div>}
     </div>
   )
 }
 
-function PassBlock({ p, hot }: { p: BasePart; hot?: string }) {
+/* the count on each pass drawn against its usual range, with the latest, the usual and the range */
+function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
   const r = (v: number | null) => v == null ? '–' : Math.round(v)
   return (
-    <Block title={`${PART_TITLE[p.part] || p.what} counted per pass`} aside={p.tested ? 'band is the usual range' : 'band is the usual range · not yet tested'}>
+    <Tile title={`${PART_TITLE[p.part] || p.what} per pass`} aside={p.tested ? undefined : 'not yet tested'}>
+      <p className="num mb-1 text-[30px] font-medium leading-none tracking-[-0.03em] text-fg">{r(p.now)}<span className="ml-1.5 text-[12px] font-normal tracking-normal text-fg3">on the latest pass</span></p>
       <PassChart p={p} hot={hot} marked={p.state === 'out' || p.state === 'in' ? 2 : p.state === 'changed' ? 1 : 0} />
-      <Facts className="mt-2" items={[[r(p.now), 'on the latest pass'], [r(p.usual), 'usual'], [p.low != null && p.high != null ? `${r(p.low)}–${r(p.high)}` : '–', 'usual range']]} />
-    </Block>
+      <p className="mt-1.5 flex gap-4 text-[12px] text-fg3"><span><b className="num font-medium text-fg">{r(p.usual)}</b> usual</span><span><b className="num font-medium text-fg">{p.low != null && p.high != null ? `${r(p.low)}–${r(p.high)}` : '–'}</b> usual range</span></p>
+    </Tile>
   )
 }
 
@@ -305,7 +287,7 @@ function PassBlock({ p, hot }: { p: BasePart; hot?: string }) {
 function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: number }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const h = useMemo(() => p.history.filter(x => x[1] != null), [p])
-  const hh = 132, L = 30, R = 6, T = 10, B = 20
+  const hh = 112, L = 30, R = 6, T = 10, B = 20
   const geo = useMemo(() => {
     if (h.length < 2 || w < 60) return null
     const vals = h.flatMap(x => [x[1], x[2], x[3], x[4]].filter((v): v is number => v != null))
@@ -393,6 +375,41 @@ export function Compare({ before: b0, after, what, name, className = 'mx-5', laz
         <span role="slider" tabIndex={0} aria-label="Compare the earlier and the latest pass" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pos}
           aria-valuetext={`${pos}% of the picture shows the earlier pass of ${shortDate(before.date)}, the rest the latest of ${shortDate(after.date)}`} onKeyDown={key}
           className="pointer-events-auto absolute left-1/2 top-1/2 h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,.5)] focus-visible:shadow-[0_0_0_3px_#000,0_0_0_5px_#fff] focus-visible:outline-none" />
+      </div>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- a base in the Ground page's detail pane */
+/* The picked base on the contact sheet: its before-and-after slider, the count on each pass, why it is marked and the way on */
+export function BasePeek({ id, mb, go, place, prev, next }: { id: string; mb?: MapBase; go: Go; place: ReactNode; prev: () => void; next: () => void }) {
+  const q = useBase(id)
+  const b = q.data
+  const p: BasePart | undefined = b ? b.parts[Math.max(0, b.parts.findIndex(x => x.part === b.mainPart))] : undefined
+  const pair: [Pic, Pic] | null = p?.images.marked ? [p.images.before, p.images.marked] : b?.images.radar ? [b.images.radarBefore, b.images.radar] : null
+  const state = b?.state || mb?.state || 'nodata', name = b?.name || mb?.name || 'Base'
+  const btn = 'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 hover:border-line2 hover:text-fg'
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-2"><span className="text-[12px] text-fg3">{place}</span>
+        <span className="flex gap-1"><button onClick={prev} aria-label="Previous base" className={btn}><ChevronLeft size={13} /></button><button onClick={next} aria-label="Next base" className={btn}><ChevronRight size={13} /></button></span></div>
+      <h2 className="mt-1.5 text-[19px] font-semibold leading-[1.2] tracking-[-0.02em]">{name}</h2>
+      <div className="mt-1.5 flex flex-wrap gap-1.5"><Tag mark={baseMark(state)}>{baseWord(state)}</Tag>{(b?.type || mb?.kind) && <Tag>{KIND[b?.type || mb!.kind] || b?.type || mb?.kind}</Tag>}{(b?.side || mb?.side) && <Tag>{b?.side || mb?.side}</Tag>}</div>
+      <div className="mt-2.5 min-h-0 shrink">
+        {q.isPending ? <Skeleton lines={4} /> : pair ? <Compare before={pair[0]} after={pair[1]} what="Sentinel-1 radar image" name={name.split(',')[0]} className="[&>img:first-child]:aspect-[2/1] [&>img:first-child]:object-cover" />
+          : mb?.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img src={asset(mb.thumb)} alt={`Latest radar image of ${name}`} className="block aspect-[2/1] w-full object-cover" /></div>
+          : <p className="rounded-r2 border border-dashed border-line2 px-3 py-6 text-center text-[12px] text-fg3">No recent radar pass of this base.</p>}
+      </div>
+      {p && <div className="mt-2.5 grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+        <p className="num text-[28px] font-medium leading-none">{p.now == null ? '–' : Math.round(p.now)}<span className="mt-1 block text-[11px] font-normal text-fg3">{PART_TITLE[p.part] || p.what}, usual {p.usual == null ? '–' : Math.round(p.usual)}</span></p>
+        <PassChart p={p} hot={baseMark(p.state)} marked={p.state === 'out' || p.state === 'in' ? 2 : p.state === 'changed' ? 1 : 0} />
+      </div>}
+      <p className="mt-2 shrink-0 text-[12.5px] leading-[1.45] text-fg2">{whyText(b?.why || mb?.why || '') || 'No radar reading for this base yet.'}</p>
+      <span className="min-h-2 flex-1" />
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <Lnk to={{ v: 'base', id }} go={go} className="inline-flex h-8 items-center rounded-r2 bg-sel px-3 text-[12.5px] font-medium text-selink">Open the base</Lnk>
+        {(b?.ll || mb?.ll) && <a href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${(b?.ll || mb!.ll)[1]}&lng=${(b?.ll || mb!.ll)[0]}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-r2 border border-line px-3 text-[12.5px] text-fg2 hover:bg-s2">Copernicus Browser <ExternalLink size={12} aria-hidden /></a>}
+        <Keys className="ml-auto" items={[[['←', '→'], 'next base']]} />
       </div>
     </div>
   )

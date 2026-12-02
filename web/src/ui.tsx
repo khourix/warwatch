@@ -162,6 +162,25 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
   )
 }
 
+/* Loading in the shape of what will land (proposal 16), so nothing shifts when the data arrives:
+   page: a title, its counts and two panes; theatre: the two chips, the question, the tabs and the tile grid; tiles: a grid of boxes;
+   rows: list rows at the list's own height; block: one pane. */
+export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'rows' | 'block'; n?: number }) {
+  const b = 'animate-pulse rounded-r2 bg-[var(--line)] opacity-60'
+  const box = (c = '') => <div className={`${b} ${c}`} />
+  const body = kind === 'page' ? <div className="flex h-full flex-col gap-3 px-5 py-4">
+      <div className="flex items-center gap-6">{box('h-7 w-32')}{box('h-5 w-20')}{box('h-5 w-20')}{box('h-5 w-20')}</div>
+      <div className="grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 max-[899px]:grid-cols-1">{box('h-full')}<div className="flex flex-col gap-3">{box('h-40')}{box('flex-1')}</div></div></div>
+    : kind === 'theatre' ? <div className="flex h-full flex-col gap-2.5 px-5 py-3">
+      <div className="flex gap-2">{box('h-7 w-36')}{box('h-7 w-40')}</div>{box('h-4 w-[90%]')}{box('h-4 w-[60%]')}
+      <div className="mt-2 flex gap-6">{[0, 1, 2, 3].map(i => <span key={i}>{box('h-5 w-16')}</span>)}</div>
+      <div className="mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] grid-rows-[1fr_.6fr_.8fr] gap-2 max-[899px]:grid-cols-1">{box()}{box()}<div className={`${b} col-span-2 max-[899px]:col-span-1`} /><div className={`${b} col-span-2 max-[899px]:col-span-1`} /></div></div>
+    : kind === 'tiles' ? <div className="grid h-full grid-cols-4 content-start gap-2.5 p-3 max-[899px]:grid-cols-2">{Array.from({ length: n }, (_, i) => <div key={i}>{box('aspect-[2/1] w-full')}{box('mt-1.5 h-3 w-3/4')}</div>)}</div>
+    : kind === 'rows' ? <div className="px-4 py-1">{Array.from({ length: n }, (_, i) => <div key={i} className="flex h-12 items-center gap-3 border-t border-line first:border-0">{box('h-3.5 flex-1')}{box('h-3.5 w-16')}{box('h-3.5 w-10')}</div>)}</div>
+    : <div className="h-full p-3">{box('h-full min-h-24')}</div>
+  return <div className="h-full" aria-busy="true" aria-label="Loading">{body}</div>
+}
+
 /* A term or number that explains itself: tap it, or focus it from the keyboard, for what it means, where it comes from and (with
    asOf) when it was last updated. The words come from glossary.ts. Hover shows it too; Escape, a second tap or a tap elsewhere
    hides it. Never put one inside another button or link. */

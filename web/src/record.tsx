@@ -3,8 +3,9 @@ import { motion } from 'motion/react'
 import { Check, CircleDashed } from 'lucide-react'
 import { useRecord, useTheatre, useSignals, gatesSentence, gatesPassed, wireName, short, shortDate, parseGen, groupTone, stepFixed, GROUPS,
   type Brief, type Route, type Forward, type PastEvent, type RecordFile } from './data'
-import { Skeleton, Failed, Lnk, Explain, listAnim } from './ui'
-import { Crumbs, recordLine } from './views'
+import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape } from './ui'
+import { recordLine } from './views'
+import { ScoreTile, Segs, Slide, Pager, useDirection, usePager, useFit, takeIntent } from './pane'
 import { usePrefs, fmtTime } from './settings'
 import { StatusBar, statusRows } from './health'
 
@@ -15,35 +16,77 @@ import { StatusBar, statusRows } from './health'
 type Go = (r: Route) => void
 const card = 'rounded-r3 border border-line bg-s1'
 
-export function RecordView({ brief, go }: { brief: Brief; go: Go }) {
+/* One screen (proposal 9): a scorecard first, four tiles that each answer one question with one figure, then the prose behind tabs
+   at a fixed height. A list in a tab pages; a long text scrolls inside its pane, never the page. */
+/* three tabs, as the proposal names them; the model's checks sit with the past events they are tested on, and how it works with
+   what it cannot see. A tile that names one opens its tab at that part. */
+type RTab = 'past' | 'wires' | 'unseen'
+const RTABS: RTab[] = ['past', 'wires', 'unseen']
+type Sub = 'events' | 'model' | 'blind' | 'method'
+export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go; phone?: boolean }) {
   const rq = useRecord()
+  const tq = useTheatre(brief.theatres[0]?.id || '')
+  const [tab, setTab] = useState<RTab>(() => { const i = takeIntent('record'); return i === 'wires' ? 'wires' : 'past' })
+  const dir = useDirection(tab, RTABS)
+  const [sub, setSub] = useState<Sub>('events')
+  const openAt = (t: RTab, x?: Sub) => { setTab(t); if (x) setSub(x); setCards(false) }
+  const [cards, setCards] = useState(true)
+  const g = brief.model.gates, n = g ? gatesPassed(g) : 0
+  const tells = tq.data?.tells || []
+  const eps = tells.reduce((a, x) => a + (x.record?.episodes || 0), 0), hits = tells.reduce((a, x) => a + (x.record?.hits || 0), 0)
+  const fw = (rq.data?.forward || []).filter(f => !f.err)
+  const st = rq.data?.health.statuses || brief.health?.statuses || {}, total = Object.values(st).reduce((a, b) => a + b, 0)
+  const srcs = brief.health?.sources?.length ?? rq.data?.health.errors.length ?? 0
+  const tiles = <>
+    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-[15px] font-normal text-fg3"> of 3</span></>}
+      scale={<span className="flex gap-1">{[0, 1, 2].map(i => <i key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? 'bg-fg' : 'bg-z0'}`} />)}</span>}
+      meaning={brief.model.active ? 'In use: it sets the levels.' : 'Not in use: no level, colour or headline comes from it.'} /></button>
+    <button onClick={() => openAt('wires')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="When a tripwire fired, did an event follow?" figure={<>{hits}<span className="text-[15px] font-normal text-fg3"> of {eps}</span></>}
+      scale={<span className="flex h-6 items-end gap-[3px]" aria-hidden>{tells.map(x => { const e = x.record?.episodes || 0, h = x.record?.hits || 0; return <span key={x.id} title={`${wireName(x)}: ${h} of ${e}`} className="relative flex-1 rounded-[1px] bg-z0" style={{ height: `${Math.max(12, Math.min(100, e / Math.max(1, ...tells.map(t => t.record?.episodes || 0)) * 100))}%` }}><i className="absolute inset-x-0 bottom-0 rounded-[1px] bg-fg" style={{ height: e ? `${Math.max(h ? 8 : 0, h / e * 100)}%` : 0 }} /></span> })}</span>}
+      meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast." /></button>
+    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="How far along is the forward log?" figure={fw[0] ? <>{fw[0].days}<span className="text-[15px] font-normal text-fg3"> of {fw[0].need} days</span></> : '–'}
+      scale={<span className="grid gap-1">{fw.slice(0, 3).map(f => <span key={f.k} className="relative block h-1.5 rounded-full bg-z0"><i className="absolute inset-y-0 left-0 rounded-full bg-fg2" style={{ width: `${Math.min(100, f.days / Math.max(1, f.read || f.need) * 100)}%` }} /></span>)}</span>}
+      meaning="Forecasts written down before the outcome; the first scored report comes when the tracks fill." /></button>
+    <button onClick={() => openAt('unseen', 'blind')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Is the data holding up today?" figure={<>{st.ok || 0}<span className="text-[15px] font-normal text-fg3"> of {total} scoring</span></>}
+      scale={total ? <StatusBar st={st} /> : undefined}
+      meaning={srcs ? `${srcs} ${srcs === 1 ? 'source' : 'sources'} reported a problem this run; the next run tries again.` : 'No source reported a problem this run.'} /></button>
+  </>
+  const inPast = sub === 'model' ? 'model' : 'events', inUnseen = sub === 'method' ? 'method' : 'blind'
+  const subSegs = (v: string, items: [Sub, string][]) => <Segs size="sm" label="Part" value={v as Sub} onChange={setSub} items={items} className="mb-2 shrink-0 self-start" />
+  const body = rq.isPending ? <Shape kind="rows" n={8} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} />
+    : tab === 'past' ? <div className="flex h-full min-h-0 flex-col pt-2">{subSegs(inPast, [['events', 'The events'], ['model', "The model's checks"]])}<div className="min-h-0 flex-1">
+        {inPast === 'model' ? <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} /> : <Past brief={brief} past={rq.data.past} go={go} />}</div></div>
+    : tab === 'wires' ? <TripwireRecord brief={brief} />
+    : <div className="flex h-full min-h-0 flex-col pt-2">{subSegs(inUnseen, [['blind', 'Blind spots and data health'], ['method', 'How it works']])}<div className="min-h-0 flex-1">
+        {inUnseen === 'method' ? <Method brief={brief} rec={rq.data} /> : <Unseen brief={brief} rec={rq.data} go={go} />}</div></div>
   return (
-    <div className="pb-6">
-      <Crumbs back={{ v: 'brief' }} items={[['Watch', { v: 'brief' }], ['Record']]} go={go} />
-      <div className="px-5 pb-2 pt-2">
-        <h1 className="text-[27px] font-semibold leading-[1.1] tracking-[-0.028em]">Record</h1>
-        <p className="mt-2.5 max-w-[680px] font-serif text-[17px] leading-[1.42] text-fg [text-wrap:pretty]">How WarWatch knows what it shows, and how it has done: what came before past events, the record of each tripwire, the test the 30-day model is still sitting, and how the data is holding up today.</p>
-        <p className="mt-2 text-[12px] text-fg2">Every term is in the <Lnk to={{ v: 'glossary' }} go={go} className="lnk">glossary</Lnk>.</p>
+    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
+      <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h1 className={`font-semibold leading-none tracking-[-0.028em] ${phone ? 'text-[22px]' : 'text-[27px]'}`}>Record</h1>
+        {!phone && <p className="font-serif text-[16px] text-fg2">How WarWatch knows what it shows, and how it has done.</p>}
       </div>
-      <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} />
-      {rq.isPending ? <Skeleton lines={8} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} /> : <>
-        <Past brief={brief} past={rq.data.past} go={go} />
-        <TripwireRecord brief={brief} />
-        <Health brief={brief} rec={rq.data} go={go} />
-        <Method brief={brief} rec={rq.data} />
+      {phone && <Segs label="Show" value={cards ? 'card' : 'more'} onChange={k => setCards(k === 'card')} items={[['card', 'Scorecard'], ['more', 'The detail']]} className="mt-2.5 w-full" />}
+      {(!phone || cards) && <div className={`mt-3 grid shrink-0 gap-2.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>}
+      {(!phone || !cards) && <>
+        <div className="mt-3 shrink-0 border-b border-line">
+          <Tabs id="rec" label="Record" value={tab} onChange={k => setTab(k as RTab)} panel tabs={[['past', 'Before past events', rq.data?.past?.length], ['wires', 'Tripwires', tells.length || undefined], ['unseen', 'What WarWatch cannot see']]} />
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <Slide k={tab} dir={dir} className="absolute inset-0"><div {...tabPanel('rec', tab)} className="h-full outline-none">{body}</div></Slide>
+        </div>
       </>}
     </div>
   )
 }
 
-/* a section of the page: an h2 and a short line under it */
-function Part({ id, title, lede, children, aside }: { id: string; title: ReactNode; lede?: ReactNode; children: ReactNode; aside?: ReactNode }) {
+/* a tab of the page: a short line, then its content; a body taller than the pane scrolls inside it */
+function Part({ id, title, lede, children, aside, scroll = true }: { id: string; title: ReactNode; lede?: ReactNode; children: ReactNode; aside?: ReactNode; scroll?: boolean }) {
   return (
-    <section aria-labelledby={id} className="px-5 pt-7">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={id} className="text-[19px] font-semibold tracking-[-0.02em] text-fg">{title}</h2>{aside && <span className="text-[12px] text-fg2">{aside}</span>}
+    <section aria-labelledby={id} className={`flex h-full min-h-0 flex-col pt-3 ${scroll ? 'scroll-thin overflow-y-auto pb-3' : 'pb-2'}`}>
+      <div className="mb-2 flex shrink-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id={id} className="sr-only">{title}</h2>
+        {lede && <p className="max-w-[860px] text-[12.5px] leading-[1.5] text-fg2">{lede}</p>}{aside && <span className="text-[12px] text-fg3">{aside}</span>}
       </div>
-      {lede && <p className="-mt-1 mb-3.5 max-w-[680px] text-[13px] leading-[1.5] text-fg2">{lede}</p>}
       {children}
     </section>
   )
@@ -164,18 +207,17 @@ function ForwardRow({ f }: { f: Forward }) {
 
 /* ---------------------------------------------------------------- past events */
 function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go }) {
-  const [all, setAll] = useState(false)
   const name = (id: string) => short(brief.theatres.find(t => t.id === id)?.name || id)
   const list = past || []
-  const shown = all ? list : list.slice(0, 8)
+  const [box, fit] = useFit<HTMLOListElement>(104, 2)
+  const p = usePager(list, fit)
   return (
-    <Part id="rec-past" title="Before past events" aside={brief.eventsThrough ? `Event list complete to ${shortDate(brief.eventsThrough)}` : undefined}
+    <Part id="rec-past" title="Before past events" scroll={false} aside={<span className="flex items-center gap-3">{brief.eventsThrough ? `Event list complete to ${shortDate(brief.eventsThrough)}` : ''}<Pager {...p} label="events" keys /></span>}
       lede={<>The newest events WarWatch is tested on, and what came before each in that theatre: the <Explain k="tripwire">tripwires</Explain> that started firing in the 7 days before, and each <Explain k="group">signal group</Explain>'s highest reading that week.</>}>
       {!past ? <p className={`${card} px-4 py-3 text-[13px] text-fg2`}>This list is not in this data run.</p>
         : !list.length ? <p className={`${card} px-4 py-3 text-[13px] text-fg2`}>No labelled event is in this data run.</p>
-        : <ol className={`${card} px-4`}>{shown.map((e, i) => <PastRow key={i} e={e} name={name(e.theatre)} site={(e.site || '').split(';').filter(x => x && x !== e.theatre).map(name)} go={go} />)}</ol>}
-      {list.length > 8 && <button onClick={() => setAll(!all)} className="lnk mt-2.5 text-[12.5px]">{all ? 'Show the newest 8' : `Show all ${list.length}`}</button>}
-      {list.length > 0 && <p className="mt-2.5 max-w-[680px] text-[11.5px] leading-[1.45] text-fg2">Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p>}
+        : <ol ref={box} className={`${card} min-h-0 flex-1 overflow-hidden px-4`}>{p.slice.map((e, i) => <PastRow key={i} e={e} name={name(e.theatre)} site={(e.site || '').split(';').filter(x => x && x !== e.theatre).map(name)} go={go} />)}</ol>}
+      {list.length > 0 && <p className="mt-2 shrink-0 text-[11px] leading-[1.45] text-fg3">Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p>}
     </Part>
   )
 }
@@ -187,7 +229,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
   const held = GROUPS.filter(g => e.groups[g] != null)
   const top = held.length ? held.reduce((a, b) => (e.groups[b]! > e.groups[a]! ? b : a)) : null
   return (
-    <li className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-line py-3 first:border-0 max-[420px]:grid-cols-1 max-[420px]:gap-1">
+    <li className="grid min-h-[104px] grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-line py-2.5 first:border-0 max-[420px]:grid-cols-1 max-[420px]:gap-1">
       <span className="num font-mono text-[11.5px] leading-[1.6] text-fg2">{shortDate(e.date)}{e.date.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ` ${e.date.slice(0, 4)}` : ''}</span>
       <div className="min-w-0">
         <p className="text-[13px] leading-[1.4] text-fg"><Lnk to={{ v: 'theatre', id: e.theatre }} go={go} className="font-medium hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{name}</Lnk>{site.length > 0 && <span className="text-fg2">, in {site.join(' and ')}</span>} · {e.text}</p>
@@ -210,10 +252,10 @@ function TripwireRecord({ brief }: { brief: Brief }) {
   const eps = tells.reduce((n, x) => n + (x.record?.episodes || 0), 0), hits = tells.reduce((n, x) => n + (x.record?.hits || 0), 0)
   return (
     <Part id="rec-wires" title="The tripwire record" lede={<>Each <Explain k="tripwire">tripwire</Explain> replayed on the stored history of every theatre it watches. Most firings were not followed by an event: a lit tripwire is a reason to look closer, not a forecast.</>}>
-      {q.isPending ? <Skeleton lines={5} /> : q.isError && !q.data ? <Failed what="the tripwire record" error={q.error} /> : (
+      {q.isPending ? <Shape kind="rows" n={6} /> : q.isError && !q.data ? <Failed what="the tripwire record" error={q.error} /> : (
         <div className={`${card} px-4`}>
-          <ul>{tells.map(x => (
-            <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2.5 first:border-0 max-[520px]:grid-cols-1">
+          <ul className="grid gap-x-6 min-[900px]:grid-cols-2">{tells.map(x => (
+            <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2 max-[520px]:grid-cols-1 min-[900px]:[&:nth-child(-n+2)]:border-0 first:border-0">
               <span className="min-w-0"><b className="block text-[13px] font-medium text-fg">{wireName(x)}</b><span className="block text-[12px] leading-[1.4] text-fg2">{recordLine(x)}</span></span>
               <span className="num text-[12px] text-fg2 max-[520px]:mt-0.5">{x.record?.events ? <>Before <span className="text-fg">{x.record.caught ?? 0}</span> of {x.record.events} past events</> : 'No events in its span'}</span>
             </li>))}
@@ -239,7 +281,7 @@ export function splitError(e: unknown): { source: string; why: string } | null {
   return { source: i < 0 ? '' : s.slice(0, i).trim(), why }
 }
 
-function Health({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
+function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
   const st = rec.health.statuses, total = Object.values(st).reduce((a, b) => a + b, 0), { prefs } = usePrefs()
   const sources = brief.health?.sources ?? rec.health.errors.map(splitError).filter(x => x != null)
   const sq = useSignals()
@@ -248,7 +290,10 @@ function Health({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
   const stale = useMemo(() => (sq.data?.signals || []).filter(s => s.stale), [sq.data])
   const expired = stale.filter(s => s.status === 'error').length, held = stale.length - expired
   return (
-    <Part id="rec-health" title="Data health" aside={<>As of the run at <span className="num">{fmtTime(parseGen(brief.generated), prefs.tz)}</span></>}>
+    <Part id="rec-health" title="What WarWatch cannot see, and data health" lede="What the data does not reach, then how the sources held up at the last run." aside={<>As of the run at <span className="num">{fmtTime(parseGen(brief.generated), prefs.tz)}</span></>}>
+      {rec.health.unavailable.length > 0 && <div className={`${card} mb-3 px-4 py-2`}>
+        <ul className="grid gap-x-6 lg:grid-cols-2">{rec.health.unavailable.map((u, i) => <li key={i} className="border-t border-line py-2 lg:[&:nth-child(-n+2)]:border-0 first:border-0"><b className="block text-[13px] font-medium text-fg">{u.n}</b><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-fg2">{u.w}</span></li>)}</ul>
+      </div>}
       <div className="grid gap-3 lg:grid-cols-2">
         <div className={`${card} px-4 py-3.5`}>
           <h3 className="text-[14px] font-medium text-fg"><span className="num">{st.ok || 0}</span> of <span className="num">{total}</span> signals are scoring</h3>
@@ -262,10 +307,6 @@ function Health({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
           <p className="mt-2 text-[11.5px] text-fg2">The next run tries every source again.</p>
         </div>
       </div>
-      {rec.health.unavailable.length > 0 && <div className={`${card} mt-3 px-4 py-3.5`}>
-        <h3 className="text-[14px] font-medium text-fg">What WarWatch cannot see</h3>
-        <ul className="mt-1">{rec.health.unavailable.map((u, i) => <li key={i} className="border-t border-line py-2.5 first:border-0"><b className="block text-[13px] font-medium text-fg">{u.n}</b><span className="mt-0.5 block text-[12.5px] leading-[1.5] text-fg2">{u.w}</span></li>)}</ul>
-      </div>}
     </Part>
   )
 }

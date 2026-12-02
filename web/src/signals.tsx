@@ -1,9 +1,9 @@
-import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { Search, ExternalLink, X } from 'lucide-react'
-import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref,
+import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
   type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
-import { Spark, Lnk, Facts, Skeleton, Failed, useWidth, Explain } from './ui'
+import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape } from './ui'
+import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent } from './pane'
 import { Crumbs, zMark } from './views'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
@@ -21,8 +21,8 @@ const isStrong = (s: Signal) => scoring(s) && Math.abs(s.z!) >= 3
 const isUnusual = (s: Signal) => scoring(s) && Math.abs(s.z!) >= 2
 const inSD = (s: Signal) => s.event !== 'step' && s.event !== 'event'
 const STATUS: Record<string, string> = { ok: 'scoring', collecting: 'collecting history', awaiting_key: 'needs a free key', error: 'failed this run' }
-type Only = 'all' | 'unusual' | 'strong' | 'off'
-const ONLY: [Only, string][] = [['all', 'All'], ['unusual', 'Unusual'], ['strong', 'Strong'], ['off', 'Not scoring']]
+type Only = 'all' | 'unusual' | 'strong' | 'off' | 'wires'
+const ONLY: [Only, string][] = [['all', 'All'], ['unusual', 'Unusual'], ['strong', 'Strong'], ['off', 'Not scoring'], ['wires', 'Tripwires']]
 const where = (brief: Brief, id: string) => id === 'global' ? 'Worldwide' : short(brief.theatres.find(t => t.id === id)?.name || id)
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const andList = (xs: string[]) => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]
@@ -51,81 +51,137 @@ function ledeOf(all: Signal[]): string {
     `${nSt} ${nSt === 1 ? 'reads' : 'read'} strong in the theatres${nStG ? ` and ${nStG} worldwide` : ''}, 3 SD or more from usual${apart.length ? `, and ${andList(apart)}` : ''}.`
 }
 
-export function SignalsView({ th, brief, go }: { th?: string; brief: Brief; go: Go }) {
+/* One screen (proposal 6): four counts across the top with the filter, the theatre-by-group grid on the left as the navigator,
+   the build-up wall at full width, and the list a page at a time ("1–6 of 980"). A signal opens in a drawer over the right side
+   (proposal 7): ↑ ↓ step through the list, Esc closes, and ?s=<id> keeps it in the address. /signal/<id>/ opens the same drawer.
+   On a phone the page opens on the wall, with a switch for the grid and the list. */
+export function SignalsView({ th, open: openId, brief, go, phone = false }: { th?: string; open?: string; brief: Brief; go: Go; phone?: boolean }) {
   const sq = useSignals()
   const all = useMemo(() => sq.data?.signals || [], [sq.data])
-  const [q, setQ] = useState(''), [only, setOnly] = useState<Only>('all'), [g, setG] = useState<Group | null>(null)
+  const [q, setQ] = useState(''), [only, setOnly] = useState<Only>(() => (takeIntent('only') as Only) || 'all'), [g, setG] = useState<Group | null>(null)
   const t = th || null                                       // the theatre filter is the address: /signals/<theatre>/
   const dq = useDeferredValue(q)                             // typing stays quick; the list follows a frame later
-  const [sel, setSel] = useState<string | null>(() => { try { return new URLSearchParams(location.search).get('s') } catch { return null } })
-  const [box, cw] = useWidth<HTMLDivElement>()
-  const three = cw >= 1180, panel = cw >= 860, phone = cw > 0 && cw < 700
+  const [sel, setSel] = useState<string | null>(() => { if (openId) return openId; try { return new URLSearchParams(location.search).get('s') } catch { return null } })
+  useEffect(() => { if (openId) setSel(openId) }, [openId])
+  const [view, setView] = useState<'wall' | 'grid' | 'list'>(sel || only === 'wires' ? 'list' : 'grid')
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
     return all.filter(s => (!g || s.group === g) && (!t || s.theatre === t)
-      && (only === 'all' || (only === 'unusual' && isUnusual(s)) || (only === 'strong' && isStrong(s)) || (only === 'off' && !scoring(s)))
+      && (only === 'all' || only === 'wires' || (only === 'unusual' && isUnusual(s)) || (only === 'strong' && isStrong(s)) || (only === 'off' && !scoring(s)))
       && (!needle || `${s.label} ${s.sub} ${s.id} ${s.group} ${where(brief, s.theatre)}`.toLowerCase().includes(needle)))
       .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)))
   }, [all, dq, g, t, only, brief])
-  const open = panel ? all.find(s => s.id === sel) : undefined
-  /* the open signal in the address (?s=<id>), without a history entry of its own */
+  const open = all.find(s => s.id === sel)
+  /* the open signal in the address (?s=<id>), without a history entry of its own; /signal/<id>/ becomes /signals/?s=<id> */
   useEffect(() => {
-    if (!panel || sq.isPending) return
-    const u = new URL(location.href), want = open ? open.id : null
+    if (sq.isPending) return
+    const want = open ? open.id : null
+    if (openId && !open) return
+    if (openId) { go({ v: 'signals' }, true); }
+    const u = new URL(location.href)
     if (u.searchParams.get('s') === want) return
     if (want) u.searchParams.set('s', want); else u.searchParams.delete('s')
     history.replaceState(history.state, '', u.href)
-  }, [open, panel, sq.isPending])
-  /* a matrix square filters by theatre (the address, so Back undoes it) and by group; the group it set goes when the address
-     leaves that theatre (Back, or the theatre chip's ×) */
+  }, [open, sq.isPending])
+  /* a grid square filters by theatre (the address, so Back undoes it) and by group */
   const gFrom = useRef<string | null>(null)
   const pick = useCallback((id: string, gr: Group) => {
     if (t === id && g === gr) { setG(null); gFrom.current = null; go({ v: 'signals' }) } else { setG(gr); gFrom.current = id; if (t !== id) go({ v: 'signals', th: id }) }
-  }, [t, g, go])
+    if (phone) setView('list')
+  }, [t, g, go, phone])
   useEffect(() => { if (gFrom.current && gFrom.current !== t) { gFrom.current = null; setG(null) } }, [t])
   const pickG = useCallback((x: Group | null) => { gFrom.current = null; setG(x) }, [])
-  /* closing the panel gives focus back to the row it was opened from, or to the list when that row has scrolled away */
-  const listBox = useRef<HTMLDivElement>(null)
-  const close = useCallback(() => {
-    const id = sel
-    setSel(null)
-    requestAnimationFrame(() => {
-      const row = id ? listBox.current?.querySelector<HTMLElement>(`[data-sid="${CSS.escape(id)}"] a`) : null
-      ;(row || listBox.current?.querySelector<HTMLElement>('[data-list]'))?.focus()
-    })
-  }, [sel])
-  /* Escape closes the panel, then clears the filter box, before the app's own Escape (back to Watch) */
+  const close = useCallback(() => setSel(null), [])
+  /* ↑ ↓ in the drawer step through the list as filtered */
+  const at = open ? list.findIndex(s => s.id === open.id) : -1
+  useArrowKeys(!!open, () => at > 0 && setSel(list[at - 1].id), () => at >= 0 && at < list.length - 1 && setSel(list[at + 1].id), 'y')
+  /* Escape clears the filter box before the app's own Escape (the drawer closes itself first) */
   const qRef = useRef(q); qRef.current = q
   useEffect(() => {
     const k = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || openDialog()) return
-      if (open) { e.preventDefault(); close() }
-      else if (qRef.current && (e.target as HTMLElement)?.closest?.('[data-filter]')) { e.preventDefault(); setQ('') }
+      if (qRef.current && (e.target as HTMLElement)?.closest?.('[data-filter]')) { e.preventDefault(); setQ('') }
     }
     addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true)
-  }, [open, close])
+  }, [])
 
-  const lede = sq.isPending ? null : !all.length ? 'No public series is in this data run.' : ledeOf(all)
+  const sc = all.filter(scoring).length, stT = all.filter(s => isStrong(s) && s.theatre !== 'global').length, stG = all.filter(s => isStrong(s) && s.theatre === 'global').length
+  const counts: [number, string][] = [[all.length, 'public series'], [sc, 'scoring today'], [stT, 'strong in the theatres'], [stG, 'strong worldwide']]
+  const filter = <label data-filter className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="shrink-0 text-fg3" aria-hidden />
+    <input value={q} onChange={e => { setQ(e.target.value); if (phone) setView('list') }} placeholder={all.length ? `Filter ${all.length} signals` : 'Filter signals'} aria-label="Filter signals by name, source or theatre" className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-fg3" /></label>
+  const onlySegs = <Segs label="Show" value={only} onChange={setOnly} items={ONLY} />
   const matrix = <Matrix all={all} pending={sq.isPending} brief={brief} t={t} g={g} pick={pick} />
-  return (
-    <div ref={box} className="pb-6">
-      <div className="px-5 pt-5">
-        <h1 className="text-[27px] font-semibold leading-[1.1] tracking-[-0.028em]">Signals</h1>
-        <p className="mt-2 max-w-[62ch] font-serif text-[16.5px] leading-[1.42] text-fg [text-wrap:pretty]">{lede ?? <span className="text-fg3">Public series, each scored against its own history.</span>}</p>
+  const lst = only === 'wires' ? <WireWeek brief={brief} t={t} go={go} phone={phone} /> : <SignalList list={list} total={all.length} pending={sq.isPending} brief={brief} g={g} setG={pickG} t={t} clearT={() => go({ v: 'signals' })} sel={open?.id} select={setSel} phone={phone} />
+  const drawer = <Drawer open={!!open} onClose={close} label="The selected signal" width={phone ? '100%' : 'min(520px, 40vw)'}>
+    {open && <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto"><SignalDetail key={open.id} s={open} brief={brief} go={go} onClose={close} /></div>}
+    {open && <div className="flex h-10 shrink-0 items-center justify-between border-t border-line px-5"><Keys items={[[['↑', '↓'], 'next signal'], [['Esc'], 'close']]} /><span className="num text-[11.5px] text-fg3">{at + 1} of {list.length}</span></div>}
+  </Drawer>
+  if (sq.isError && !sq.data) return <Failed what="the signals" error={sq.error} />
+  if (phone) return (
+    <div className="relative flex h-full min-h-0 flex-col">
+      <div className="shrink-0 px-4 pt-3">
+        <h1 className="text-[22px] font-semibold leading-[1.1] tracking-[-0.028em]">Signals</h1>
+        <dl className="mt-2 grid grid-cols-4 gap-2">{counts.map(([n, l]) => <div key={l}><dd className="num text-[17px] font-medium leading-none">{n}</dd><dt className="mt-1 text-[10.5px] leading-[1.2] text-fg3">{l}</dt></div>)}</dl>
+        <Segs label="Show" value={view} onChange={setView} items={[['grid', 'Where'], ['wall', 'Build-up'], ['list', 'List']]} className="mt-2.5 w-full" />
       </div>
-      <Wall go={go} />
-      {sq.isError && !sq.data ? <Failed what="the signals" error={sq.error} /> : (
-        <div ref={listBox} className="mt-1 grid items-start gap-x-6 gap-y-4 px-5" style={{ gridTemplateColumns: three ? `272px minmax(0,1fr)${open ? ' 360px' : ''}` : panel ? (open ? 'minmax(0,1fr) 340px' : '272px minmax(0,1fr)') : 'minmax(0,1fr)' }}>
-          {/* the matrix beside the list when there is room; folded above it on a phone, or while a signal is open on a mid-width screen */}
-          {three || (panel && !open) ? <div className="sticky top-3">{matrix}</div>
-            : <details className={`group rounded-r3 border border-line bg-s1 [&_summary::-webkit-details-marker]:hidden ${panel ? 'col-span-2' : ''}`}><summary className="flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-[12.5px] font-semibold text-fg">Where it is unusual<span className="text-[11.5px] font-normal text-fg3 group-open:hidden">theatre by group, {t || g ? 'filtering the list' : 'pick a square to filter'}</span></summary><div className="max-w-[360px] px-0.5 pb-1">{matrix}</div></details>}
-          <SignalList list={list} total={all.length} pending={sq.isPending} brief={brief} go={go} q={q} setQ={setQ} only={only} setOnly={setOnly} g={g} setG={pickG} t={t} clearT={() => go({ v: 'signals' })}
-            sel={open?.id} select={panel ? setSel : null} phone={phone} />
-          {open && <aside aria-label="The selected signal" className="sticky top-3 max-h-[calc(100vh-88px)] overflow-y-auto rounded-r3 border border-line bg-s1 scroll-thin">
-            <SignalDetail key={open.id} s={open} brief={brief} go={go} onClose={close} />
-          </aside>}
-        </div>)}
+      <div className="relative min-h-0 flex-1 pt-2">
+        {view === 'wall' && <div className="h-full overflow-hidden px-3"><Wall go={go} /></div>}
+        {view === 'grid' && <div className="scroll-thin h-full overflow-y-auto px-3 pb-2">{matrix}</div>}
+        {view === 'list' && <div className="flex h-full flex-col px-3"><div className="mb-2 flex shrink-0 gap-2">{filter}</div>{lst}</div>}
+      </div>
+      {drawer}
     </div>
+  )
+  return (
+    <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-7 gap-y-2">
+        <h1 className="text-[27px] font-semibold leading-none tracking-[-0.028em]">Signals</h1>{all.length > 0 && <p className="sr-only">{ledeOf(all)}</p>}
+        <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">{counts.map(([n, l]) => <div key={l} className="flex items-baseline gap-1.5"><dd className="num text-[21px] font-medium leading-none tracking-[-0.02em]">{n}</dd><dt className="text-[12.5px] text-fg2">{l}</dt></div>)}</dl>
+        <div className="ml-auto flex min-w-[min(100%,520px)] items-center gap-2">{filter}{onlySegs}</div>
+      </div>
+      <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3">
+        <div className="min-h-0 overflow-hidden">{matrix}</div>
+        <div className="flex min-h-0 min-w-0 flex-col gap-3">
+          <div className="shrink-0"><Wall go={go} /></div>
+          {lst}
+        </div>
+      </div>
+      {drawer}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- the week's tripwires */
+/* The dispatch's tripwire door lands here: every tripwire that fired in the last 7 days, newest first, a page at a time.
+   A row opens its theatre; a theatre picked on the grid narrows the list to it. */
+function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go: Go; phone: boolean }) {
+  /* the tripwires lit now, the same count as the dispatch's figure; each with its latest firing from the feed when the feed holds it */
+  const names = brief.replay?.tripwires || {}
+  const from = new Date(Date.parse(brief.generated.slice(0, 10) + 'T00:00Z') - 6 * 864e5).toISOString().slice(0, 10)
+  const rows = useMemo(() => brief.theatres.filter(x => !t || x.id === t).flatMap(x => (x.tellsLit || []).map(id => {
+    const name = names[id] || wireName({ id, name: id })
+    const f = brief.feed.filter(f => f.kind === 'tell' && f.theatre === x.id && f.title === name).sort((a, b) => b.date.localeCompare(a.date))[0]
+    return { theatre: x.id, id, name, date: f?.date.slice(0, 10) || null, detail: f?.detail || 'Tripwire', to: { view: 'theatre', id: x.id } }
+  })).sort((a, b) => (b.date || '').localeCompare(a.date || '')), [brief, t, names])
+  const [box, fit] = useFit<HTMLUListElement>(phone ? 56 : 48, 3)
+  const p = usePager(rows, fit, t)
+  return (
+    <section aria-label="Tripwires this week" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-r3 border border-line bg-s1">
+      <div className="flex shrink-0 items-center gap-3 px-4 pb-1.5 pt-2.5">
+        <h2 className="text-[14px] font-semibold">Tripwires this week <span className="font-normal text-fg3">{rows.length} lit, fired since {shortDate(from)}{t ? `, ${where(brief, t)}` : ''}</span></h2>
+        {!phone && <span className="ml-auto"><Pager {...p} label="tripwires" vertical keys /></span>}
+      </div>
+      <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-4">
+        {p.slice.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No tripwire fired in the last 7 days{t ? ' here' : ''}.</li>
+          : p.slice.map(f => <li key={f.theatre + f.id} className="border-t border-line first:border-0">
+            <Lnk to={{ v: 'theatre', id: f.theatre }} go={go} className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 py-2 hover:bg-s2">
+              <span className="num font-mono text-[11px] text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
+              <span className="min-w-0"><span className="flex items-baseline gap-2 text-[13px]"><i aria-hidden className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full bg-z2" /><b className="font-medium">{where(brief, f.theatre)}</b><span className="text-fg2">{f.name}</span></span>
+                <span className="block text-[11.5px] text-fg3">{f.detail}</span></span>
+            </Lnk></li>)}
+      </ul>
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-line px-4">{phone ? <Pager {...p} label="tripwires" /> : <Keys items={[[['←', '→'], 'page']]} />}<span className="text-[11.5px] text-fg3">Each tripwire's record is on Record, Tripwires</span></div>
+    </section>
   )
 }
 
@@ -192,15 +248,15 @@ const Wall = memo(function Wall({ go }: { go: Go }) {
   }, [hover])
   const onTheatre = useCallback((id: string) => go({ v: 'theatre', id }), [go])
   const head = (
-    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 id="wall-h" className="text-[12.5px] font-semibold text-fg">Build-up{n > 1 ? `, last ${n} days` : n === 1 ? ', one day so far' : ''}</h2>
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <h2 id="wall-h" className="text-[14px] font-semibold text-fg">Build-up{n > 1 ? `, last ${n} days` : n === 1 ? ', one day so far' : ''} <span className="text-[12px] font-normal text-fg3">{view === 'Breadth' ? 'how many of the five groups read high each day' : `how unusual ${view} reads each day`}</span></h2>
       {draw && <div role="group" aria-label="Colour the wall by" className="flex flex-wrap gap-1">
         {WALL_VIEWS.map(v => <button key={v} aria-pressed={view === v} onClick={() => { setView(v); setHover(null) }}
           className={`tap rounded-full border px-2.5 py-[3px] text-[12px] transition-colors duration-[120ms] ${view === v ? 'border-sel bg-sel font-medium text-selink' : 'border-line2 text-fg2 hover:text-fg'}`}>{v}</button>)}
       </div>}
     </div>)
-  const frame = (body: ReactNode) => <section aria-labelledby="wall-h" className="mx-5 mb-5 mt-5 rounded-r3 border border-line bg-s1 px-4 pb-3.5 pt-3.5">{head}{body}</section>
-  if (bq.isPending) return frame(<Skeleton lines={4} />)
+  const frame = (body: ReactNode) => <section aria-labelledby="wall-h" className="rounded-r3 border border-line bg-s1 px-4 pb-2.5 pt-2.5">{head}{body}</section>
+  if (bq.isPending) return frame(<Shape kind="block" />)
   if (!draw) return frame(<p className="text-[12.5px] text-fg3">{!b ? 'The build-up wall is not in this data run.' : 'Too few days to draw the wall yet.'} Each theatre's page shows its own build-up.</p>)
 
   const legend = LEGEND[view === 'Breadth' ? 'Breadth' : 'one']
@@ -216,7 +272,7 @@ const Wall = memo(function Wall({ go }: { go: Go }) {
       {legend.map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-[2px]" style={{ background: c }} />{l}</span>)}
       <span className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-[2px] shadow-[inset_0_0_0_1px_var(--line2)]" />no reading</span>
     </div>
-    <p className="mt-1.5 text-[11.5px] leading-[1.45] text-fg2">{wallSummary(rows, view, day)} <span className="text-fg3">{view === 'Breadth' ? 'A group reads high at 2 or more, the step where a theatre\'s build-up strips turn amber.' : 'The same readings as the build-up strips on each theatre\'s page.'} Hover, tap or use the arrow keys for a day; Enter opens the theatre.</span></p>
+    <p className="sr-only">{wallSummary(rows, view, day)}</p>
   </>)
 })
 
@@ -252,7 +308,7 @@ const WallGrid = memo(function WallGrid({ gridRef, rows, dates, view, setHover, 
       onBlur={() => setFocus(null)} onKeyDown={key}>
       {rows.map((row, r) => (
         <div key={row.id} role="row" className="grid h-[19px] grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-2.5">
-          <span role="rowheader" className="min-w-0 truncate text-[12px] leading-none"><a href={routeHref({ v: 'theatre', id: row.id })} tabIndex={-1} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onTheatre(row.id) }} className="text-fg2 hover:text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{row.name}</a></span>
+          <span role="rowheader" className="min-w-0 whitespace-nowrap text-[12px] leading-none"><a href={routeHref({ v: 'theatre', id: row.id })} tabIndex={-1} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onTheatre(row.id) }} className="text-fg2 hover:text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{row.name}</a></span>
           <span role="none" className="grid h-[15px] gap-px" style={{ gridTemplateColumns: `repeat(${n}, minmax(0,1fr))` }}>
             {row.cells.map((c, i) => (
               <span key={i} role="gridcell" data-rc={`${r}-${i}`} tabIndex={r === 0 && i === n - 1 ? 0 : -1} aria-label={`${row.name}, ${longDate(dates[i])}: ${c.text}`}
@@ -299,7 +355,7 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
   /* one tab stop: the picked square, else the first; arrow keys, Home and End move between squares */
   const [cur, setCur] = useState<RC | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  if (pending) return <section className="rounded-r3 border border-line bg-s1 px-3.5 py-3"><Skeleton lines={5} /></section>
+  if (pending) return <section className="h-full rounded-r3 border border-line bg-s1"><Shape kind="block" /></section>
   if (!all.length) return <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-3.5 py-3"><h2 id="mx-h" className="eyebrow mb-2">Where it is unusual</h2><p className="text-[12.5px] text-fg3">No signal is in this data run.</p></section>
   const picked = t && g ? [rows.indexOf(t), GROUPS.indexOf(g)] as RC : null
   const [cr, cc] = cur || (picked && picked[0] >= 0 ? picked : [0, 0])
@@ -311,7 +367,7 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
     e.preventDefault(); setCur(to); ref.current?.querySelector<HTMLElement>(`[data-mc="${to[0]}-${to[1]}"]`)?.focus()
   }
   return (
-    <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3">
+    <section aria-labelledby="mx-h" className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3">
       <h2 id="mx-h" className="eyebrow mb-2.5">Where it is unusual</h2>
       <div className="scroll-thin overflow-x-auto">
         <div ref={ref} role="grid" aria-labelledby="mx-h" className="min-w-[236px]">
@@ -320,7 +376,7 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
           </div>
           {rows.map((id, r) => { const name = where(brief, id); return (
             <div key={id} role="row" className="grid h-6 grid-cols-[minmax(0,1fr)_repeat(5,28px)] items-center gap-[3px]">
-              <span role="rowheader" className="truncate text-[12px] text-fg2">{name}</span>
+              <span role="rowheader" className="whitespace-nowrap text-[12px] text-fg2">{name}</span>
               {GROUPS.map((gr, c) => { const x = m[id + '|' + gr], on = t === id && g === gr
                 const label = `${name}, ${gr}: ${x?.n ? `${plural(x.n, 'signal', 'signals')} scoring, ${x.strong} strong, ${x.unusual} more unusual` : 'no signal scoring'}`
                 return <span key={gr} role="gridcell" className="contents"><button data-mc={`${r}-${c}`} tabIndex={r === cr && c === cc ? 0 : -1} aria-pressed={on} aria-label={label} title={label}
@@ -338,56 +394,42 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
 })
 
 /* ---------------------------------------------------------------- the list */
-function SignalList({ list, total, pending, brief, go, q, setQ, only, setOnly, g, setG, t, clearT, sel, select, phone }: {
-  list: Signal[]; total: number; pending: boolean; brief: Brief; go: Go; q: string; setQ: (s: string) => void; only: Only; setOnly: (o: Only) => void
-  g: Group | null; setG: (g: Group | null) => void; t: string | null; clearT: () => void; sel?: string; select: ((id: string) => void) | null; phone: boolean
+/* A page of what fits, most unusual first, with a pager; the group chips and the theatre filter sit in its title row. A label wraps
+   to two lines at most by the row's height and is never cut; its full text is the row's name. */
+function SignalList({ list, total, pending, brief, g, setG, t, clearT, sel, select, phone }: {
+  list: Signal[]; total: number; pending: boolean; brief: Brief; g: Group | null; setG: (g: Group | null) => void; t: string | null; clearT: () => void; sel?: string; select: (id: string) => void; phone: boolean
 }) {
-  const listRef = useRef<HTMLDivElement>(null)
-  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null)
-  const [margin, setMargin] = useState(0)
-  /* the list's offset in its scroll box moves as the wall loads and the filters wrap: measured after every render, set when it changed */
-  useLayoutEffect(() => {
-    const el = listRef.current?.closest('[data-scroll]') as HTMLElement | null
-    if (el !== scrollEl) setScrollEl(el)
-    if (el && listRef.current) { const m = Math.round(listRef.current.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop); if (Math.abs(m - margin) > 1) setMargin(m) }
-  })
-  const rowH = phone ? 76 : 54
-  const v = useVirtualizer({ count: list.length, getScrollElement: () => scrollEl, estimateSize: () => rowH, overscan: 10, scrollMargin: margin })
-  const chip = (on: boolean) => `shrink-0 rounded-full border px-2.5 py-[3px] text-[12px] transition-colors duration-[120ms] ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line2 text-fg2 hover:text-fg'}`
-  const cols = phone ? 'grid-cols-[minmax(0,1fr)_118px]' : 'grid-cols-[minmax(0,1fr)_78px_142px]'
+  const [box, fit] = useFit<HTMLUListElement>(phone ? 64 : 60, 3)
+  const p = usePager(list, fit, `${g}|${t}|${list.length}`)
+  /* the open signal's page follows it as ↑ ↓ step through the list */
+  useEffect(() => { const i = sel ? list.findIndex(s => s.id === sel) : -1; if (i >= 0 && (i < p.from || i >= p.to)) p.setPage(Math.floor(i / fit)) }, [sel])
+  const chip = (on: boolean) => `tap h-7 shrink-0 rounded-full border px-2.5 text-[12px] transition-colors duration-[120ms] ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`
+  const cols = phone ? 'grid-cols-[minmax(0,1fr)_96px]' : 'grid-cols-[minmax(0,1fr)_84px_150px]'
   return (
-    <section aria-label="All signals" className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <label data-filter className="flex min-w-[200px] flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 py-[7px] focus-within:border-line2"><Search size={14} className="shrink-0 text-fg3" aria-hidden />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder={total ? `Filter ${total} signals` : 'Filter signals'} aria-label="Filter signals by name, source or theatre" className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-fg3" /></label>
-        <span role="group" aria-label="Show" className="inline-flex rounded-r2 border border-line p-0.5 text-[12.5px]">
-          {ONLY.map(([k, l]) => <button key={k} aria-pressed={only === k} onClick={() => setOnly(k)} className={`rounded-[6px] px-2.5 py-1 transition-colors duration-[120ms] ${only === k ? 'bg-sel text-selink' : 'text-fg2 hover:text-fg'}`}>{l}</button>)}
-        </span>
+    <section aria-label="All signals" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-r3 border border-line bg-s1">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-1.5 pt-2.5">
+        <h2 className="text-[14px] font-semibold">All signals <span className="font-normal text-fg3">most unusual first</span></h2>
+        <span role="group" aria-label="Signal group" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">{GROUPS.map(x => <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>{x}</button>)}
+          {t && <button onClick={clearT} className={`${chip(true)} inline-flex items-center gap-1`} aria-label={`Showing ${where(brief, t)} only. Show every theatre`}>{where(brief, t)}<X size={12} aria-hidden /></button>}</span>
+        {!phone && <span className="ml-auto"><Pager {...p} label="signals" vertical /></span>}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span role="group" aria-label="Signal group" className="flex flex-wrap gap-1.5">{GROUPS.map(x => <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>{x}</button>)}</span>
-        {t && <button onClick={clearT} className={`${chip(true)} inline-flex items-center gap-1`} aria-label={`Showing ${where(brief, t)} only. Show every theatre`}>{where(brief, t)}<X size={12} aria-hidden /></button>}
-        <span className="num ml-auto text-[12px] text-fg3" aria-live="polite">{pending ? 'Loading…' : total ? `${list.length} shown, most unusual first` : ''}</span>
-      </div>
-      <div className={`mt-2.5 grid ${cols} items-end gap-3 border-b border-line2 px-2 pb-1.5 text-[11px] text-fg3`} aria-hidden>
-        <span>Signal</span>{!phone && <span>Recent</span>}<span title="How far the signal sits from its own usual, in standard deviations">SD from usual</span>
-      </div>
-      {pending ? <Skeleton lines={10} /> : total === 0 ? <p className="px-2 py-6 text-[12.5px] text-fg3">No signal is in this data run.</p>
-        : list.length === 0 ? <p className="px-2 py-6 text-[12.5px] text-fg3">No signal matches. Clear a filter to see more.</p> : (
-        <div ref={listRef} data-list tabIndex={-1} className="relative outline-none" style={{ height: v.getTotalSize() }} role="list" aria-label={`Signals, ${list.length} shown`}>
-          {v.getVirtualItems().map(it => { const s = list[it.index], z = s.z, on = sel === s.id; return (
-            <div key={s.id} role="listitem" data-sid={s.id} className="absolute inset-x-0" style={{ top: 0, height: it.size, transform: `translateY(${it.start - margin}px)` }}>
-              <Lnk to={{ v: 'signal', id: s.id }} go={select ? () => select(s.id) : go} className={`grid h-full ${cols} items-center gap-3 border-b border-line px-2 transition-colors duration-[120ms] ${on ? 'bg-s2 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}>
+      {pending ? <Shape kind="rows" n={6} /> : total === 0 ? <p className="px-4 py-6 text-[12.5px] text-fg3">No signal is in this data run.</p>
+        : list.length === 0 ? <p className="px-4 py-6 text-[12.5px] text-fg3">No signal matches. Clear a filter to see more.</p> : (
+        <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-2" aria-label={`Signals, ${list.length} shown`}>
+          {p.slice.map(s => { const z = s.z, on = sel === s.id; return (
+            <li key={s.id} data-sid={s.id} style={{ height: phone ? 64 : 60 }} className="border-t border-line first:border-0">
+              <button type="button" onClick={() => select(s.id)} aria-current={on ? 'true' : undefined} aria-label={s.label}
+                className={`grid h-full w-full ${cols} items-center gap-3 rounded-r1 px-2 text-left transition-colors duration-[120ms] ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}>
                 <span className="min-w-0">
-                  <span className={`block text-[13px] leading-[1.3] text-fg ${phone ? 'line-clamp-2' : 'truncate'}`} title={s.label}>{s.label}</span>
-                  <span className="mt-0.5 block truncate text-[11.5px] text-fg3">{where(brief, s.theatre)} · {s.group}{s.sub ? ` · ${s.sub}` : ''}{s.untested ? ' · not tested' : ''}{!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}</span>
+                  <span className="block max-h-[2.6em] overflow-hidden text-[13px] leading-[1.3] text-fg [overflow-wrap:anywhere]" title={s.label}>{s.label}</span>
+                  <span className="mt-0.5 block text-[11.5px] leading-[1.2] text-fg3">{where(brief, s.theatre)} · {s.group}{s.sub ? ` · ${s.sub}` : ''}{s.untested ? ' · not tested' : ''}{!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}</span>
                 </span>
-                {!phone && <Spark v={s.spark} w={74} h={22} stroke="var(--fg3)" dot={zMark(z)} fill={false} />}
+                {!phone && <Spark v={s.spark} w={80} h={22} stroke="var(--fg3)" dot={zMark(z)} fill={false} />}
                 <ZBar z={z} />
-                {on && <span className="sr-only">, open</span>}
-              </Lnk>
-            </div>) })}
-        </div>)}
+              </button>
+            </li>) })}
+        </ul>)}
+      {phone && <div className="flex h-10 shrink-0 items-center justify-end border-t border-line px-3"><Pager {...p} label="signals" /></div>}
     </section>
   )
 }
@@ -414,7 +456,7 @@ export function SignalView({ id, brief, go }: { id: string; brief: Brief; go: Go
   const inTheatre = s && brief.theatres.some(t => t.id === s.theatre)
   const back: Route = s && inTheatre ? { v: 'theatre', id: s.theatre, tab: 'signals' } : { v: 'signals' }
   const crumbs = <Crumbs back={back} items={[['Signals', { v: 'signals' }], ...(s && inTheatre ? [[where(brief, s.theatre), { v: 'theatre', id: s.theatre, tab: 'signals' }] as [string, Route]] : []), ['Signal']]} go={go} />
-  if (sq.isPending) return <>{crumbs}<Skeleton lines={6} /></>
+  if (sq.isPending) return <>{crumbs}<Shape kind="rows" n={6} /></>
   if (sq.isError && !sq.data) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold">Signal</h1><Failed what="the signals" error={sq.error} /></>
   if (!s) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold">Signal</h1><p className="px-5 py-4 text-[13px] text-fg3">No signal called “{id}” in this run.</p></>
   return <>{crumbs}<SignalDetail s={s} brief={brief} go={go} page /></>
