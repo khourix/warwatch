@@ -6,7 +6,7 @@ import { TheatreView } from './views'
 import { BaseView, BaseList } from './ground'
 import { Dispatch, Board, Switcher, Feed, Timeline, Status, TIME_H, type Order, type Kind } from './watch'
 import { NotificationBell } from './bell'
-import { HealthReadout, LateBanner } from './health'
+import { HealthReadout } from './health'
 import { ReplayProvider, replayWords, replayHead } from './replay'
 import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
@@ -250,7 +250,6 @@ function Shell({ brief }: { brief: Brief }) {
             <button onClick={() => setSettings(true)} aria-label="Settings" className={ROUND}><SlidersHorizontal size={16} /></button>
           </header>
           {route.v !== 'map' && <section className="absolute inset-x-0 bottom-16 z-20 flex flex-col overflow-hidden border-t border-line bg-s1" style={{ top: mapped ? 56 + STRIP : 56, borderRadius: mapped ? '16px 16px 0 0' : 0 }}>
-            <LateBanner brief={brief} />
             {replaying && <div role="status" className="flex h-10 shrink-0 items-center gap-3 border-b border-line bg-s2 px-4 text-[12.5px] text-fg"><b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>{back}</div>}
             <div className="relative min-h-0 flex-1">{phoneBody}</div>
           </section>}
@@ -302,7 +301,7 @@ function Shell({ brief }: { brief: Brief }) {
           <Boundary what="data health" float><HealthReadout brief={brief} go={go} /></Boundary>
         </header>
         {/* the late notice and the replay line take the auto row when shown; the content always sits in the last row */}
-        <div className="row-start-2"><LateBanner brief={brief} />{banner}</div>
+        <div className="row-start-2">{banner}</div>
         <div className="relative row-start-3 min-h-0 min-w-0">
           {/* World stays mounted under a page, hidden, so the map is built once and keeps its place */}
           <div inert={page} aria-hidden={page || undefined} className={`absolute inset-0 isolate grid ${page ? 'invisible' : ''}`}

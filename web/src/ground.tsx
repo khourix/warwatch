@@ -40,7 +40,7 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
   const basesTile = (
     <Tile title="Watched bases" aside={phone ? bp.pages > 1 && <Pager {...bp} label="bases" /> : <span className="flex items-center justify-end gap-3"><span>changed first · Sentinel-1 radar about every two days</span><Pager {...bp} label="bases" dots keys /></span>}>
       {bases.length === 0 ? <p className="text-[12.5px] text-fg3">No base in this theatre is watched yet.</p>
-        : <ul className={`grid gap-x-2 gap-y-2 ${phone ? 'grid-cols-3' : 'grid-cols-4'}`}>{bp.slice.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
+        : <ul className={`grid gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}>{bp.slice.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
     </Tile>)
   const newsTile = (
     <Tile title="Reported on the ground" aside={news.length > 3 ? <Pager {...np} label="reports" /> : news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
@@ -70,7 +70,7 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
   return (
     <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
       <span className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}>{b.thumb ? <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover transition-opacity duration-[120ms] group-hover:opacity-80" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="grid h-full place-items-center"><Satellite size={16} className="text-fg3" aria-hidden /></span>}</span>
-      <span className="mt-1.5 block text-[12px] font-medium leading-[1.25] text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{b.name.split(',')[0]}</span>
+      <span className="mt-1 block text-[12px] font-medium leading-[1.25] text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{b.name.split(',')[0]}</span>
       <span className="mt-0.5 flex items-center justify-between gap-1.5 text-[11px] text-fg3"><span className="flex min-w-0 items-center gap-1.5">{<i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark || 'var(--fg3)' }} />}<span className={`truncate ${mark ? 'text-fg2' : ''}`} title={baseWord(b.state, b.part)}>{baseWord(b.state, b.part)}</span></span>
         <span aria-hidden className="shrink-0 max-[520px]:hidden"><Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} fill={false} /></span></span>
     </Lnk>

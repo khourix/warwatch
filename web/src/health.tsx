@@ -52,7 +52,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
           : 'flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-r2 px-2 text-[12px] text-fg2 transition-colors duration-[120ms] hover:bg-s2 hover:text-fg'}>
         <span className={`relative h-[7px] w-[7px] shrink-0 rounded-full ${trouble ? 'border-[1.5px] border-fg' : 'bg-ok'}`} aria-hidden />
         {phone ? <span className="num">{ageShort(age)}</span>
-          : <span className="num">Updated {fmtTime(at, prefs.tz)}{sources.length ? <span className="text-fg2"> · {sources.length} <span className="max-[1279px]:hidden">{sources.length === 1 ? 'source' : 'sources'} reported a problem</span><span className="min-[1280px]:hidden">{sources.length === 1 ? 'problem' : 'problems'}</span></span> : null}</span>}
+          : <span className="num">Updated {fmtTime(at, prefs.tz)}{late && <b className="font-medium text-fg">, {ageShort(age)} old</b>}{sources.length ? <span className="text-fg2"> · {sources.length} <span className="max-[1279px]:hidden">{sources.length === 1 ? 'source' : 'sources'} reported a problem</span><span className="min-[1280px]:hidden">{sources.length === 1 ? 'problem' : 'problems'}</span></span> : null}</span>}
       </button>
       <AnimatePresence>
         {open && (
@@ -96,21 +96,3 @@ export function StatusBar({ st }: { st: Record<string, number> }) {
 }
 export const statusRows = (st: Record<string, number>) => STATUS.filter(([k]) => st[k] || k === 'ok' || k === 'error').map(([k, label]) => [k, label, st[k] || 0] as const)
 
-/* A calm line across the top when the data is late: what it is, how old, and that the page is not broken */
-export function LateBanner({ brief }: { brief: Brief }) {
-  const { prefs } = usePrefs()
-  const age = useAge(brief)
-  const [open, setOpen] = useState(false)
-  if (age <= lateAfter(brief)) return null
-  const every = brief.health?.everyMinutes ?? EVERY
-  return (
-    <div role="status" className="border-b border-line bg-s2 px-4 py-[7px] text-[12.5px] leading-[1.4] text-fg">
-      <p className="flex min-w-0 items-baseline gap-2">
-        <span className="h-[7px] w-[7px] shrink-0 translate-y-[-1px] self-center rounded-full border border-fg2" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">Data is {ageWords(age).replace(/ ago$/, '')} old. Updates every {every} min.</span>
-        <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="lnk shrink-0 text-fg2">{open ? 'Less' : 'Why'}</button>
-      </p>
-      {open && <p className="mt-1 pl-[15px] text-fg2">The last update is from {fmtAsOf(brief.generated, prefs.tz)}. The page is working; newer runs have not reached it yet, so what you see may be out of date.</p>}
-    </div>
-  )
-}
