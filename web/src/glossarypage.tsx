@@ -1,66 +1,163 @@
-import { useEffect } from 'react'
-import { TERMS, ORDER } from './glossary'
-import { Crumbs } from './views'
-import { GroupBars } from './watch'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Search, Play, ArrowLeft } from 'lucide-react'
+import { TERMS, ORDER, type TermKey } from './glossary'
+import { BoardRow } from './watch'
 import { Lnk, NowMark } from './ui'
-import type { Route } from './data'
+import { LightPanel, Keys } from './pane'
+import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from './grade'
+import { useTheatre, useLiveMap, short, shortDate, NOW_WORD, type Brief, type Route, type Now } from './data'
 
-/* The guide: how to read a row of the board, every term the explainers use (glossary.ts), and where the data comes from.
-   Each part and each term has an anchor (#read, #sources, #sd, #tripwire) so a link or the command menu can open it there. */
-export function GlossaryView({ go, term }: { go: (r: Route) => void; term?: string }) {
-  useEffect(() => {
-    if (!term) return
-    let n = 0, id = 0
-    const find = () => { const el = document.getElementById(term); if (el) { el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }) } else if (n++ < 40) id = requestAnimationFrame(find) }
-    id = requestAnimationFrame(find); return () => cancelAnimationFrame(id)
-  }, [term])
-  const toc: [string, string][] = [['read', 'How to read it'], ['terms', 'Words and numbers'], ['sources', 'Sources and credits']]
-  return (
-    <div className="pb-8">
-      <Crumbs back={{ v: 'brief' }} items={[['Watch', { v: 'brief' }], ['Guide']]} go={go} />
-      <div className="px-5 pb-2 pt-2">
-        <h1 className="text-[27px] font-semibold leading-[1.1] tracking-[-0.028em]">Guide</h1>
-        <p className="mt-2.5 font-serif text-[17px] leading-[1.42] text-fg [text-wrap:pretty]">WarWatch watches public data for signs that a conflict is building up, and says plainly when the signs are there and when they are not. It is an instrument, not a forecast.</p>
-        <nav aria-label="On this page" className="mt-3 flex flex-wrap gap-1.5">
-          {toc.map(([id, label]) => <a key={id} href={`#${id}`} onClick={e => { e.preventDefault(); go({ v: 'glossary', term: id }) }} className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[12.5px] text-fg2 transition-colors duration-[120ms] hover:border-line2 hover:text-fg">{label}</a>)}
-        </nav>
+/* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
+   is a live board row with five callouts (pointing at a callout lights its part in the row), the four levels on one bar with a dot
+   per theatre, the three Now marks, the tripwire light panel and the evidence grades on a real report. A word opens in place. The
+   tour plays again from here. Every term keeps its address (#sd, #tripwire), so a link or the search opens it. */
+type Go = (r: Route) => void
+export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?: string; brief?: Brief; phone?: boolean }) {
+  const [q, setQ] = useState('')
+  const at = term && (term in TERMS || term === 'keys' || term === 'sources') ? term : 'read'
+  const [index, setIndex] = useState(!term || term === 'read')
+  useEffect(() => { if (term) setIndex(false) }, [term])
+  const terms = useMemo(() => ORDER.filter(k => !q || `${TERMS[k].term} ${TERMS[k].says}`.toLowerCase().includes(q.toLowerCase().trim())), [q])
+  const pick = (k: string) => go({ v: 'glossary', term: k })
+  const item = (k: string, label: ReactNode, aside?: ReactNode) => <li key={k}><a href={`#${k}`} onClick={e => { e.preventDefault(); pick(k); setIndex(false) }} aria-current={at === k ? 'true' : undefined}
+    className={`flex min-h-8 items-center justify-between gap-2 rounded-r2 px-2.5 py-1 text-[13.5px] transition-colors duration-[120ms] ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{label}{aside}</a></li>
+  const nav = (
+    <nav aria-label="Guide index" className="flex h-full min-h-0 flex-col">
+      <h1 className={`font-semibold leading-none tracking-[-0.028em] ${phone ? 'text-[22px]' : 'text-[27px]'}`}>Guide</h1>
+      <label className="mt-3 flex h-9 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="text-fg3" aria-hidden />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a word" aria-label="Find a word in the guide" className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-fg3" /></label>
+      <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+        {!q && <><p className="eyebrow mb-1 px-2.5">Start here</p>
+          <ul>{item('read', 'How to read it')}
+            <li><button onClick={() => dispatchEvent(new Event('ww-tour'))} className="flex min-h-8 w-full items-center justify-between rounded-r2 px-2.5 text-left text-[13.5px] text-fg2 hover:bg-s2 hover:text-fg">Take the tour<Play size={12} aria-hidden /></button></li>
+            {item('keys', 'Keyboard')}</ul></>}
+        <p className="eyebrow mb-1 mt-4 px-2.5">Words and numbers</p>
+        <ul>{terms.map(k => item(k, TERMS[k].term))}{!terms.length && <li className="px-2.5 py-2 text-[12.5px] text-fg3">No word matches.</li>}</ul>
+        {!q && <><p className="eyebrow mb-1 mt-4 px-2.5">Sources and credits</p><ul>{item('sources', 'Every source and its licence')}</ul></>}
       </div>
+    </nav>
+  )
+  const page = at === 'read' ? <Read brief={brief} go={go} phone={phone} /> : at === 'keys' ? <KeysPart /> : at === 'sources' ? <Sources /> : <Term k={at as TermKey} go={go} />
+  if (phone) return (
+    <div className="flex h-full min-h-0 flex-col px-3 pt-3">
+      {index ? nav : <><button onClick={() => setIndex(true)} className="mb-2 inline-flex h-8 shrink-0 items-center gap-1.5 self-start text-[13px] text-fg2"><ArrowLeft size={14} aria-hidden />Guide index</button><div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-3">{page}</div></>}
+    </div>
+  )
+  return (
+    <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
+      <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>
+      <div className="scroll-thin min-h-0 overflow-y-auto px-7 pb-4 pt-5">{page}</div>
+    </div>
+  )
+}
 
-      <section id="read" tabIndex={-1} aria-labelledby="read-h" className="mx-5 mt-4 scroll-mt-4 outline-none">
-        <h2 id="read-h" className="mb-2 text-[16px] font-semibold">How to read it</h2>
-        <p className="mb-3 text-[13.5px] leading-[1.5] text-fg2">Every theatre gives two answers. <span className="text-fg">Now</span> says what is already happening there, set by hand. <span className="text-fg">Build-up</span> says whether the signals are rising, worked out from the data each run. A war can be steady, and a calm place can be building up.</p>
-        <Anatomy />
+/* ---------------------------------------------------------------- how to read it */
+const CALLOUTS: [string, string, string][] = [
+  ['1', 'Now', 'Filled square: war. Half filled: strikes. Outline: tension. Set by hand; it never changes the build-up.'],
+  ['3', 'Groups', 'Five signal groups, slowest first. Taller and warmer means further from usual. Dashed: no data.'],
+  ['4', '30 days', 'The reading over the last month, against the dotted Watch line.'],
+  ['5', 'Reading', 'Build-up from 0 to 100. The tick is Watch, at 50. Not a chance of war.'],
+  ['7', '7 d', 'How far the reading moved in a week.'],
+]
+const NOW_SAYS: Record<Now, string> = { war: 'open fighting', strikes: 'attacks, short of war', tension: 'standoff, no fighting set' }
+function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
+  const [lit, setLit] = useState<string | null>(null)
+  const top = brief ? [...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] : undefined
+  const most = brief ? [...brief.theatres].sort((a, b) => b.tellsOn - a.tellsOn || (b.score ?? -1) - (a.score ?? -1))[0] : undefined
+  const tq = useTheatre(most?.id || top?.id || ''), lq = useTheatre(top?.id || '')
+  const lines = lq.data?.lines, W = lines?.watch ?? 50, E = lines?.elevated, C = lines?.critical ?? 90
+  const live = useLiveMap().data
+  const report = useMemo(() => { if (!live) return null; const g = gradeAll(live.incidents); const x = live.incidents.filter(x => x.t).sort((a, b) => (b.d || '').localeCompare(a.d || '')).find(x => g.get(x) === 'official') || live.incidents[0]; return x ? { x, g: g.get(x) || 'single' as Grade } : null }, [live])
+  const nows = brief ? (['war', 'strikes', 'tension'] as Now[]).map(k => [k, brief.theatres.filter(t => t.now === k).length] as const) : []
+  const tiles = 'rounded-r3 border border-line bg-s1 px-4 pb-3.5 pt-3'
+  return (
+    <div className="grid gap-3.5">
+      <section id="read" aria-labelledby="read-h">
+        <p className="eyebrow">How to read it</p>
+        <h2 id="read-h" className={`mt-1.5 max-w-[60ch] font-serif font-normal leading-[1.3] text-fg [text-wrap:pretty] ${phone ? 'text-[17px]' : 'text-[21px]'}`}>Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there, set by hand. <b className="font-semibold">Build-up</b> says whether the signals are rising, worked out from the data each run.</h2>
       </section>
-
-      <section id="terms" tabIndex={-1} aria-labelledby="terms-h" className="mt-6 scroll-mt-4 outline-none">
-        <h2 id="terms-h" className="mx-5 mb-2 text-[16px] font-semibold">Words and numbers</h2>
-        <p className="mx-5 mb-2 text-[13px] text-fg2">The same sentences open when you tap a dotted term anywhere in the app.</p>
-        <dl className="mx-5 rounded-r3 border border-line bg-s1 px-4">
-          {ORDER.map(k => { const t = TERMS[k]; return (
-            <div key={k} id={k} tabIndex={-1} className="scroll-mt-4 border-t border-line py-3 outline-none first:border-0">
-              <dt className="text-[14px] font-medium text-fg">{t.term}</dt>
-              <dd className="mt-0.5 text-[13px] leading-[1.5] text-fg2"><span className="text-fg">{t.says}</span> {t.from}</dd>
-            </div>) })}
-        </dl>
-        <p className="mx-5 mt-3 text-[12.5px] text-fg2">How the numbers have done, and the model's checks, are on the <Lnk to={{ v: 'record' }} go={go} className="lnk">Record</Lnk>.</p>
-      </section>
-
-      <section id="sources" tabIndex={-1} aria-labelledby="src-h" className="mx-5 mt-6 scroll-mt-4 outline-none">
-        <h2 id="src-h" className="mb-2 text-[16px] font-semibold">Sources and credits</h2>
-        <p className="mb-3 text-[13px] leading-[1.5] text-fg2">WarWatch only reads public data. Each signal's own page links to where it comes from. The main sources:</p>
-        <ul className="rounded-r3 border border-line bg-s1 px-4">
-          {SOURCES.map(([name, what, terms, url]) => (
-            <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2.5 first:border-0">
-              <span className="min-w-0"><a href={url} target="_blank" rel="noreferrer" className="lnk text-[13.5px] text-fg">{name}</a><span className="block text-[12px] leading-[1.4] text-fg2">{what}</span></span>
-              <span className="text-right text-[11.5px] text-fg3">{terms}</span>
-            </li>))}
-        </ul>
-        <p className="mt-3 text-[12px] leading-[1.5] text-fg3">Contains modified Copernicus Sentinel data. News reports are linked, never copied, and are graded by who published them, not checked. WarWatch is not affiliated with any source above.</p>
+      {top && brief && <section className={tiles} aria-label="A board row, live">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="eyebrow">A board row, live: {short(top.name)} today</h3><span className="text-[11.5px] text-fg3">point at a part and it lights up in the row</span></div>
+        <div data-lit={lit ?? undefined} className="guide-row overflow-hidden rounded-r2 border border-line2 bg-s2"><BoardRow t={top} i={0} rise={false} on={false} at={false} line go={go} day={null} /></div>
+        <ol className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-5'}`}>
+          {CALLOUTS.map(([k, h, says], i) => <li key={k} onPointerEnter={() => setLit(k)} onPointerLeave={() => setLit(null)} onFocus={() => setLit(k)} onBlur={() => setLit(null)} tabIndex={0}
+            className={`rounded-r2 px-2 py-1.5 outline-none transition-colors duration-[120ms] ${lit === k ? 'bg-s3' : ''}`}>
+            <span className={`grid h-5 w-5 place-items-center rounded-full border text-[11px] font-medium ${lit === k ? 'border-sel bg-sel text-selink' : 'border-fg3 text-fg'}`}>{i + 1}</span>
+            <b className="mt-1.5 block text-[13px] font-medium text-fg">{h}</b><span className="mt-0.5 block text-[12px] leading-[1.4] text-fg2">{says}</span></li>)}
+        </ol>
+      </section>}
+      <div className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-3'}`}>
+        {brief && <section className={tiles} aria-label="The four build-up levels">
+          <div className="flex items-baseline justify-between gap-2"><h3 className="eyebrow">The four build-up levels</h3><span className="text-[11px] text-fg3">a dot per theatre, today</span></div>
+          <div className="relative mt-4 h-8" aria-hidden>
+            {brief.theatres.filter(t => t.score != null).map(t => <i key={t.id} title={`${short(t.name)}, ${Math.round(t.score!)}`} className="absolute top-1 h-2 w-2 -translate-x-1/2 rounded-full border border-s1 bg-fg2" style={{ left: `${Math.max(1, Math.min(99, t.score!))}%` }} />)}
+            <span className="absolute inset-x-0 bottom-1 flex h-2 overflow-hidden rounded-full"><i className="bg-z0" style={{ width: `${W}%` }} /><i className="bg-z1" style={{ width: `${(E ?? (W + C) / 2) - W}%` }} /><i className="bg-z2" style={{ width: `${C - (E ?? (W + C) / 2)}%` }} /><i className="flex-1 bg-z3" /></span>
+          </div>
+          <div className="relative mt-1.5 h-8 text-[11.5px]">
+            {([['Steady', 0, `below ${W}`], ['Watch', W, String(W)], ['Elevated', E ?? (W + C) / 2, E ? String(Math.round(E)) : ''], ['Critical', C, String(C)]] as [string, number, string][]).map(([l, x, v], i) =>
+              <span key={l} className="absolute leading-[1.25]" style={i === 3 ? { right: 0, textAlign: 'right' } : { left: `${x}%` }}><b className="block font-medium text-fg">{l}</b><span className="num text-fg3">{v}</span></span>)}
+          </div>
+          <h3 className="eyebrow mt-4">The three Now marks</h3>
+          <ul className="mt-1.5">{nows.map(([k, n]) => <li key={k} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-[12.5px]"><NowMark now={k} word={false} /><b className="font-medium text-fg">{NOW_WORD[k]}</b><span className="text-fg2">{NOW_SAYS[k]}</span><span className="num text-fg3">{n} {n === 1 ? 'theatre' : 'theatres'}</span></li>)}</ul>
+          <p className="mt-2 text-[12px] leading-[1.45] text-fg2">Amber and orange are used for build-up only. A war can read Steady, and a calm place can be building up.</p>
+        </section>}
+        <section className={tiles} aria-label="Tripwires">
+          <h3 className="eyebrow mb-2">Tripwires</h3>
+          {tq.data && <><LightPanel tells={tq.data.tells} cols={4} small /><p className="mt-1.5 text-[11.5px] text-fg3">{tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} lit</p></>}
+          <p className="mt-2 text-[12px] leading-[1.45] text-fg2">Twelve fixed rules per theatre. A light is on when its rule was met in the last 7 days. A lit tripwire is a reason to look closer, not a forecast.</p>
+          <Lnk to={{ v: 'glossary', term: 'tripwire' }} go={go} className="lnk mt-1 inline-block text-[12px]">More on tripwires</Lnk>
+        </section>
+        <section className={tiles} aria-label="Evidence grades">
+          <h3 className="eyebrow mb-2">Evidence grades on reports</h3>
+          <dl className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">{(['official', 'corroborated', 'single', 'claim'] as Grade[]).map(g => <div key={g} className="contents"><dt><span className={gradeClass(g)}>{GRADE_WORD[g]}</span></dt><dd className="text-[12px] leading-[1.35] text-fg2">{GRADE_SAYS[g]}</dd></div>)}</dl>
+          {report && <><h3 className="eyebrow mb-1.5 mt-3">On a real report</h3>
+            <div className="rounded-r2 border border-line bg-s2 px-3 py-2"><p className="flex flex-wrap items-center gap-2 text-[11px] text-fg3"><span className={gradeClass(report.g)}>{GRADE_WORD[report.g]}</span>{[report.x.d && shortDate(report.x.d.slice(0, 10)), report.x.loc].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 text-[12.5px] leading-[1.3] text-fg">{(report.x.t || '').replace(/ - [^-]*$/, '')}</p></div></>}
+          <p className="mt-2 text-[11.5px] text-fg3">Graded by source, not checked by WarWatch.</p>
+        </section>
+      </div>
+      <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-r3 border border-line bg-s1 px-4 py-2.5">
+        <button onClick={() => dispatchEvent(new Event('ww-tour'))} className="tap grid h-9 w-9 place-items-center rounded-full bg-sel text-selink" aria-label="Take the tour"><Play size={14} fill="currentColor" className="translate-x-px" /></button>
+        <p className="text-[13.5px]"><b className="font-medium">Take the tour</b> <span className="text-fg2">· four steps on the real screen, under a minute</span></p>
+        <Keys className="ml-auto" items={[[['?'], 'this guide'], [['⌘K'], 'search'], [['↑', '↓'], 'theatres'], [['←', '→'], 'days'], [['Esc'], 'back']]} />
       </section>
     </div>
   )
 }
 
+/* ---------------------------------------------------------------- a word, in place */
+function Term({ k, go }: { k: TermKey; go: Go }) {
+  const t = TERMS[k], i = ORDER.indexOf(k)
+  const near = [ORDER[i - 1], ORDER[i + 1]].filter(Boolean) as TermKey[]
+  return (
+    <article id={k} aria-labelledby={`${k}-h`} className="max-w-[68ch]">
+      <p className="eyebrow">Words and numbers</p>
+      <h2 id={`${k}-h`} className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em] text-fg">{t.term}</h2>
+      <p className="mt-3 font-serif text-[19px] leading-[1.45] text-fg [text-wrap:pretty]">{t.says}</p>
+      <p className="mt-3 text-[13.5px] leading-[1.55] text-fg2">{t.from}</p>
+      <p className="mt-4 text-[12.5px] text-fg2">The same sentences open when you tap a dotted term anywhere in the app. How the numbers have done is on the <Lnk to={{ v: 'record' }} go={go} className="lnk">Record</Lnk>.</p>
+      <div className="mt-5 flex gap-2">{near.map(n => <Lnk key={n} to={{ v: 'glossary', term: n }} go={go} className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-[12.5px] text-fg2 hover:border-line2 hover:text-fg">{TERMS[n].term}</Lnk>)}
+        <Lnk to={{ v: 'glossary', term: 'read' }} go={go} className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-[12.5px] text-fg2 hover:border-line2 hover:text-fg">How to read it</Lnk></div>
+    </article>
+  )
+}
+
+/* ---------------------------------------------------------------- the keys */
+const KEYS: [string[], string][] = [[['↑', '↓'], 'Move through rows on the board; on a theatre, the next theatre; on a base, the next base; in a signal drawer, the next signal'],
+  [['←', '→'], 'Step a day in What changed and on the 30-day strip; turn a page of a list'], [['↵'], 'Open the highlighted row'], [['?'], 'Open this guide'],
+  [['⌘', 'K'], 'Search theatres, places, bases, signals and words (also /)'], [['Esc'], 'Back one step: close a drawer, leave a replayed day, then go up a level']]
+function KeysPart() {
+  return (
+    <section id="keys" aria-labelledby="keys-h" className="max-w-[72ch]">
+      <p className="eyebrow">Start here</p><h2 id="keys-h" className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em]">Keyboard</h2>
+      <p className="mt-2 text-[13.5px] text-fg2">The same keys work on every page. Each pane names the ones it answers in a line at its foot.</p>
+      <dl className="mt-4 rounded-r3 border border-line bg-s1 px-4">{KEYS.map(([ks, what]) => <div key={what} className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-t border-line py-2.5 first:border-0">
+        <dt className="flex gap-1">{ks.map(x => <kbd key={x} className="grid h-6 min-w-6 place-items-center rounded-[5px] border border-line2 px-1.5 font-mono text-[11.5px] text-fg">{x}</kbd>)}</dt><dd className="text-[13px] text-fg2">{what}</dd></div>)}</dl>
+    </section>
+  )
+}
+
+/* ---------------------------------------------------------------- sources */
 /* source, what WarWatch takes from it, its terms as WarWatch uses them, and where to read more */
 const SOURCES: [string, string, string, string][] = [
   ['Copernicus Sentinel-1 and Sentinel-2', 'Radar and optical pictures of watched bases and heat', 'Copernicus open licence', 'https://dataspace.copernicus.eu'],
@@ -77,33 +174,19 @@ const SOURCES: [string, string, string, string][] = [
   ['Natural Earth', 'Borders and coastlines', 'Public domain', 'https://www.naturalearthdata.com'],
   ['OpenStreetMap and Protomaps', 'The detailed basemap', 'ODbL', 'https://www.openstreetmap.org/copyright'],
 ]
-
-/* a board row, drawn with the board's own parts, with each part named below it */
-function Anatomy() {
-  const parts: [string, string][] = [
-    ['Theatre and build-up', 'The place, and its build-up level in words: Steady, Watch, Elevated or Critical. Amber and orange are used for build-up only.'],
-    ['Now', 'What is already happening: a filled square for war, half filled for strikes, an outline for tension. Set by hand, and never changes the build-up.'],
-    ['Groups', 'Five bars, one per group of signals (logistics, markets, people, news, physical). Taller and warmer means further from usual. A dashed one has no data.'],
-    ['Reading', 'The build-up as a number from 0 to 100, with the Watch line marked on its bar.'],
-    ['7 d', 'How much the reading moved over the last 7 days.'],
-  ]
+function Sources() {
   return (
-    <div className="rounded-r3 border border-line bg-s1">
-      <div className="grid grid-cols-[minmax(0,1fr)_58px_44px_22px_30px] items-center gap-x-2.5 border-b border-line px-4 py-3" aria-hidden>
-        <span className="min-w-0"><span className="flex items-center gap-1.5 text-[13.5px] font-medium text-fg">Example theatre<Num n={1} /></span><span className="mt-[3px] flex items-center gap-2 text-[11.5px]"><span className="text-z2t">Watch</span><NowMark now="strikes" /><Num n={2} /></span></span>
-        <span className="flex items-center gap-1"><GroupBars g={{ Logistics: 0.4, Markets: 1.4, People: 2.4, News: 3.1, Physical: null }} /><Num n={3} /></span>
-        <span className="relative h-[5px] rounded-full bg-z0"><i className="absolute inset-y-0 left-0 w-[56%] rounded-full bg-fg2" /><i className="absolute -top-[3px] left-1/2 h-[11px] w-px bg-fg3" /></span>
-        <span className="num text-right text-[12.5px] text-fg">56<Num n={4} /></span>
-        <span className="num text-right text-[12px] text-fg2">+9<Num n={5} /></span>
-      </div>
-      <ol className="px-4 py-2">
-        {parts.map(([h, says], i) => (
-          <li key={h} className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 py-1.5 text-[13px] leading-[1.45]">
-            <span className="mt-[2px] grid h-[17px] w-[17px] place-items-center rounded-full border border-fg3 text-[10.5px] font-medium leading-none text-fg">{i + 1}</span>
-            <span><span className="font-medium text-fg">{h}.</span> <span className="text-fg2">{says}</span></span>
+    <section id="sources" aria-labelledby="src-h">
+      <p className="eyebrow">Sources and credits</p><h2 id="src-h" className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em]">Every source and its licence</h2>
+      <p className="mt-2 text-[13px] text-fg2">WarWatch only reads public data. Each signal's own page links to where it comes from.</p>
+      <ul className="mt-3 grid gap-x-6 rounded-r3 border border-line bg-s1 px-4 min-[1100px]:grid-cols-2">
+        {SOURCES.map(([name, what, terms, url]) => (
+          <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2 min-[1100px]:[&:nth-child(-n+2)]:border-0 first:border-0">
+            <span className="min-w-0"><a href={url} target="_blank" rel="noreferrer" className="lnk text-[13px] text-fg">{name}</a><span className="block text-[12px] leading-[1.35] text-fg2">{what}</span></span>
+            <span className="text-right text-[11.5px] text-fg3">{terms}</span>
           </li>))}
-      </ol>
-    </div>
+      </ul>
+      <p className="mt-3 text-[12px] leading-[1.5] text-fg3">Contains modified Copernicus Sentinel data. News reports are linked, never copied, and are graded by who published them, not checked. WarWatch is not affiliated with any source above.</p>
+    </section>
   )
 }
-const Num = ({ n }: { n: number }) => <sup className="ml-0.5 text-[9.5px] font-medium text-fg3">{n}</sup>

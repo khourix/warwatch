@@ -1,95 +1,96 @@
-import { useMemo, useState } from 'react'
-import { Satellite, Flame, MapPin } from 'lucide-react'
+import { useMemo, useState, useEffect, useRef } from 'react'
+import { Flame, MapPin } from 'lucide-react'
 import { focusOnMap } from './sat'
 import { asset, shortDate, short, heatColour, routeHref, useLiveMap, type Brief, type LiveMap, type Route, type MapBase, type MapFire, type LonLat } from './data'
-import { Lnk, Skeleton, Failed, Explain } from './ui'
+import { Skeleton, Failed, Explain } from './ui'
 import { usePrefs, fmtDist } from './settings'
-import { baseWord, baseMark, rankBase, plainDates, fireWord, KIND, Compare } from './ground'
+import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
+import { StatusFilter, ContactSheet, Segs, Drawer, DrawerClose, Pager, usePager, useArrowKeys, takeIntent } from './pane'
 
 /* Ground: every watched base as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
    holds near each sea chokepoint. Everything here reads map/live.json. */
 
 type Go = (r: Route, replace?: boolean) => void
 const CHANGED = ['out', 'in', 'changed']
-/* the gallery in sections by state, changed first, each with its count, so the page reads as "what moved, then the rest" */
-const SECTIONS: [string, string[]][] = [['Changed on radar', CHANGED], ['As usual', ['normal']], ['No recent pass', ['nodata']], ['Optical images only', ['optical']], ['Other', []]]
-const KNOWN = SECTIONS.flatMap(x => x[1])
+/* One screen (proposal 8): Bases, Chokepoints and Heat are tabs of the page. Bases is a contact sheet: a status bar across the
+   top counts every base by state and filters; the changed bases as ringed pictures; every base as a small tile grouped by theatre
+   (dashed: no recent pass); the picked base in a pane on the right, where ← → move to the next. On a phone it opens on the sheet,
+   and the picked base slides over it. */
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-/* the opening sentence, in basewatch's words for each state (STATE_WHY: radar counts bright objects); the first half is the share
-   description's too (pages.py) */
-function lede(bases: MapBase[]): string {
-  const n = (k: string) => bases.filter(b => b.state === k).length
-  const parts = [n('out') && `${n('out')} read far fewer bright objects than usual`, n('in') && `${n('in')} far more`, n('changed') && `${plural(n('changed'), 'base', 'bases')} had one pass that differed`].filter(Boolean) as string[]
-  const list = parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]
-  const rest = [n('normal') && `${n('normal')} usual`, n('nodata') && `${n('nodata')} with no recent pass`, n('optical') && `${n('optical')} with optical images only`].filter(Boolean) as string[]
-  return `${plural(bases.length, 'base is', 'bases are')} watched on satellite images; most are passed by Sentinel-1 radar every two to three days. ` +
-    (parts.length ? `On the latest passes, ${list}.` : 'None differed from usual on the latest passes.') + (rest.length ? ` The rest: ${rest.join(', ')}.` : '')
-}
-
-export function GroundView({ brief, live, go }: { brief: Brief; live?: LiveMap; go: Go }) {
+const RING: Record<string, string> = { out: 'var(--z3)', in: 'var(--z3)', changed: 'var(--z2)' }
+const STATES: { k: string; word: string; tone: string; open?: boolean; of: (b: MapBase) => boolean }[] = [
+  { k: 'out', word: 'far fewer', tone: 'var(--z3)', of: b => b.state === 'out' },
+  { k: 'in', word: 'far more', tone: 'color-mix(in srgb, var(--z3) 70%, var(--z2))', of: b => b.state === 'in' },
+  { k: 'changed', word: 'one pass differed', tone: 'var(--z2)', of: b => b.state === 'changed' },
+  { k: 'normal', word: 'as usual', tone: 'var(--fg3)', of: b => b.state === 'normal' },
+  { k: 'optical', word: 'optical only', tone: 'var(--cool)', of: b => b.state === 'optical' },
+  { k: 'nodata', word: 'no recent pass', tone: 'transparent', open: true, of: b => !['out', 'in', 'changed', 'normal', 'optical'].includes(b.state) },
+]
+type GTab = 'bases' | 'chokepoints' | 'heat'
+export function GroundView({ brief, live, go, phone = false }: { brief: Brief; live?: LiveMap; go: Go; phone?: boolean }) {
   const lq = useLiveMap()                                    // the same query the shell holds: here for its error
-  const [f, setF] = useState('all')
+  const [tab, setTab] = useState<GTab>('bases')
+  const [f, setF] = useState<string | null>(() => takeIntent('ground') ?? null)
+  const [th, setTh] = useState<string>('all')
   const bases = live?.bases || []
+  const inTh = useMemo(() => bases.filter(b => th === 'all' || b.theatres.includes(th)), [bases, th])
+  const shown = useMemo(() => inTh.filter(b => !f || (f === 'changed' ? CHANGED.includes(b.state) : STATES.find(s => s.k === f)!.of(b))).sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name)), [inTh, f])
+  const changed = useMemo(() => inTh.filter(b => CHANGED.includes(b.state)).sort((a, b) => rankBase(b) - rankBase(a)), [inTh])
+  const groups = useMemo(() => brief.theatres.map(t => ({ id: t.id, label: short(t.name), tiles: shown.filter(b => b.theatres[0] === t.id || (!brief.theatres.some(x => x.id === b.theatres[0]) && b.theatres.includes(t.id))) }))
+    .filter(g => g.tiles.length).sort((a, b) => b.tiles.length - a.tiles.length), [brief, shown])
+  const order = useMemo(() => [...changed.filter(b => shown.includes(b)), ...groups.flatMap(g => g.tiles).filter(b => !CHANGED.includes(b.state))], [changed, groups, shown])
+  const [pick, setPick] = useState<string | null>(null)
+  const cur = pick && order.some(b => b.id === pick) ? pick : order[0]?.id ?? null
+  const at = cur ? order.findIndex(b => b.id === cur) : -1
+  const step = (d: number) => order.length && setPick(order[(at + d + order.length) % order.length].id)
+  useArrowKeys(tab === 'bases' && order.length > 1, () => step(-1), () => step(1))
+  const [peek, setPeek] = useState(false)
   const ths = useMemo(() => brief.theatres.map(t => [t.id, short(t.name), bases.filter(b => b.theatres.includes(t.id)).length] as const).filter(x => x[2] > 0), [brief, bases])
-  const shown = useMemo(() => bases.filter(b => f === 'all' ? true : f === 'changed' ? CHANGED.includes(b.state) : f === 'image' ? !!b.thumb : b.theatres.includes(f))
-    .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name)), [bases, f])
-  const chip = (on: boolean) => `tap shrink-0 whitespace-nowrap rounded-full border px-2.5 py-[3px] text-[12px] transition-colors duration-[120ms] ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line2 text-fg2 hover:text-fg'}`
-  const nImg = bases.filter(b => b.thumb).length
-  /* "With image" only when it leaves some out */
-  const chips: [string, string, number][] = [['all', 'All', bases.length], ['changed', 'Changed', bases.filter(b => CHANGED.includes(b.state)).length], ...(nImg < bases.length ? [['image', 'With image', nImg] as [string, string, number]] : []), ...ths.map(([id, n, c]) => [id, n, c] as [string, string, number])]
-  return (
-    <div className="pb-8">
-      <div className="px-5 pt-5">
-        <h1 className="text-[27px] font-semibold leading-[1.1] tracking-[-0.028em]">Ground</h1>
-        <p className="mt-2 max-w-[62ch] font-serif text-[16.5px] leading-[1.42] text-fg [text-wrap:pretty]">{live ? (bases.length ? lede(bases) : 'No base is watched in this data run.') : lq.isError ? <span className="text-fg3">The bases could not be loaded.</span> : <span className="text-fg3">Loading the bases…</span>}</p>
+  const nChecks = useMemo(() => new Set((live?.fires || []).filter(x => x.images?.a).map(x => x.images!.a)).size, [live])
+  const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num opacity-70">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num opacity-70">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num opacity-70">{nChecks}</span></>]]} />
+  const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-[12.5px] text-fg">
+    <option value="all">All theatres</option>{ths.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
+  const curB = order.find(b => b.id === cur)
+  const pane = cur && <BasePeek id={cur} mb={curB} go={go} place={CHANGED.includes(curB?.state || '') ? `Changed, ${changed.findIndex(b => b.id === cur) + 1} of ${changed.length}` : `${at + 1} of ${order.length}`} prev={() => step(-1)} next={() => step(1)} />
+  const sheet = <div className="flex min-h-0 flex-1 flex-col gap-3">
+    {changed.length > 0 && !f && <section aria-label="Changed on radar" className="shrink-0">
+      <div className="mb-2 flex items-baseline justify-between gap-3"><h2 className="eyebrow">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2><span className="text-[11.5px] text-fg3">ring colour is the state · the picked base opens {phone ? 'over the sheet' : 'on the right'}</span></div>
+      <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">{changed.map(b => <li key={b.id} className="w-[76px] shrink-0">
+        <button onClick={() => { setPick(b.id); setPeek(true) }} aria-pressed={cur === b.id} className="group block w-full text-left">
+          <span className="block aspect-square overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}${cur === b.id ? ', 0 0 0 4px var(--sel)' : ''}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
+          <span className={`mt-1.5 line-clamp-2 text-[11.5px] leading-[1.2] ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}>{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
+        </button></li>)}</ul>
+    </section>}
+    <section aria-label={`All ${shown.length} by theatre`} className="flex min-h-0 flex-1 flex-col border-t border-line pt-2.5">
+      <div className="mb-2 flex shrink-0 items-baseline justify-between gap-3"><h2 className="eyebrow">All {shown.length} by theatre</h2><span className="flex items-center gap-3 text-[11.5px] text-fg3"><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[2px] bg-s3" />usual</span><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[2px] border border-dashed border-line2" />no recent pass</span></span></div>
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
+        <ContactSheet groups={groups.map(g => ({ label: g.label, tiles: g.tiles.map(b => ({ id: b.id, name: b.name, img: b.thumb ? asset(b.thumb) : null, ring: RING[b.state], dashed: b.state === 'nodata' || !b.thumb })) }))}
+          picked={cur} onPick={id => { setPick(id); setPeek(true) }} size={phone ? 24 : 26} />
       </div>
-      {!live ? (lq.isError ? <Failed what="the map data" error={lq.error} /> : <Skeleton lines={6} />) : <>
-        <section aria-labelledby="g-bases" className="pt-4">
-          <h2 id="g-bases" className="sr-only">Watched bases</h2>
-          <div role="group" aria-label="Show bases" className="scroll-thin flex gap-1.5 overflow-x-auto px-5 pb-1 max-[899px]:-mt-2.5 max-[899px]:py-2.5 max-[899px]:mb-[-6px] max-[699px]:flex-nowrap min-[700px]:flex-wrap">
-            {chips.map(([k, l, n]) => <button key={k} aria-pressed={f === k} onClick={() => setF(k)} className={chip(f === k)}>{l} <span className="num">{n}</span></button>)}
-          </div>
-          {shown.length === 0 ? <p className="px-5 py-5 text-[12.5px] text-fg3">{f === 'changed' ? 'No base differed from usual on its latest passes.' : 'No base here.'}</p>
-            : SECTIONS.map(([label, keys]) => { const L = shown.filter(b => keys.includes(b.state) || (!keys.length && !KNOWN.includes(b.state))); return L.length === 0 ? null : (
-              <div key={label} className="mt-4">
-                <h3 className="mb-2 flex items-baseline gap-2 px-5 text-[13px] font-medium text-fg">{label}<span className="num text-[12px] font-normal text-fg2">{L.length}</span></h3>
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-3 px-5 max-[699px]:grid-cols-1 max-[699px]:gap-2">
-                  {L.map(b => <li key={b.id}><BaseCard b={b} go={go} /></li>)}
-                </ul>
-              </div>) })}
-          <p className="mt-2.5 px-5 text-[11.5px] leading-[1.45] text-fg3">Changed bases first. Radar counts <Explain k="bright">bright objects</Explain>, and a change is a reason to look, not proof: one pass far outside the usual range marks a base as differing; two in a row within a week mark it as fewer or more than usual.</p>
-        </section>
-        <Heat live={live} brief={brief} go={go} />
-        <Chokepoints live={live} brief={brief} go={go} />
-      </>}
+    </section>
+  </div>
+  const body = !live ? (lq.isError ? <Failed what="the map data" error={lq.error} /> : <Skeleton lines={6} />)
+    : tab === 'chokepoints' ? <Chokepoints live={live} brief={brief} go={go} phone={phone} />
+    : tab === 'heat' ? <Heat live={live} brief={brief} go={go} phone={phone} />
+    : <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <StatusFilter label="Bases by state" value={f} onChange={setF} parts={STATES.map(s => ({ k: s.k, n: inTh.filter(s.of).length, word: s.word, tone: s.tone, open: s.open }))} />
+      {phone ? <div className="relative flex min-h-0 flex-1 flex-col">{sheet}
+        <Drawer open={peek && !!cur} onClose={() => setPeek(false)} label="The picked base" width="100%"><div className="flex h-full flex-col p-3"><div className="mb-1 flex justify-end"><DrawerClose onClose={() => setPeek(false)} /></div>{pane}</div></Drawer></div>
+        : <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,32%)] gap-3">
+          <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-3.5">{sheet}</div>
+          <aside aria-label="The picked base" className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-3.5">{pane || <p className="text-[12.5px] text-fg3">No base matches.</p>}</aside>
+        </div>}
     </div>
-  )
-}
-
-/* the tag on a narrow card: the two long states in fewer words, so they are not cut off; the full words are on the base's page */
-const CARD_WORD: Record<string, string> = { out: 'Far fewer objects', in: 'Far more objects' }
-
-/* a base: its latest radar picture (or a quiet stand-in), its state as a tag (ink, with a mark), name, kind and side */
-function BaseCard({ b, go }: { b: MapBase; go: Go }) {
-  const [bad, setBad] = useState(false)
-  const mark = baseMark(b.state)
-  const tag = (cls: string) => <span className={`${cls} items-center gap-1.5 rounded-full border border-line2 px-2 py-[2px] text-[11px] text-fg`}>
-    {mark && <i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark }} />}<span className="truncate" title={baseWord(b.state, b.part)}>{CARD_WORD[b.state] || baseWord(b.state, b.part)}</span></span>
-  /* a card on wider screens; on a phone, one row per base (picture left), so the gallery stays a single column */
   return (
-    <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block overflow-hidden rounded-r3 border border-line bg-s1 transition-colors duration-[120ms] hover:border-line2 max-[699px]:flex">
-      <span className="relative block aspect-[3/2] bg-s3 max-[699px]:w-[116px] max-[699px]:shrink-0">
-        {b.thumb && !bad ? <img src={asset(b.thumb)} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} className="h-full w-full object-cover" />
-          : <span className="grid h-full place-items-center text-fg3" aria-hidden><Satellite size={18} /></span>}
-        {tag('absolute left-2 top-2 inline-flex max-w-[calc(100%-16px)] bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] backdrop-blur-[3px] max-[699px]:hidden')}
-      </span>
-      <span className="block min-w-0 px-2.5 pb-2.5 pt-2 max-[699px]:flex-1 max-[699px]:py-2">
-        <span className="line-clamp-2 min-h-[2.6em] text-[12.5px] font-medium leading-[1.3] text-fg max-[699px]:min-h-0 group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]" title={b.name}>{b.name}</span>
-        <span className="mt-0.5 block truncate text-[11px] text-fg3">{[KIND[b.kind] || b.kind || 'Site', b.side].filter(Boolean).join(' · ')}{b.last && b.state !== 'nodata' ? ` · ${shortDate(b.last)}` : ''}</span>
-        {tag('mt-1.5 hidden max-w-full max-[699px]:inline-flex')}
-      </span>
-    </Lnk>
+    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pb-2 pt-3' : 'px-5 pb-4 pt-4'}`}>
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className={`font-semibold leading-none tracking-[-0.028em] ${phone ? 'text-[22px]' : 'text-[27px]'}`}>Ground</h1>
+        {tabs}
+        {!phone && <p className="min-w-0 text-[13px] text-fg2">{tab === 'bases' ? 'Sentinel-1 radar passes most bases every two to three days.' : tab === 'heat' ? 'Unusual heat checked on a Sentinel-2 picture.' : `What the map data holds near each strait.`}</p>}
+        {tab === 'bases' && <span className="ml-auto">{select}</span>}
+      </div>
+      {body}
+    </div>
   )
 }
 
@@ -108,8 +109,7 @@ const openFire = (f: MapFire, go: Go) => { go({ v: 'map' }); setTimeout(() => fo
 type Checked = { f: MapFire; spots: number; first: string; last: string; mw: number; day: string; place: string }
 const checkDay = (src: string) => src.match(/_(\d{4}-\d{2}-\d{2})_a\.\w+$/)?.[1]
 const clusterOf = (src: string) => src.replace(/^.*\//, '').replace(/_\d{4}-\d{2}-\d{2}_a\.\w+$/, '')
-function Heat({ live, brief, go }: { live: LiveMap; brief: Brief; go: Go }) {
-  const [all, setAll] = useState(false)
+function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go; phone: boolean }) {
   const checks = useMemo(() => {
     const by = new Map<string, MapFire[]>()
     for (const f of live.fires || []) if (f.images && f.images.a && VERDICT[f.images.v]) by.set(f.images.a, [...(by.get(f.images.a) || []), f])
@@ -121,16 +121,18 @@ function Heat({ live, brief, go }: { live: LiveMap; brief: Brief; go: Go }) {
   const n = (v: string) => checks.filter(p => p.f.images!.v === v).length
   const places = new Set(checks.map(c => c.place)).size
   const spots = checks.reduce((a, p) => a + p.spots, 0)
-  const shown = all ? checks : checks.slice(0, 12)
+  const [box, w] = useWidthOf()
+  const per = phone ? 1 : Math.max(1, Math.floor((w + 16) / 288)) * 1
+  const p = usePager(checks, per)
   return (
-    <section aria-labelledby="g-heat" className="mt-8 border-t border-line px-5 pt-5">
-      <h2 id="g-heat" className="text-[19px] font-semibold tracking-[-0.02em] text-fg">Heat with a satellite picture</h2>
+    <section aria-labelledby="g-heat" className="flex min-h-0 flex-1 flex-col">
+      <h2 id="g-heat" className="sr-only">Heat with a satellite picture</h2>
       {checks.length === 0 ? <p className="mt-2 text-[12.5px] text-fg3">No unusual fire has a Sentinel-2 check in this data run.</p> : <>
-        <p className="mt-1.5 max-w-[72ch] text-[12.5px] leading-[1.5] text-fg2">
+        <p className="shrink-0 max-w-[90ch] text-[12.5px] leading-[1.5] text-fg2">
           {plural(checks.length, 'check', 'checks')} at {plural(places, 'place', 'places')} with unusual heat ({plural(spots, 'hot spot', 'hot spots')} seen by NASA VIIRS) compare a clear Sentinel-2 picture from after the fire with one from before, where there was one: {n('scar')} {n('scar') === 1 ? 'shows' : 'show'} a <Explain k="scar">burn scar</Explain>, {n('unclear')} {n('unclear') === 1 ? 'is' : 'are'} unclear and {n('none')} {n('none') === 1 ? 'shows' : 'show'} no burn scar.
           {' '}The verdict is an automatic reading, not a person's: it measures how much ground turned dark in short-wave infrared over the central kilometre. A burn scar shows that something burned, not what caused it.</p>
-        <ul className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-4">
-          {shown.map(({ f, spots, first, last, mw, day }) => { const im = f.images!, [v, means] = VERDICT[im.v], place = f.site ? `Near ${f.site}` : fireWord(f.class), th = brief.theatres.find(t => t.id === f.theatre)
+        <ul ref={box} className="mt-3 grid min-h-0 flex-1 content-start gap-4 overflow-hidden" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
+          {p.slice.map(({ f, spots, first, last, mw, day }) => { const im = f.images!, [v, means] = VERDICT[im.v], place = f.site ? `Near ${f.site}` : fireWord(f.class), th = brief.theatres.find(t => t.id === f.theatre)
             return (
               <li key={im.a} className="min-w-0 rounded-r3 border border-line bg-s1 p-2.5">
                 <Compare before={im.b && im.bd ? { src: im.b, date: im.bd } : null} after={{ src: im.a, date: im.ad || f.date }} what="Sentinel-2 picture" name={`${place}, ${shortDate(day)}`} className="" lazy words={['Before', 'After']} />
@@ -143,8 +145,7 @@ function Heat({ live, brief, go }: { live: LiveMap; brief: Brief; go: Go }) {
                 </div>
               </li>) })}
         </ul>
-        {checks.length > 12 && <button onClick={() => setAll(!all)} aria-expanded={all} className="lnk mt-3 text-[12px]">{all ? 'Show the latest 12' : `Show all ${checks.length}`}</button>}
-        <p className="mt-2 text-[11px] text-fg3">Pictures 2.5 km across. Contains modified Copernicus Sentinel data.</p>
+        <div className="mt-2 flex shrink-0 items-center justify-between gap-3"><p className="text-[11px] text-fg3">Pictures 2.5 km across. Contains modified Copernicus Sentinel data.</p><Pager {...p} label="checks" keys /></div>
       </>}
     </section>
   )
@@ -161,7 +162,7 @@ const nmBetween = (a: LonLat, b: LonLat) => {
 }
 const openPlace = (ll: LonLat, go: Go) => { go({ v: 'map' }); setTimeout(() => focusOnMap({ kind: 'place', ll, zoom: 5.6 }), 80) }
 
-function Chokepoints({ live, brief, go }: { live: LiveMap; brief: Brief; go: Go }) {
+function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go; phone: boolean }) {
   const rows = useMemo(() => (live.chokepoints || []).map(c => {
     const near = <T extends { ll: LonLat | null }>(xs: T[] | undefined) => (xs || []).filter(x => x.ll && nmBetween(c.ll, x.ll) <= NM)
     const dark = near(live.darkShips)
@@ -179,11 +180,11 @@ function Chokepoints({ live, brief, go }: { live: LiveMap; brief: Brief; go: Go 
   const { units } = usePrefs().prefs
   if (!rows.length) return null
   return (
-    <section aria-labelledby="g-choke" className="mt-8 border-t border-line px-5 pt-5">
-      <h2 id="g-choke" className="text-[19px] font-semibold tracking-[-0.02em] text-fg">Chokepoints</h2>
-      <p className="mt-1.5 max-w-[72ch] text-[12.5px] leading-[1.5] text-fg2">What the map data holds within {fmtDist(NM, units)} of each strait or canal. These are counts now, with no usual level to compare them with yet, so none of them is marked as unusual.
+    <section aria-labelledby="g-choke" className={`flex min-h-0 flex-1 flex-col ${phone ? 'overflow-y-auto' : ''}`}>
+      <h2 id="g-choke" className="sr-only">Chokepoints</h2>
+      <p className="shrink-0 max-w-[110ch] text-[12.5px] leading-[1.5] text-fg2">What the map data holds within {fmtDist(NM, units)} of each strait or canal. These are counts now, with no usual level to compare them with yet, so none of them is marked as unusual.
         <span className="mt-1 block text-[11.5px] text-fg3">Military and coast-guard ships: US Navy positions from USNI News (approximate, weekly) and military or law-enforcement ships heard on AIS. Dark ships and loitering carrier vessels are from Global Fishing Watch, about five days behind, and only in the waters it is asked about. Sea warnings are NGA navigational warnings. News reports are unverified.</span></p>
-      <ul className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+      <ul className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'min-h-0 flex-1 grid-cols-4 content-start overflow-y-auto'}`}>
         {rows.map(({ c, gfw, counts }) => { const th = brief.theatres.find(t => t.id === c.theatre), empty = counts.every(x => !x[0]); return (
           <li key={c.name} className="flex flex-col rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3">
             <h3 className="text-[13.5px] font-medium text-fg">{c.name}</h3>
@@ -201,4 +202,11 @@ function Chokepoints({ live, brief, go }: { live: LiveMap; brief: Brief; go: Go 
       </ul>
     </section>
   )
+}
+
+/* the width of a list, kept as it resizes, so a page holds as many cards as fit across */
+function useWidthOf(): [React.RefObject<HTMLUListElement | null>, number] {
+  const ref = useRef<HTMLUListElement>(null), [w, setW] = useState(1100)
+  useEffect(() => { const el = ref.current; if (!el) return; const f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect() }, [])
+  return [ref, w]
 }

@@ -155,6 +155,10 @@ TELLS = [
      "says": "Not watched yet: needs home-front and civil-defence notices.",
      "cases": "India's nationwide civil-defence drill 5 May 2025, strikes 7 May."},
 ]
+# the tripwire's name in a lamp: two or three words, so a panel of twelve reads at a glance (the page shows the full name beside it)
+SHORT = {"departure": "Embassy drawdown", "leave": "Advisories raised", "airlines": "Airliners thin out", "tankers": "Tankers forward",
+         "airspace": "Airspace closed", "sea": "Sea firing warnings", "wave": "Strike waves", "bases": "Bases emptying",
+         "diverted": "Flights diverted", "bizjets": "Bizjets fly out", "dark": "Ships go dark", "civil": "Civil defence"}
 
 
 def _arity(rule):

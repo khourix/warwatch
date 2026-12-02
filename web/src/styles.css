@@ -104,6 +104,28 @@ button { cursor: pointer; }
 /* Motion tokens (one set for the whole app). instant 80 ms: hover, focus, pressed. quick 120 ms ease-out: toggles, chips, tips.
    base 200 ms: a page or a sheet, a number rolling. move 280 ms: rows reordering. camera 600 to 1200 ms by distance: map flights.
    wash 1.8 s, once: a value a new run changed. Reduced motion turns every move into a cut (the rules above). */
-:root { --t-instant: 80ms; --t-quick: 120ms; --t-base: 200ms; --t-move: 280ms; --t-wash: 1.8s; --ease-out: cubic-bezier(.2,.8,.2,1); }
+:root { --t-instant: 120ms; --t-quick: 120ms; --t-base: 240ms; --t-move: 400ms; --t-wash: 1.8s; --ease-out: cubic-bezier(.2,.8,.2,1); }
 @keyframes ww-wash { from { background: color-mix(in srgb, var(--happened) 14%, transparent); } to { background: transparent; } }
 .ww-wash { animation: ww-wash var(--t-wash) var(--ease-out) both; }
+
+/* ---------------------------------------------------------------- motion system (proposal 16) */
+/* Four durations and one curve. 120 ms: hover, press, a switch. 180 ms: a tab's underline, chips, anything leaving. 240 ms: a pane,
+   a drawer or a sheet arriving. 400 ms: anything that travels (a row re-ranking, the tour's spotlight). Nothing loops. With reduced
+   motion every move becomes a cross-fade or nothing. */
+:root { --t-hover: 120ms; --t-leave: 180ms; --t-arrive: 240ms; --t-travel: 400ms; --ease: cubic-bezier(.2,.8,.2,1); }
+/* a tripwire that lights pops once and sends out one ring, then rests as a steady light */
+@keyframes lamp-pop { 0% { transform: scale(.4); } 55% { transform: scale(1.25); } 100% { transform: none; } }
+@keyframes lamp-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--z2) 70%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }
+.lamp-pop { animation: lamp-pop 500ms var(--ease) both, lamp-ring 900ms var(--ease) 1 both; box-shadow: 0 0 6px var(--z2); }
+/* a line draws itself once when its pane opens */
+@keyframes ww-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.ww-draw { stroke-dasharray: 1; animation: ww-draw 600ms var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .lamp-pop, .ww-draw, .rise, .tw-lit { animation: none !important; } }
+:root[data-motion="reduced"] .lamp-pop, :root[data-motion="reduced"] .ww-draw { animation: none !important; }
+/* the Guide's live row: pointing at a callout lights its part in the row (the row's own columns, in BOARD_COLS order) */
+.guide-row > div { border-top: 0; }
+.guide-row button:first-of-type > * { transition: box-shadow var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease); border-radius: 4px; }
+.guide-row[data-lit="1"] button:first-of-type > :nth-child(1), .guide-row[data-lit="3"] button:first-of-type > :nth-child(3), .guide-row[data-lit="4"] button:first-of-type > :nth-child(4),
+.guide-row[data-lit="5"] button:first-of-type > :nth-child(5), .guide-row[data-lit="5"] button:first-of-type > :nth-child(6), .guide-row[data-lit="7"] button:first-of-type > :nth-child(7) {
+  box-shadow: 0 0 0 3px var(--s2), 0 0 0 4.5px var(--sel);
+}

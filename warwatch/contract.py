@@ -27,6 +27,7 @@ import re
 import config as C
 import geo
 import share
+from tells import SHORT as _TELL_SHORT
 
 SCHEMA = "warwatch/v1"
 GROUPS = {"logistics": "Logistics", "financial": "Markets", "behavioral": "People", "information": "News", "geospatial": "Physical"}
@@ -610,7 +611,7 @@ def theatre(data, t):
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
-                 tells=[{"id": x.get("id", ""), "name": x["n"], "on": bool(x.get("on")), "date": x.get("date"), "says": x.get("says", ""),
+                 tells=[{"id": x.get("id", ""), "name": x["n"], "short": _TELL_SHORT.get(x.get("id", "")), "on": bool(x.get("on")), "date": x.get("date"), "says": x.get("says", ""),
                          "cases": x.get("cases", ""), "record": x.get("rec")} for x in v.get("tells") or []],
                  groups=_groups(data, t, top=4),
                  official=[{"name": o["n"], "id": o["id"], "date": o["d"], "value": o["v"]} for o in v.get("official") or []],

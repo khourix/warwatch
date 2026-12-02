@@ -30,7 +30,9 @@ function notes(brief: Brief, live?: LiveMap): Note[] {
   return out.sort((a, b) => Number(!!b.live) - Number(!!a.live) || b.date.localeCompare(a.date))
 }
 
-export function NotificationBell({ brief, live, go, phone = false }: { brief: Brief; live?: LiveMap; go: (r: Route) => void; phone?: boolean }) {
+/* onOpen: the bell opens What changed on World, showing only what is new since the last visit (proposal 12); the popover is kept
+   for the kit and any page without World */
+export function NotificationBell({ brief, live, go, phone = false, onOpen }: { brief: Brief; live?: LiveMap; go: (r: Route) => void; phone?: boolean; onOpen?: () => void }) {
   const now = parseGen(brief.generated)
   const all = useMemo(() => notes(brief, live), [brief, live])
   const [read, setRead] = useState(load)
@@ -54,7 +56,7 @@ export function NotificationBell({ brief, live, go, phone = false }: { brief: Br
   const btn = phone ? 'relative grid h-9 w-9 place-items-center after:absolute after:-inset-[5px] after:content-[\'\'] rounded-full border border-line bg-panel/80 backdrop-blur' : 'grid h-8 w-8 place-items-center rounded-full border border-line bg-panel/80 text-fg2 backdrop-blur-md hover:text-fg'
   return (
     <div ref={box} className={phone ? '' : 'pointer-events-auto relative'}>
-      <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} className={`${btn} relative`}>
+      <button onClick={() => { if (onOpen) { markAll(); onOpen() } else setOpen(o => !o) }} aria-expanded={onOpen ? undefined : open} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} className={`${btn} relative`}>
         <Bell size={phone ? 16 : 15} />
         {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-[10px] font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
       </button>

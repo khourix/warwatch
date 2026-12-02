@@ -61,7 +61,7 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
   const region = (id: string) => brief.regions.find(r => r.id === id)?.name || ''
   const theatreIndex = useMemo(() => [...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
     .map(t => ({ hay: `${t.name} ${region(t.region)} ${(live?.theatres[t.id]?.countries || []).join(' ')} ${t.id}`.toLowerCase(), x: t })), [brief, live])
-  const theatres = useMemo(() => search(theatreIndex, dq), [theatreIndex, dq])
+  const named = useMemo(() => search(theatreIndex, dq), [theatreIndex, dq])
   /* before typing: the bases that changed on radar; once typing: any base that matches, at most BASE_MAX */
   const baseIndex = useMemo(() => (live?.bases || []).map(b => ({ hay: `${b.name} base ${b.side} ${b.id}`.toLowerCase(), x: b })), [live])
   const bases = useMemo(() => dq ? search(baseIndex, dq, BASE_MAX) : baseIndex.map(i => i.x).filter(b => CHANGED.includes(b.state)).slice(0, 5), [baseIndex, dq])
@@ -70,6 +70,8 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
   const placeIndex = useMemo(() => [...(live?.chokepoints || []).map(c => ({ ...c, kind: 'Chokepoint' as const })), ...(live?.cities || []).map(c => ({ ...c, kind: 'City' as const }))]
     .map(x => ({ hay: `${x.name} ${x.kind}`.toLowerCase(), x: x as Place })), [live])
   const places = useMemo(() => dq.length >= 2 ? search(placeIndex, dq, 8) : [], [placeIndex, dq])
+  /* a place leads to the theatre that holds it: "hormuz" lists Iran under Theatres as well as the strait under Places */
+  const theatres = useMemo(() => { const ids = new Set(named.map(t => t.id)); return [...named, ...brief.theatres.filter(t => !ids.has(t.id) && places.some(p => p.theatre === t.id))] }, [named, places, brief.theatres])
   const grades = useMemo(() => gradeAll(live?.incidents || []), [live])
   const repIndex = useMemo(() => (live?.incidents || []).filter(x => x.t && x.ll).map(x => ({ hay: `${x.t} ${x.loc || ''} ${x.src || ''}`.toLowerCase(), x })), [live])
   const reports = useMemo(() => dq.length >= 3 ? search(repIndex, dq, 6, (a, b) => (b.d || '').localeCompare(a.d || '')) : [], [repIndex, dq])
