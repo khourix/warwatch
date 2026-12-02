@@ -57,14 +57,14 @@ THEATRES = {
 # The tier is the app's "Now" answer beside the build-up level: "war" (fighting under way), "strikes" (strikes or attacks, not a
 # war) or "tension" (a stand-off with no fighting). It is checked with the line, and like the line it never changes a level.
 CONTEXT = {
-    "ukraine": ("War under way", "2026-11", "war"),
-    "iran": ("Strikes at sea", "2026-11", "strikes"),
-    "gulf": ("Houthi strikes on Saudi Arabia", "2026-11", "strikes"),
-    "lebanon": ("Israeli strikes under way", "2026-11", "strikes"),
-    "yemen": ("Conflict under way", "2026-11", "war"),
-    "israel": ("Conflict under way", "2026-11", "war"),
-    "sudan": ("War under way", "2026-11", "war"),
-    "drc": ("Conflict under way", "2026-11", "war"),
+    "ukraine": ("War under way", "2026-12", "war"),
+    "iran": ("Strikes at sea", "2026-12", "strikes"),
+    "gulf": ("Houthi strikes on Saudi Arabia", "2026-12", "strikes"),
+    "lebanon": ("Israeli strikes under way", "2026-12", "strikes"),
+    "yemen": ("Conflict under way", "2026-12", "war"),
+    "israel": ("Conflict under way", "2026-12", "war"),
+    "sudan": ("War under way", "2026-12", "war"),
+    "drc": ("Conflict under way", "2026-12", "war"),
 }
 NOW_TIERS = ("war", "strikes", "tension")
 # theatre -> (the question the theatre page opens with, the series that answer it, in order of preference, and how to word the
