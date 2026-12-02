@@ -58,7 +58,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
       <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">{changed.map(b => <li key={b.id} className="w-[76px] shrink-0">
         <button onClick={() => { setPick(b.id); setPeek(true) }} aria-pressed={cur === b.id} className="group block w-full text-left">
           <span className="block aspect-square overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}${cur === b.id ? ', 0 0 0 4px var(--sel)' : ''}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
-          <span className={`mt-1.5 line-clamp-2 text-[11.5px] leading-[1.2] ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}>{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
+          <span className={`mt-1.5 block text-[11.5px] leading-[1.2] ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}>{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
         </button></li>)}</ul>
     </section>}
     <section aria-label={`All ${shown.length} by theatre`} className="flex min-h-0 flex-1 flex-col border-t border-line pt-2.5">

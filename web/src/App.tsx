@@ -200,7 +200,7 @@ function Shell({ brief }: { brief: Brief }) {
   const map = (padBottom: number) => mapOn && <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={null}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} /></Suspense></Boundary>
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = <Boundary what="the dispatch" at="m-3.5"><Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} /></Boundary>
-  const board = <Boundary what="the theatre board" at="m-3.5"><Board brief={brief} sel={sel} go={go} order={order} setOrder={setOrder} keys={!dossier && !page && (roomy || side === 'theatres')} /></Boundary>
+  const board = <Boundary what="the theatre board" at="m-3.5"><Board brief={brief} sel={sel} go={go} order={order} setOrder={setOrder} limit={wide ? undefined : 8} keys={!dossier && !page && (roomy || side === 'theatres')} /></Boundary>
   const feedKeys = !dossier && !page && (roomy ? true : side === 'changes')
   const feed = <Boundary what="What changed" at="m-3.5"><Feed brief={brief} day={day} setDay={setDay} kind={kind} setKind={setKind} go={go} since={day ? null : since} dismiss={dismiss} newOnly={newOnly} setNewOnly={setNewOnly} keys={feedKeys} /></Boundary>
   const overlays = <>

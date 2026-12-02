@@ -84,7 +84,7 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
   const terms = useMemo(() => dq ? search(termIndex, dq, 12) : [], [termIndex, dq])
   type Act = { v: string; on: () => void; node: React.ReactNode }
   const acts: Act[] = [
-    { v: 'Watch home board map', on: () => run({ v: 'brief' }), node: <><Globe size={15} aria-hidden />Watch</> },
+    { v: 'World home board map watch', on: () => run({ v: 'brief' }), node: <><Globe size={15} aria-hidden />World</> },
     { v: 'Signals all signals', on: () => run({ v: 'signals' }), node: <><Activity size={15} aria-hidden />Signals</> },
     { v: 'Ground bases fires heat chokepoints', on: () => run({ v: 'ground' }), node: <><GroundIcon />Ground<span className="ml-auto text-[12px] text-fg2">bases, heat and chokepoints</span></> },
     { v: 'Record track record model data health', on: () => run({ v: 'record' }), node: <><ClipboardCheck size={15} aria-hidden />Record<span className="ml-auto text-[12px] text-fg2">the model's test, data health</span></> },

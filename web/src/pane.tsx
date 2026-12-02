@@ -43,14 +43,15 @@ export function usePager<T>(items: T[], size: number, resetKey?: unknown) {
     next: () => setPage(x => Math.min(pages - 1, x + 1)), prev: () => setPage(x => Math.max(0, x - 1)) }
 }
 /* how many rows of rowH fit in the box (at least min): a list pages by what the screen holds, never by a guess */
-export function useFit<E extends HTMLElement>(rowH: number, min = 3): [React.RefObject<E | null>, number] {
-  const ref = useRef<E>(null), [n, setN] = useState(min)
+export function useFit<E extends HTMLElement>(rowH: number, min = 3): [(el: E | null) => void, number] {
+  /* a callback ref: the list may mount after the first render (while its data loads), and the count must follow it */
+  const [el, setEl] = useState<E | null>(null), [n, setN] = useState(min)
   useLayoutEffect(() => {
-    const el = ref.current; if (!el) return
+    if (!el) return
     const f = () => setN(Math.max(min, Math.floor(el.clientHeight / rowH)))
     f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect()
-  }, [rowH, min])
-  return [ref, n]
+  }, [el, rowH, min])
+  return [setEl, n]
 }
 
 /* "1–6 of 980" with two arrows; vertical: arrows up and down (a list that pages down). Both answer ← → when keys is on. */
@@ -140,7 +141,7 @@ export function LightPanel({ tells, unknown = false, cols = 4, onPick, picked, c
       {tells.map(x => { const on = x.on, pop = on && (first || fresh(x.id)), Tag = onPick ? 'button' : 'span'; return (
         <li key={x.id} className="min-w-0">
           <Tag {...(onPick ? { type: 'button' as const, onClick: () => onPick(x.id), 'aria-pressed': picked === x.id } : {})} title={`${x.name}${on ? ', lit' : ''}`}
-            className={`flex h-full w-full min-w-0 items-start rounded-r2 border text-left leading-[1.2] transition-colors duration-[120ms] flex-col ${small ? 'gap-1 px-2 py-1.5 text-[11px]' : 'gap-1 px-2.5 py-2 text-[12px]'}
+            className={`flex h-full w-full min-w-0 items-start rounded-r2 border text-left leading-[1.2] transition-colors duration-[120ms] flex-col ${small ? 'gap-0.5 px-2 py-1 text-[11px]' : 'gap-1 px-2.5 py-2 text-[12px]'}
               ${on ? 'border-[color-mix(in_srgb,var(--z2)_55%,transparent)] bg-[color-mix(in_srgb,var(--z2)_10%,transparent)] font-medium text-fg' : 'border-line text-fg3'} ${picked === x.id ? 'outline outline-1 outline-sel' : ''} ${onPick ? 'hover:border-line2' : ''}`}>
             <i aria-hidden className={`relative block h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] ${on ? `border-z2 bg-z2 ${pop ? 'lamp-pop' : ''}` : unknown ? 'border-dashed border-line2' : 'border-line2'}`} />
             <span className="min-w-0 break-normal">{wireName(x)}</span><span className="sr-only">{unknown ? ', not kept' : on ? ', lit' : ', not lit'}</span>
@@ -229,7 +230,7 @@ export function Slide({ k, dir, children, className = '' }: { k: string; dir: nu
   return (
     <AnimatePresence mode="popLayout" initial={false} custom={dir}>
       <motion.div key={k} custom={dir} className={className}
-        variants={{ in: (d: number) => ({ x: 24 * d, opacity: 0 }), at: { x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }, out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: .14, ease: EASE } }) }}
+        variants={{ in: (d: number) => ({ x: 24 * d, opacity: 0 }), at: { x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }, out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: T.leave, ease: EASE } }) }}
         initial="in" animate="at" exit="out">{children}</motion.div>
     </AnimatePresence>
   )

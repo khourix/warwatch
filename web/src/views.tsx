@@ -142,7 +142,17 @@ function Overview({ t, bt, brief, on, go, setTab, phone }: { t: Theatre; bt?: Br
     ...((t.situation?.length ?? 0) > 0 ? [['Situation', <Situation t={t} per={phone ? 4 : 4} phone={phone} />] as [string, ReactNode]] : []),
     ...(t.official.length > 0 ? [['Official word', <Official t={t} phone={phone} />] as [string, ReactNode]] : []),
   ]
-  if (phone) return <Swipe label="Overview" pages={tiles} />
+  if (phone) {
+    /* the phone's first page answers both questions at once: the reading and the twelve tripwires */
+    const lit = t.tells.filter(x => x.on).length
+    const first = <div className="flex flex-col gap-2.5">
+      <div className="flex items-baseline justify-between gap-3 rounded-r3 border border-line bg-s2 px-3.5 py-2.5"><span className="flex items-baseline gap-1.5"><b className="num text-[28px] font-medium leading-none tracking-[-0.02em]">{t.score == null ? '–' : wholeAt(t.score, [])}</b><span className="text-[12px] text-fg3">of 100, the reading</span></span>
+        <span className="text-[12px] text-fg2">{levelWord(t.level)}</span></div>
+      <div className="flex items-baseline justify-between text-[11.5px] text-fg3"><span className="eyebrow">Tripwires</span><span><b className="font-medium text-fg">{lit} of {t.tells.length}</b> lit</span></div>
+      <LightPanel tells={t.tells} small cols={4} />
+    </div>
+    return <Swipe label="Overview" pages={[['Now', first], ...tiles]} />
+  }
   return (
     <div className="scroll-thin grid h-full content-start gap-2 overflow-y-auto px-3 py-2.5">
       <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-2.5">{tiles[0][1]}{tiles[1][1]}</div>
@@ -278,7 +288,7 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
           <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-2.5 py-1.5">
             <span className="flex items-baseline gap-1.5"><b className="num text-[19px] font-medium leading-none tracking-[-0.02em]">{fmtN(c.value)}</b>
               {c.change7 != null && c.change7 !== 0 && <span className="num text-[11px] text-fg3">{(c.change7 > 0 ? '+' : '−') + fmtN(Math.abs(c.change7))} in 7 d</span>}</span>
-            <span className="line-clamp-2 text-[12px] leading-[1.3] text-fg2" title={c.label}>{figName(c)}</span>
+            <span className="text-[12px] leading-[1.3] text-fg2" title={c.label}>{figName(c)}</span>
             <span className="flex-1" />
             {u ? <span className="relative mt-1 block h-1 rounded-full bg-z0" aria-hidden><i className="absolute inset-y-0 rounded-full bg-line2" style={{ left: `${u.low / hi * 100}%`, right: `${100 - u.high / hi * 100}%` }} /><i className="absolute -inset-y-1 w-[2px] bg-fg" style={{ left: `${Math.min(99, c.value / hi * 100)}%` }} /></span>
               : <span className="mt-1 block border-t border-dashed border-line2" aria-hidden />}
@@ -340,8 +350,8 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
   const q = useSignals()
   const [g, setG] = useState<Group | 'all'>(() => (takeIntent('thGroup') as Group) || 'all')
   const all = useMemo(() => (q.data?.signals || []).filter(s => s.theatre === t.id), [q.data, t.id])
-  const shown = useMemo(() => all.filter(s => g === 'all' || s.group === g).sort((a, b) => Math.abs(b.z ?? -99) - Math.abs(a.z ?? -99)), [all, g])
-  const [box, fit] = useFit<HTMLUListElement>(phone ? 52 : 48, 4)
+  const shown = useMemo(() => all.filter(s => g === 'all' || s.group === g).sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z))), [all, g])
+  const [box, fit] = useFit<HTMLUListElement>(phone ? 52 : 54, 4)
   const p = usePager(shown, fit, g)
   const counts = useMemo(() => Object.fromEntries(GROUPS.map(k => [k, all.filter(s => s.group === k).length])), [all])
   return (
@@ -402,7 +412,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
       {events.length === 0 && <li className="py-2 text-[12.5px] text-fg3">No labelled event in this theatre since 2018.</li>}
     </ol>
   </section>
-  const foot = <div className="flex h-10 shrink-0 items-center justify-between gap-3"><Pager {...p} label="events" keys /><span className="min-w-0 text-right text-[11.5px] text-fg3 max-[899px]:line-clamp-2">{model} {gatesSentence(brief.model.gates, on).split('. ')[0]}.</span></div>
+  const foot = <div className="flex h-10 shrink-0 items-center justify-between gap-3"><Pager {...p} label="events" keys /><span className="line-clamp-2 min-w-0 text-right text-[11.5px] leading-[1.35] text-fg3" title={`${model} ${gatesSentence(brief.model.gates, on)}`}>{model} {gatesSentence(brief.model.gates, on).split('. ')[0]}.</span></div>
   if (phone) return <Swipe label="History" pages={[['Standing risk', risk || <p className="text-[12.5px] text-fg3">Too few days to draw.</p>], ['Every event', <>{track}</>], ['Latest events', <div className="flex h-full flex-col">{list}{foot}</div>]]} />
   return (
     <div className="flex h-full min-h-0 flex-col gap-2.5 px-3 pt-3">

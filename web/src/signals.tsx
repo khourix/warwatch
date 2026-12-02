@@ -63,7 +63,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
   const dq = useDeferredValue(q)                             // typing stays quick; the list follows a frame later
   const [sel, setSel] = useState<string | null>(() => { if (openId) return openId; try { return new URLSearchParams(location.search).get('s') } catch { return null } })
   useEffect(() => { if (openId) setSel(openId) }, [openId])
-  const [view, setView] = useState<'wall' | 'grid' | 'list'>(sel ? 'list' : 'wall')
+  const [view, setView] = useState<'wall' | 'grid' | 'list'>(sel ? 'list' : 'grid')
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
     return all.filter(s => (!g || s.group === g) && (!t || s.theatre === t)
@@ -122,7 +122,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
       <div className="shrink-0 px-4 pt-3">
         <h1 className="text-[22px] font-semibold leading-[1.1] tracking-[-0.028em]">Signals</h1>
         <dl className="mt-2 grid grid-cols-4 gap-2">{counts.map(([n, l]) => <div key={l}><dd className="num text-[17px] font-medium leading-none">{n}</dd><dt className="mt-1 text-[10.5px] leading-[1.2] text-fg3">{l}</dt></div>)}</dl>
-        <Segs label="Show" value={view} onChange={setView} items={[['wall', 'Build-up'], ['grid', 'Where'], ['list', 'List']]} className="mt-2.5 w-full" />
+        <Segs label="Show" value={view} onChange={setView} items={[['grid', 'Where'], ['wall', 'Build-up'], ['list', 'List']]} className="mt-2.5 w-full" />
       </div>
       <div className="relative min-h-0 flex-1 pt-2">
         {view === 'wall' && <div className="h-full overflow-hidden px-3"><Wall go={go} /></div>}

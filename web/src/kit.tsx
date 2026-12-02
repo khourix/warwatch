@@ -8,7 +8,7 @@ import { Pane, Pager, usePager, Drawer, DrawerClose, LightPanel, ScoreTile, Stat
 import type { Tell } from './data'
 
 /* The component kit: the eight shared parts of "one screen per question", live, beside the small parts they are built from.
-   Open any page with ?kit. Each part here is the same component the pages use, fed sample data. */
+   Open any page with ?kit; the switch at the top shows every part in both themes. Each part here is the same component the pages use, fed sample data. */
 const WIRES: [string, string][] = [['emb', 'Embassy drawdown'], ['adv', 'Advisories raised'], ['air', 'Airliners thin out'], ['tank', 'Tankers forward'],
   ['asp', 'Airspace closed'], ['sea', 'Sea firing warnings'], ['wave', 'Strike waves'], ['base', 'Bases emptying']]
 const DAYS = ['Thu 26', 'Fri 27', 'Sat 28', 'Sun 29', 'Mon 30', 'Tue 1', 'Today']
@@ -28,12 +28,13 @@ export default function Kit() {
   const [pick, setPick] = useState<string | null>('i0')
   const [coach, setCoach] = useState(false)
   const [seg, setSeg] = useState<'a' | 'b'>('a')
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
   const part = 'flex min-h-[220px] flex-col gap-2 rounded-r3 border border-line bg-s1 p-3.5'
   const h = 'eyebrow'
   return (
     <div className="h-full overflow-y-auto bg-bg p-6 text-fg">
       <div className="mx-auto max-w-[1180px]">
-        <div className="mb-4 flex items-baseline justify-between gap-4"><h1 className="text-[20px] font-semibold">Component kit</h1><a href="./" className="lnk text-[12.5px]">Back to WarWatch</a></div>
+        <div className="mb-4 flex items-baseline justify-between gap-4"><h1 className="text-[20px] font-semibold">Component kit</h1><span className="flex items-center gap-4"><Segs label="Theme" value={theme} onChange={k => { setTheme(k); document.documentElement.dataset.theme = k }} items={[['dark', 'Dark'], ['light', 'Light']]} /><a href="./" className="lnk text-[12.5px]">Back to WarWatch</a></span></div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-3">
           <section className={part} aria-label="Pane"><h2 className={h}>1 · Pane</h2>
             <Pane title="Watched bases" aside="changed first" foot={<Keys items={[[['←', '→'], 'page']]} />} className="h-[170px]"><p className="text-[12.5px] text-fg2">A titled box with an aside and a foot. Its body fills the rest and never grows the page.</p></Pane></section>

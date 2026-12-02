@@ -69,8 +69,8 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
   const mark = baseMark(b.state)
   return (
     <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
-      <span className="block aspect-[16/10] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}>{b.thumb ? <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover transition-opacity duration-[120ms] group-hover:opacity-80" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="grid h-full place-items-center"><Satellite size={16} className="text-fg3" aria-hidden /></span>}</span>
-      <span className="mt-1.5 block truncate text-[12px] font-medium leading-[1.25] text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{b.name.split(',')[0]}</span>
+      <span className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}>{b.thumb ? <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover transition-opacity duration-[120ms] group-hover:opacity-80" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="grid h-full place-items-center"><Satellite size={16} className="text-fg3" aria-hidden /></span>}</span>
+      <span className="mt-1.5 block text-[12px] font-medium leading-[1.25] text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{b.name.split(',')[0]}</span>
       <span className="mt-0.5 flex items-center justify-between gap-1.5 text-[11px] text-fg3"><span className="flex min-w-0 items-center gap-1.5">{<i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark || 'var(--fg3)' }} />}<span className={`truncate ${mark ? 'text-fg2' : ''}`} title={baseWord(b.state, b.part)}>{baseWord(b.state, b.part)}</span></span>
         <span aria-hidden className="shrink-0 max-[520px]:hidden"><Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} fill={false} /></span></span>
     </Lnk>
