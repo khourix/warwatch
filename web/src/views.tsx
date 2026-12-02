@@ -6,8 +6,9 @@ import { useReplay } from './replay'
 import { GROUPS, useTheatre, useSignals, summary, countWord, gatesSentence, wireName, figName, levelWord, wholeAt, lineWhole, groupTone, stepFixed, fmtZ, fmtChange, NOW_WORD, shortDate,
   type Brief, type BriefTheatre, type LiveMap, type Route, type Signal, type FeedItem, type Theatre, type Tell, type Group } from './data'
 import { GroundTab } from './ground'
-import { Spark, Tabs, tabPanel, Lnk, Skeleton, Failed, useWidth, CopyLink, Explain, NowMark } from './ui'
-import { LightPanel, Pager, Slide, Swipe, useDirection, usePager, useFit, leaveIntent, takeIntent } from './pane'
+import { Spark, Tabs, tabPanel, Lnk, Failed, useWidth, CopyLink, Explain, NowMark, Shape } from './ui'
+import { LightPanel, Pager, Slide, Swipe, useDirection, usePager, useFit, useTravel, leaveIntent, takeIntent } from './pane'
+import { reducedMotion } from './settings'
 
 type Go = (r: Route, replace?: boolean) => void
 export const toRoute = (to: FeedItem['to']): Route => to.view === 'theatre' && to.id ? { v: 'theatre', id: to.id, tab: to.tab } : to.view === 'base' && to.id ? { v: 'base', id: to.id } : { v: 'brief' }
@@ -53,7 +54,8 @@ export function TheatreView({ id, tab, brief, live, go, phone = false }: { id: s
   const bt = brief.theatres.find(t => t.id === id)
   const regionName = brief.regions.find(r => r.theatres.includes(id))?.name || bt?.region || ''
   const crumbs: [string, Route?][] = [['World', { v: 'brief' }], [regionName], [bt?.name || id]]
-  if (q.isPending) return <><Crumbs back={{ v: 'brief' }} items={crumbs} go={go} /><h1 className="px-5 pt-2 text-[26px] font-semibold tracking-[-0.028em]">{bt?.name || id}</h1><Skeleton lines={6} /></>
+  const title = useTravel<HTMLHeadingElement>(id, reducedMotion())
+  if (q.isPending) return <div className="flex h-full min-h-0 flex-col"><Crumbs back={{ v: 'brief' }} items={crumbs} go={go} /><h1 className="px-5 pt-2 text-[26px] font-semibold tracking-[-0.028em]">{bt?.name || id}</h1><div className="min-h-0 flex-1"><Shape kind="theatre" /></div></div>
   if (q.isError && !q.data) return <><Crumbs back={{ v: 'brief' }} items={crumbs} go={go} /><h1 className="px-5 pt-2 text-[26px] font-semibold tracking-[-0.028em]">{bt?.name || id}</h1><Failed what={bt?.name || id} error={q.error} /></>
   const t = q.data
   const nBases = live ? live.bases.filter(b => b.theatres.includes(id)).length : undefined
@@ -65,7 +67,7 @@ export function TheatreView({ id, tab, brief, live, go, phone = false }: { id: s
       <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} aside={<FollowButton id={id} name={t.name} />} />
       <header className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1.5'}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h1 className={`font-semibold leading-[1.1] tracking-[-0.028em] ${phone ? 'text-[23px]' : 'text-[27px]'}`}>{t.name}</h1>
+          <h1 ref={title} className={`font-semibold leading-[1.1] tracking-[-0.028em] ${phone ? 'text-[23px]' : 'text-[27px]'}`}>{t.name}</h1>
           <AnswerChips t={t} brief={brief} day={rp && day ? day.level : undefined} />
         </div>
         {rp && day ? <p className={`mt-2 font-serif leading-[1.38] text-fg [text-wrap:pretty] ${phone ? 'text-[15px]' : 'text-[16.5px]'}`}>{daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)))}</p>
@@ -362,7 +364,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
       </div>
       <div className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2">
         <div className="flex shrink-0 justify-between gap-3 px-3.5 pb-1 pt-2 text-[11.5px] text-fg3"><span>Most unusual now, against each signal's own history</span><span>SD from usual</span></div>
-        {q.isPending ? <Skeleton lines={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} />
+        {q.isPending ? <Shape kind="rows" n={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} />
           : <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-3.5">{p.slice.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No signal for this theatre is scoring today.</li>
             : p.slice.map(s => <li key={s.id} className="border-t border-line first:border-0"><SignalRow s={s} go={go} /></li>)}</ul>}
       </div>

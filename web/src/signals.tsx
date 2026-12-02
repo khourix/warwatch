@@ -1,8 +1,8 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { Search, ExternalLink, X } from 'lucide-react'
-import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref,
+import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
   type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
-import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth } from './ui'
+import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape } from './ui'
 import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent } from './pane'
 import { Crumbs, zMark } from './views'
 
@@ -21,8 +21,8 @@ const isStrong = (s: Signal) => scoring(s) && Math.abs(s.z!) >= 3
 const isUnusual = (s: Signal) => scoring(s) && Math.abs(s.z!) >= 2
 const inSD = (s: Signal) => s.event !== 'step' && s.event !== 'event'
 const STATUS: Record<string, string> = { ok: 'scoring', collecting: 'collecting history', awaiting_key: 'needs a free key', error: 'failed this run' }
-type Only = 'all' | 'unusual' | 'strong' | 'off'
-const ONLY: [Only, string][] = [['all', 'All'], ['unusual', 'Unusual'], ['strong', 'Strong'], ['off', 'Not scoring']]
+type Only = 'all' | 'unusual' | 'strong' | 'off' | 'wires'
+const ONLY: [Only, string][] = [['all', 'All'], ['unusual', 'Unusual'], ['strong', 'Strong'], ['off', 'Not scoring'], ['wires', 'Tripwires']]
 const where = (brief: Brief, id: string) => id === 'global' ? 'Worldwide' : short(brief.theatres.find(t => t.id === id)?.name || id)
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const andList = (xs: string[]) => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]
@@ -63,11 +63,11 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
   const dq = useDeferredValue(q)                             // typing stays quick; the list follows a frame later
   const [sel, setSel] = useState<string | null>(() => { if (openId) return openId; try { return new URLSearchParams(location.search).get('s') } catch { return null } })
   useEffect(() => { if (openId) setSel(openId) }, [openId])
-  const [view, setView] = useState<'wall' | 'grid' | 'list'>(sel ? 'list' : 'grid')
+  const [view, setView] = useState<'wall' | 'grid' | 'list'>(sel || only === 'wires' ? 'list' : 'grid')
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
     return all.filter(s => (!g || s.group === g) && (!t || s.theatre === t)
-      && (only === 'all' || (only === 'unusual' && isUnusual(s)) || (only === 'strong' && isStrong(s)) || (only === 'off' && !scoring(s)))
+      && (only === 'all' || only === 'wires' || (only === 'unusual' && isUnusual(s)) || (only === 'strong' && isStrong(s)) || (only === 'off' && !scoring(s)))
       && (!needle || `${s.label} ${s.sub} ${s.id} ${s.group} ${where(brief, s.theatre)}`.toLowerCase().includes(needle)))
       .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)))
   }, [all, dq, g, t, only, brief])
@@ -111,7 +111,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
     <input value={q} onChange={e => { setQ(e.target.value); if (phone) setView('list') }} placeholder={all.length ? `Filter ${all.length} signals` : 'Filter signals'} aria-label="Filter signals by name, source or theatre" className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-fg3" /></label>
   const onlySegs = <Segs label="Show" value={only} onChange={setOnly} items={ONLY} />
   const matrix = <Matrix all={all} pending={sq.isPending} brief={brief} t={t} g={g} pick={pick} />
-  const lst = <SignalList list={list} total={all.length} pending={sq.isPending} brief={brief} g={g} setG={pickG} t={t} clearT={() => go({ v: 'signals' })} sel={open?.id} select={setSel} phone={phone} />
+  const lst = only === 'wires' ? <WireWeek brief={brief} t={t} go={go} phone={phone} /> : <SignalList list={list} total={all.length} pending={sq.isPending} brief={brief} g={g} setG={pickG} t={t} clearT={() => go({ v: 'signals' })} sel={open?.id} select={setSel} phone={phone} />
   const drawer = <Drawer open={!!open} onClose={close} label="The selected signal" width={phone ? '100%' : 'min(520px, 40vw)'}>
     {open && <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto"><SignalDetail key={open.id} s={open} brief={brief} go={go} onClose={close} /></div>}
     {open && <div className="flex h-10 shrink-0 items-center justify-between border-t border-line px-5"><Keys items={[[['↑', '↓'], 'next signal'], [['Esc'], 'close']]} /><span className="num text-[11.5px] text-fg3">{at + 1} of {list.length}</span></div>}
@@ -148,6 +148,40 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
       </div>
       {drawer}
     </div>
+  )
+}
+
+/* ---------------------------------------------------------------- the week's tripwires */
+/* The dispatch's tripwire door lands here: every tripwire that fired in the last 7 days, newest first, a page at a time.
+   A row opens its theatre; a theatre picked on the grid narrows the list to it. */
+function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go: Go; phone: boolean }) {
+  /* the tripwires lit now, the same count as the dispatch's figure; each with its latest firing from the feed when the feed holds it */
+  const names = brief.replay?.tripwires || {}
+  const from = new Date(Date.parse(brief.generated.slice(0, 10) + 'T00:00Z') - 6 * 864e5).toISOString().slice(0, 10)
+  const rows = useMemo(() => brief.theatres.filter(x => !t || x.id === t).flatMap(x => (x.tellsLit || []).map(id => {
+    const name = names[id] || wireName({ id, name: id })
+    const f = brief.feed.filter(f => f.kind === 'tell' && f.theatre === x.id && f.title === name).sort((a, b) => b.date.localeCompare(a.date))[0]
+    return { theatre: x.id, id, name, date: f?.date.slice(0, 10) || null, detail: f?.detail || 'Tripwire', to: { view: 'theatre', id: x.id } }
+  })).sort((a, b) => (b.date || '').localeCompare(a.date || '')), [brief, t, names])
+  const [box, fit] = useFit<HTMLUListElement>(phone ? 56 : 48, 3)
+  const p = usePager(rows, fit, t)
+  return (
+    <section aria-label="Tripwires this week" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-r3 border border-line bg-s1">
+      <div className="flex shrink-0 items-center gap-3 px-4 pb-1.5 pt-2.5">
+        <h2 className="text-[14px] font-semibold">Tripwires this week <span className="font-normal text-fg3">{rows.length} lit, fired since {shortDate(from)}{t ? `, ${where(brief, t)}` : ''}</span></h2>
+        {!phone && <span className="ml-auto"><Pager {...p} label="tripwires" vertical keys /></span>}
+      </div>
+      <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-4">
+        {p.slice.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No tripwire fired in the last 7 days{t ? ' here' : ''}.</li>
+          : p.slice.map(f => <li key={f.theatre + f.id} className="border-t border-line first:border-0">
+            <Lnk to={{ v: 'theatre', id: f.theatre }} go={go} className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 py-2 hover:bg-s2">
+              <span className="num font-mono text-[11px] text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
+              <span className="min-w-0"><span className="flex items-baseline gap-2 text-[13px]"><i aria-hidden className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full bg-z2" /><b className="font-medium">{where(brief, f.theatre)}</b><span className="text-fg2">{f.name}</span></span>
+                <span className="block text-[11.5px] text-fg3">{f.detail}</span></span>
+            </Lnk></li>)}
+      </ul>
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-line px-4">{phone ? <Pager {...p} label="tripwires" /> : <Keys items={[[['←', '→'], 'page']]} />}<span className="text-[11.5px] text-fg3">Each tripwire's record is on Record, Tripwires</span></div>
+    </section>
   )
 }
 
@@ -222,7 +256,7 @@ const Wall = memo(function Wall({ go }: { go: Go }) {
       </div>}
     </div>)
   const frame = (body: ReactNode) => <section aria-labelledby="wall-h" className="rounded-r3 border border-line bg-s1 px-4 pb-2.5 pt-2.5">{head}{body}</section>
-  if (bq.isPending) return frame(<Skeleton lines={4} />)
+  if (bq.isPending) return frame(<Shape kind="block" />)
   if (!draw) return frame(<p className="text-[12.5px] text-fg3">{!b ? 'The build-up wall is not in this data run.' : 'Too few days to draw the wall yet.'} Each theatre's page shows its own build-up.</p>)
 
   const legend = LEGEND[view === 'Breadth' ? 'Breadth' : 'one']
@@ -321,7 +355,7 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
   /* one tab stop: the picked square, else the first; arrow keys, Home and End move between squares */
   const [cur, setCur] = useState<RC | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  if (pending) return <section className="rounded-r3 border border-line bg-s1 px-3.5 py-3"><Skeleton lines={5} /></section>
+  if (pending) return <section className="h-full rounded-r3 border border-line bg-s1"><Shape kind="block" /></section>
   if (!all.length) return <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-3.5 py-3"><h2 id="mx-h" className="eyebrow mb-2">Where it is unusual</h2><p className="text-[12.5px] text-fg3">No signal is in this data run.</p></section>
   const picked = t && g ? [rows.indexOf(t), GROUPS.indexOf(g)] as RC : null
   const [cr, cc] = cur || (picked && picked[0] >= 0 ? picked : [0, 0])
@@ -379,7 +413,7 @@ function SignalList({ list, total, pending, brief, g, setG, t, clearT, sel, sele
           {t && <button onClick={clearT} className={`${chip(true)} inline-flex items-center gap-1`} aria-label={`Showing ${where(brief, t)} only. Show every theatre`}>{where(brief, t)}<X size={12} aria-hidden /></button>}</span>
         {!phone && <span className="ml-auto"><Pager {...p} label="signals" vertical /></span>}
       </div>
-      {pending ? <Skeleton lines={6} /> : total === 0 ? <p className="px-4 py-6 text-[12.5px] text-fg3">No signal is in this data run.</p>
+      {pending ? <Shape kind="rows" n={6} /> : total === 0 ? <p className="px-4 py-6 text-[12.5px] text-fg3">No signal is in this data run.</p>
         : list.length === 0 ? <p className="px-4 py-6 text-[12.5px] text-fg3">No signal matches. Clear a filter to see more.</p> : (
         <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-2" aria-label={`Signals, ${list.length} shown`}>
           {p.slice.map(s => { const z = s.z, on = sel === s.id; return (
@@ -422,7 +456,7 @@ export function SignalView({ id, brief, go }: { id: string; brief: Brief; go: Go
   const inTheatre = s && brief.theatres.some(t => t.id === s.theatre)
   const back: Route = s && inTheatre ? { v: 'theatre', id: s.theatre, tab: 'signals' } : { v: 'signals' }
   const crumbs = <Crumbs back={back} items={[['Signals', { v: 'signals' }], ...(s && inTheatre ? [[where(brief, s.theatre), { v: 'theatre', id: s.theatre, tab: 'signals' }] as [string, Route]] : []), ['Signal']]} go={go} />
-  if (sq.isPending) return <>{crumbs}<Skeleton lines={6} /></>
+  if (sq.isPending) return <>{crumbs}<Shape kind="rows" n={6} /></>
   if (sq.isError && !sq.data) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold">Signal</h1><Failed what="the signals" error={sq.error} /></>
   if (!s) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold">Signal</h1><p className="px-5 py-4 text-[13px] text-fg3">No signal called “{id}” in this run.</p></>
   return <>{crumbs}<SignalDetail s={s} brief={brief} go={go} page /></>

@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { Check, CircleDashed } from 'lucide-react'
 import { useRecord, useTheatre, useSignals, gatesSentence, gatesPassed, wireName, short, shortDate, parseGen, groupTone, stepFixed, GROUPS,
   type Brief, type Route, type Forward, type PastEvent, type RecordFile } from './data'
-import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel } from './ui'
+import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape } from './ui'
 import { recordLine } from './views'
 import { ScoreTile, Segs, Slide, Pager, useDirection, usePager, useFit, takeIntent } from './pane'
 import { usePrefs, fmtTime } from './settings'
@@ -18,13 +18,18 @@ const card = 'rounded-r3 border border-line bg-s1'
 
 /* One screen (proposal 9): a scorecard first, four tiles that each answer one question with one figure, then the prose behind tabs
    at a fixed height. A list in a tab pages; a long text scrolls inside its pane, never the page. */
-type RTab = 'past' | 'wires' | 'unseen' | 'model' | 'method'
-const RTABS: RTab[] = ['past', 'wires', 'unseen', 'model', 'method']
+/* three tabs, as the proposal names them; the model's checks sit with the past events they are tested on, and how it works with
+   what it cannot see. A tile that names one opens its tab at that part. */
+type RTab = 'past' | 'wires' | 'unseen'
+const RTABS: RTab[] = ['past', 'wires', 'unseen']
+type Sub = 'events' | 'model' | 'blind' | 'method'
 export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go; phone?: boolean }) {
   const rq = useRecord()
   const tq = useTheatre(brief.theatres[0]?.id || '')
   const [tab, setTab] = useState<RTab>(() => { const i = takeIntent('record'); return i === 'wires' ? 'wires' : 'past' })
   const dir = useDirection(tab, RTABS)
+  const [sub, setSub] = useState<Sub>('events')
+  const openAt = (t: RTab, x?: Sub) => { setTab(t); if (x) setSub(x); setCards(false) }
   const [cards, setCards] = useState(true)
   const g = brief.model.gates, n = g ? gatesPassed(g) : 0
   const tells = tq.data?.tells || []
@@ -33,25 +38,27 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const st = rq.data?.health.statuses || brief.health?.statuses || {}, total = Object.values(st).reduce((a, b) => a + b, 0)
   const srcs = brief.health?.sources?.length ?? rq.data?.health.errors.length ?? 0
   const tiles = <>
-    <button onClick={() => setTab('model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-[15px] font-normal text-fg3"> of 3</span></>}
+    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-[15px] font-normal text-fg3"> of 3</span></>}
       scale={<span className="flex gap-1">{[0, 1, 2].map(i => <i key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? 'bg-fg' : 'bg-z0'}`} />)}</span>}
       meaning={brief.model.active ? 'In use: it sets the levels.' : 'Not in use: no level, colour or headline comes from it.'} /></button>
-    <button onClick={() => setTab('wires')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="When a tripwire fired, did an event follow?" figure={<>{hits}<span className="text-[15px] font-normal text-fg3"> of {eps}</span></>}
+    <button onClick={() => openAt('wires')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="When a tripwire fired, did an event follow?" figure={<>{hits}<span className="text-[15px] font-normal text-fg3"> of {eps}</span></>}
       scale={<span className="flex h-6 items-end gap-[3px]" aria-hidden>{tells.map(x => { const e = x.record?.episodes || 0, h = x.record?.hits || 0; return <span key={x.id} title={`${wireName(x)}: ${h} of ${e}`} className="relative flex-1 rounded-[1px] bg-z0" style={{ height: `${Math.max(12, Math.min(100, e / Math.max(1, ...tells.map(t => t.record?.episodes || 0)) * 100))}%` }}><i className="absolute inset-x-0 bottom-0 rounded-[1px] bg-fg" style={{ height: e ? `${Math.max(h ? 8 : 0, h / e * 100)}%` : 0 }} /></span> })}</span>}
       meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast." /></button>
-    <button onClick={() => setTab('model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="How far along is the forward log?" figure={fw[0] ? <>{fw[0].days}<span className="text-[15px] font-normal text-fg3"> of {fw[0].need} days</span></> : '–'}
+    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="How far along is the forward log?" figure={fw[0] ? <>{fw[0].days}<span className="text-[15px] font-normal text-fg3"> of {fw[0].need} days</span></> : '–'}
       scale={<span className="grid gap-1">{fw.slice(0, 3).map(f => <span key={f.k} className="relative block h-1.5 rounded-full bg-z0"><i className="absolute inset-y-0 left-0 rounded-full bg-fg2" style={{ width: `${Math.min(100, f.days / Math.max(1, f.read || f.need) * 100)}%` }} /></span>)}</span>}
       meaning="Forecasts written down before the outcome; the first scored report comes when the tracks fill." /></button>
-    <button onClick={() => setTab('unseen')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Is the data holding up today?" figure={<>{st.ok || 0}<span className="text-[15px] font-normal text-fg3"> of {total} scoring</span></>}
+    <button onClick={() => openAt('unseen', 'blind')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Is the data holding up today?" figure={<>{st.ok || 0}<span className="text-[15px] font-normal text-fg3"> of {total} scoring</span></>}
       scale={total ? <StatusBar st={st} /> : undefined}
       meaning={srcs ? `${srcs} ${srcs === 1 ? 'source' : 'sources'} reported a problem this run; the next run tries again.` : 'No source reported a problem this run.'} /></button>
   </>
-  const body = rq.isPending ? <Skeleton lines={8} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} />
-    : tab === 'past' ? <Past brief={brief} past={rq.data.past} go={go} />
+  const inPast = sub === 'model' ? 'model' : 'events', inUnseen = sub === 'method' ? 'method' : 'blind'
+  const subSegs = (v: string, items: [Sub, string][]) => <Segs size="sm" label="Part" value={v as Sub} onChange={setSub} items={items} className="mb-2 shrink-0 self-start" />
+  const body = rq.isPending ? <Shape kind="rows" n={8} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} />
+    : tab === 'past' ? <div className="flex h-full min-h-0 flex-col pt-2">{subSegs(inPast, [['events', 'The events'], ['model', "The model's checks"]])}<div className="min-h-0 flex-1">
+        {inPast === 'model' ? <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} /> : <Past brief={brief} past={rq.data.past} go={go} />}</div></div>
     : tab === 'wires' ? <TripwireRecord brief={brief} />
-    : tab === 'unseen' ? <Unseen brief={brief} rec={rq.data} go={go} />
-    : tab === 'model' ? <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} />
-    : <Method brief={brief} rec={rq.data} />
+    : <div className="flex h-full min-h-0 flex-col pt-2">{subSegs(inUnseen, [['blind', 'Blind spots and data health'], ['method', 'How it works']])}<div className="min-h-0 flex-1">
+        {inUnseen === 'method' ? <Method brief={brief} rec={rq.data} /> : <Unseen brief={brief} rec={rq.data} go={go} />}</div></div>
   return (
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
       <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -62,7 +69,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       {(!phone || cards) && <div className={`mt-3 grid shrink-0 gap-2.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>}
       {(!phone || !cards) && <>
         <div className="mt-3 shrink-0 border-b border-line">
-          <Tabs id="rec" label="Record" value={tab} onChange={k => setTab(k as RTab)} panel tabs={[['past', 'Before past events', rq.data?.past?.length], ['wires', 'Tripwires', tells.length || undefined], ['unseen', 'What WarWatch cannot see'], ['model', 'The model'], ['method', 'How it works']]} />
+          <Tabs id="rec" label="Record" value={tab} onChange={k => setTab(k as RTab)} panel tabs={[['past', 'Before past events', rq.data?.past?.length], ['wires', 'Tripwires', tells.length || undefined], ['unseen', 'What WarWatch cannot see']]} />
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <Slide k={tab} dir={dir} className="absolute inset-0"><div {...tabPanel('rec', tab)} className="h-full outline-none">{body}</div></Slide>
@@ -245,7 +252,7 @@ function TripwireRecord({ brief }: { brief: Brief }) {
   const eps = tells.reduce((n, x) => n + (x.record?.episodes || 0), 0), hits = tells.reduce((n, x) => n + (x.record?.hits || 0), 0)
   return (
     <Part id="rec-wires" title="The tripwire record" lede={<>Each <Explain k="tripwire">tripwire</Explain> replayed on the stored history of every theatre it watches. Most firings were not followed by an event: a lit tripwire is a reason to look closer, not a forecast.</>}>
-      {q.isPending ? <Skeleton lines={5} /> : q.isError && !q.data ? <Failed what="the tripwire record" error={q.error} /> : (
+      {q.isPending ? <Shape kind="rows" n={6} /> : q.isError && !q.data ? <Failed what="the tripwire record" error={q.error} /> : (
         <div className={`${card} px-4`}>
           <ul className="grid gap-x-6 min-[900px]:grid-cols-2">{tells.map(x => (
             <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2 max-[520px]:grid-cols-1 min-[900px]:[&:nth-child(-n+2)]:border-0 first:border-0">

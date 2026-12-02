@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type 
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useBase, asset, baseState, shortDate, short, emergency,
   type Brief, type LiveMap, type Route, type BasePart, type BaseFile, type Pic, type MapBase, type Theatre, type AirKey, type MapAirport } from './data'
-import { Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain } from './ui'
+import { Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape } from './ui'
 import { Crumbs, Tile } from './views'
 import { Pager, Keys, Swipe, Segs, usePager, useArrowKeys } from './pane'
 
@@ -36,7 +36,7 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
   const news = useMemo(() => live ? fold(live.incidents.filter(x => x.th === id && x.t).sort((a, b) => (b.d || '').localeCompare(a.d || ''))) : [], [live, id])
   const grades = useMemo(() => gradeAll(live?.incidents || []), [live])
   const bp = usePager(bases, phone ? 6 : 8, id), np = usePager(news, 3, id)
-  if (!live) return <Skeleton lines={6} />
+  if (!live) return <Shape kind="tiles" n={8} />
   const basesTile = (
     <Tile title="Watched bases" aside={phone ? bp.pages > 1 && <Pager {...bp} label="bases" /> : <span className="flex items-center justify-end gap-3"><span>changed first · Sentinel-1 radar about every two days</span><Pager {...bp} label="bases" dots keys /></span>}>
       {bases.length === 0 ? <p className="text-[12.5px] text-fg3">No base in this theatre is watched yet.</p>
@@ -180,7 +180,7 @@ export function BaseView({ id, brief, live, go, phone = false }: { id: string; b
   const back: Route = th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' }
   const name = (q.data?.name || mb?.name || 'Base').split(',')[0]
   const crumbs = <Crumbs back={back} items={[['World', { v: 'brief' }], ...(region ? [[region] as [string]] : []), ...(th && thName ? [[thName, { v: 'theatre', id: th, tab: 'ground' }] as [string, Route]] : []), [name]]} go={go} />
-  if (q.isPending) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">{mb?.name || 'Base'}</h1><Skeleton lines={8} /></>
+  if (q.isPending) return <div className="flex h-full min-h-0 flex-col">{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">{mb?.name || 'Base'}</h1><div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] max-[899px]:grid-cols-1"><Shape kind="block" /><Shape kind="rows" n={5} /></div></div>
   if (q.isError && !mb) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">Base</h1><Failed what="this base" error={q.error} /></>
   return q.data ? <BaseFull b={q.data} mb={mb} crumbs={crumbs} th={th} thName={thName} go={go} phone={phone} /> : <BaseLite b={mb!} crumbs={crumbs} />
 }

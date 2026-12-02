@@ -28,7 +28,7 @@ export type BriefTheatre = {
 }
 export type Brief = {
   generated: string; demo: boolean; eventsThrough: string; headline: string
-  counts: { tells: number; bases: number; theatres: number; signals: number; strong: number }
+  counts: { tells: number; bases: number; theatres: number; signals: number; strong: number; basesWatched?: number }
   global: { level: Level; score: number | null; lead: string }
   regions: { id: string; name: string; theatres: string[]; level: Level; lead: string }[]
   theatres: BriefTheatre[]; feed: FeedItem[]

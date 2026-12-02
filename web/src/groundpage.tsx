@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { Flame, MapPin } from 'lucide-react'
 import { focusOnMap } from './sat'
 import { asset, shortDate, short, heatColour, routeHref, useLiveMap, type Brief, type LiveMap, type Route, type MapBase, type MapFire, type LonLat } from './data'
-import { Skeleton, Failed, Explain } from './ui'
+import { Failed, Explain, Shape } from './ui'
 import { usePrefs, fmtDist } from './settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
 import { StatusFilter, ContactSheet, Segs, Drawer, DrawerClose, Pager, usePager, useArrowKeys, takeIntent } from './pane'
@@ -69,7 +69,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
       </div>
     </section>
   </div>
-  const body = !live ? (lq.isError ? <Failed what="the map data" error={lq.error} /> : <Skeleton lines={6} />)
+  const body = !live ? (lq.isError ? <Failed what="the map data" error={lq.error} /> : <Shape kind="tiles" n={12} />)
     : tab === 'chokepoints' ? <Chokepoints live={live} brief={brief} go={go} phone={phone} />
     : tab === 'heat' ? <Heat live={live} brief={brief} go={go} phone={phone} />
     : <div className="flex min-h-0 flex-1 flex-col gap-3">

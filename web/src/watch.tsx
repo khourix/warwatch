@@ -9,7 +9,7 @@ import { Explain, NowMark, hoverTheatre, useHoveredTheatre } from './ui'
 import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft } from 'lucide-react'
 import { useFollow } from './follow'
 import { useReplay, minusDays, WINDOW, isWave, type Replay, type DayTheatre } from './replay'
-import { Keys, Segs, leaveIntent, useArrowKeys, EASE as E2, T } from './pane'
+import { Keys, Segs, leaveIntent, useArrowKeys, markTravel, EASE as E2, T } from './pane'
 
 /* World: the dispatch, the theatre board, what changed, and the 30-day timeline under the map. Everything here is written
    from brief.json in the browser. The 0 to 100 "unusual readings" number has shown no predictive skill, so its meter and
@@ -74,19 +74,19 @@ export function Dispatch({ brief, heading, go, compact = false }: { brief: Brief
   /* replaying: the same card, written from what the day keeps (replay.tsx). A count the data does not keep for that day is a dash
      with the reason, never a zero. Live, each figure opens the page that lists what it counts. */
   const facts: [number | null, ReactNode, ReactNode, (() => void) | null][] = rp ? replayFacts(rp).map(([v, l]) => [v, l, null, null])
-    : [[c.tells, <>{c.tells === 1 ? 'tripwire' : 'tripwires'} fired this week</>, usual ? <span title={`Tripwires lit at each day's run across all theatres, over the last ${usual.n} kept days`}>usual {usual.median} <span className="num">({usual.low}–{usual.high})</span></span> : null, () => { leaveIntent('record', 'wires'); go({ v: 'record' }) }],
-      [c.bases, c.bases === 1 ? 'base changed on radar' : 'bases changed on radar', null, () => { leaveIntent('ground', 'changed'); go({ v: 'ground' }) }],
+    : [[c.tells, <>{c.tells === 1 ? 'tripwire' : 'tripwires'} fired this week</>, usual ? <span title={`Tripwires lit at each day's run across all theatres, over the last ${usual.n} kept days`}>usual {usual.median} <span className="num">({usual.low}–{usual.high})</span></span> : null, () => { leaveIntent('only', 'wires'); go({ v: 'signals' }) }],
+      [c.bases, c.bases === 1 ? 'base changed on radar' : 'bases changed on radar', c.basesWatched ? <>of {c.basesWatched} watched</> : null, () => { leaveIntent('ground', 'changed'); go({ v: 'ground' }) }],
       [c.strong, <>{c.strong === 1 ? 'signal' : 'signals'} reading strong</>, scoring ? <>of {scoring} scoring</> : null, () => { leaveIntent('only', 'strong'); go({ v: 'signals' }) }]]
-  const door = 'group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 pb-2.5 pt-2.5 text-left transition-colors duration-[120ms]'
+  const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-[120ms] ${compact ? 'pb-1.5 pt-2' : 'pb-2.5 pt-2.5'}`
   return (
     <section aria-label="Dispatch" data-tour="dispatch" className={`shrink-0 px-4 ${compact ? 'pb-2 pt-3' : 'pb-3 pt-4'}`}>
       <div className="eyebrow flex flex-wrap items-center gap-x-2">{rp ? <><span>Replay</span><span>{shortDate(rp.day)}</span></> : <><span>Dispatch</span><span>·</span><span>{date}</span><span>{fmtTime(at, prefs.tz)}</span></>}{brief.demo && <span className="text-crit">demo data</span>}</div>
-      <H className={`mt-2 font-serif font-normal leading-[1.25] tracking-[-0.012em] text-fg [text-wrap:pretty] ${compact ? 'text-[18.5px]' : 'text-[20px]'}`}>{rp ? daySentence(brief, rp) : sentence(brief, false)}</H>
-      <dl className="mt-3 grid grid-cols-3 gap-2">
+      <H className={`mt-2 font-serif font-normal leading-[1.25] tracking-[-0.012em] text-fg [text-wrap:pretty] ${compact ? 'text-[16px] !leading-[1.28]' : 'text-[20px]'}`}>{rp ? daySentence(brief, rp) : sentence(brief, false)}</H>
+      <dl className={`grid grid-cols-3 gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
         {facts.map(([v, label, sub, open], i) => {
           const body = <>
-            <dd className="num flex items-center justify-between text-[22px] font-medium leading-none tracking-[-0.03em] text-fg">{v == null ? <span aria-label="not kept">–</span> : num(v)}{open && <Arrow size={14} aria-hidden className="text-fg3 transition-transform duration-[120ms] group-hover:translate-x-0.5 group-hover:text-fg" />}</dd>
-            <dt className="mt-1.5 text-[11.5px] leading-[1.25] text-fg2">{label}{sub && <span className="mt-[3px] block text-[11px] leading-[1.3] text-fg3">{sub}</span>}</dt>
+            <dd className={`num flex items-center justify-between ${compact ? 'text-[19px]' : 'text-[22px]'} font-medium leading-none tracking-[-0.03em] text-fg`}>{v == null ? <span aria-label="not kept">–</span> : num(v)}{open && <Arrow size={14} aria-hidden className="text-fg3 transition-transform duration-[120ms] group-hover:translate-x-0.5 group-hover:text-fg" />}</dd>
+            <dt className="mt-1.5 text-[11.5px] leading-[1.25] text-fg2">{label}{sub && !compact && <span className="mt-[3px] block text-[11px] leading-[1.3] text-fg3">{sub}</span>}</dt>
           </>
           return open ? <button key={i} type="button" onClick={open} className={`${door} hover:border-line2 hover:bg-s2`}>{body}</button> : <div key={i} className={door}>{body}</div>
         })}
@@ -200,23 +200,24 @@ export function Board({ brief, sel, go, order, setOrder, keys = true, limit }: {
         <Segs size="sm" label="Order of the board" value={order} onChange={setOrder} items={[['closest', rp ? 'By level' : 'Closest to Watch'], ['region', 'By region']]} />
       </div>
       {/* the column heads, on the row's own grid (BOARD_COLS), so each head sits over its column */}
-      <div className={`grid h-[20px] shrink-0 ${BOARD_COLS} items-end pb-1 pl-4 pr-4 text-[11px] text-fg3`} aria-hidden>
+      {/* the phone's top eight (limit) leave out the heads and the foot: the Guide's live row names each part */}
+      {!limit && <div className={`grid h-[20px] shrink-0 ${BOARD_COLS} items-end pb-1 pl-4 pr-4 text-[11px] text-fg3`} aria-hidden>
         <span /><span>Theatre</span>
         <span title="The five signal groups, slowest to move first: Logistics, Markets, People, News, Physical. Taller and warmer is further from usual.">Groups</span>
         <span title="The reading over the last 30 days">30 days</span>
         <span className="col-span-2" title={rp ? 'The 0 to 100 reading is not kept per day.' : `How unusual today's signals are, 0 to 100.${line ? ' The tick is the Watch line at 50.' : ''}`}>{rp ? 'Not kept' : 'Reading'}</span>
         <span className="text-right" title="The reading's change over the last 7 days">7 d</span>
-      </div>
+      </div>}
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {pinned.length > 0 && <div role="group" aria-label="Following"><div className="px-4 pb-1 pt-1 text-[11px] font-medium text-fg2">Following</div>{pinned.map(row)}<div className="h-1.5" /></div>}
         {order === 'closest' ? <div role={pinned.length ? 'group' : undefined} aria-label={pinned.length ? 'All theatres' : undefined}>{pinned.length > 0 && <div className="px-4 pb-1 pt-1 text-[11px] font-medium text-fg2">All theatres</div>}{rest(sorted).map(row)}</div>
           : brief.regions.map(r => { const L = rest(r.theatres.map(id => byId[id]).filter(Boolean)); return L.length > 0 && <div key={r.id} role="group" aria-label={r.name}><div className="px-4 pb-1 pt-2 text-[11px] font-medium text-fg3">{r.name}</div>{L.map(row)}</div> })}
         {rp && <p className="mx-4 mb-2 mt-2 text-[11.5px] leading-normal text-fg3">Each theatre's level is the one shown at the first run of {shortDate(rp.day)}{rp.groupsKept ? ', and the five cells are that day\'s signal groups, rebuilt from each signal\'s own history' : rp.groupsPending ? '; the group cells for that day are loading' : '; the group cells for that day could not be loaded'}. {rp.wiresKept ? <>The dot counts the <Explain k="tripwire">tripwires</Explain> lit at that run.</> : <>Which <Explain k="tripwire">tripwires</Explain> were lit that day was not kept.</>} The 0 to 100 reading is not kept per day.</p>}
       </div>
-      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4">
+      {!limit && <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4">
         <Keys items={[[['↑', '↓'], 'move'], [['↵'], 'open']]} />
         <button onClick={() => go({ v: 'glossary', term: 'read' })} className="lnk text-[11.5px] text-fg2">How to read a row</button>
-      </div>
+      </div>}
     </section>
   )
 }
@@ -279,12 +280,12 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
       className={`group relative border-t border-line transition-colors duration-[120ms] ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`} style={{ ['--i' as string]: i }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}>
       {wash > 0 && !st && <i key={wash} aria-hidden className="ww-wash pointer-events-none absolute inset-0" />}
-      <button onClick={() => go({ v: 'theatre', id: t.id })} aria-current={on ? 'true' : undefined} aria-label={say}
+      <button onClick={e => { markTravel(t.id, e.currentTarget.querySelector('[data-name]')); go({ v: 'theatre', id: t.id }) }} aria-current={on ? 'true' : undefined} aria-label={say}
         className={`relative grid h-[28px] w-full ${BOARD_COLS} items-center pl-4 pr-4 text-left`}>
         {(on || at) && <i className={`absolute inset-y-0 left-0 w-[2px] ${on ? 'bg-sel' : 'bg-fg3'}`} aria-hidden />}
         <span className="grid place-items-center" aria-hidden><NowMark now={day ? null : t.now} word={false} /></span>
         <span className="flex min-w-0 items-center gap-[6px] leading-none" aria-hidden>
-          <b className="min-w-0 text-[13.5px] font-medium leading-[1.1] [overflow-wrap:anywhere]">{short(t.name)}</b>
+          <b data-name className="min-w-0 text-[13.5px] font-medium leading-[1.1] [overflow-wrap:anywhere]">{short(t.name)}</b>
           {wires > 0 && <span className="inline-flex shrink-0 items-center gap-[3px] font-mono text-[11px] font-medium leading-none text-z2t">
             <i className="h-1.5 w-1.5 rounded-full bg-z2 shadow-[0_0_6px_color-mix(in_srgb,var(--z2)_70%,transparent)]" />{wires}</span>}
           {level && level !== 'Normal' && <span className="shrink-0 text-[11px] font-medium" style={{ color: levelText(level) }}>{levelWord(level)}</span>}
@@ -324,7 +325,7 @@ export function Switcher({ brief, sel, go, keys = true }: { brief: Brief; sel: s
       <ul className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {sorted.map(t => { const on = sel === t.id, s = rp ? null : t.score, wires = rp ? rp.theatres[t.id]?.wires?.length ?? 0 : t.tellsOn, lv = rp ? rp.theatres[t.id]?.level : t.level; return (
           <li key={t.id} data-row={t.id} className="border-b border-line">
-            <button onClick={() => go({ v: 'theatre', id: t.id })} aria-current={on ? 'true' : undefined} onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}
+            <button onClick={e => { markTravel(t.id, e.currentTarget.querySelector('[data-name]')); go({ v: 'theatre', id: t.id }) }} aria-current={on ? 'true' : undefined} onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}
               className={`relative grid h-[42px] w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-[120ms] ${on ? 'bg-s3' : 'hover:bg-s2'}`}>
               {on && <motion.i layoutId="switcher" className="absolute inset-y-0 left-0 w-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} aria-hidden />}
               <span className="grid place-items-center"><NowMark now={rp ? null : t.now} word={false} /></span>

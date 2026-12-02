@@ -11,7 +11,7 @@ import { ReplayProvider, replayWords, replayHead } from './replay'
 import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
-import { Wordmark, Mark, Skeleton, Failed, copyText, Boundary } from './ui'
+import { Wordmark, Mark, Failed, copyText, Boundary, Shape } from './ui'
 import { Segs, CoachMark, Drawer, DrawerClose, EASE, T } from './pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from './layers'
 import { useBrief, useLiveMap, currentRoute, legacyHash, hashIsLegacy, routeHref, parseGen, shortDate, type Brief, type Route } from './data'
@@ -186,7 +186,7 @@ function Shell({ brief }: { brief: Brief }) {
   const view = (
     <AnimatePresence mode="popLayout" initial={false}>
       <motion.div key={viewKey} className="h-full min-h-0" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE } }}>
-        <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}><Suspense fallback={<Skeleton lines={6} />}>
+        <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}><Suspense fallback={<Shape kind="page" />}>
           {route.v === 'theatre' && <TheatreView key={route.id} id={route.id} tab={route.tab} brief={brief} live={live} go={go} phone={!wide} />}
           {route.v === 'base' && <BaseView key={route.id} id={route.id} brief={brief} live={live} go={go} phone={!wide} />}
           {(route.v === 'signals' || route.v === 'signal') && <SignalsView th={route.v === 'signals' ? route.th : undefined} open={route.v === 'signal' ? route.id : undefined} brief={brief} go={go} phone={!wide} />}
@@ -200,6 +200,8 @@ function Shell({ brief }: { brief: Brief }) {
   const map = (padBottom: number) => mapOn && <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={null}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} /></Suspense></Boundary>
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = <Boundary what="the dispatch" at="m-3.5"><Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} /></Boundary>
+  /* the phone's drawer of all 17: the same board without the top-eight limit */
+  const boardAll = <Boundary what="the theatre board" at="m-3.5"><Board brief={brief} sel={sel} go={go} order={order} setOrder={setOrder} keys={false} /></Boundary>
   const board = <Boundary what="the theatre board" at="m-3.5"><Board brief={brief} sel={sel} go={go} order={order} setOrder={setOrder} limit={wide ? undefined : 8} keys={!dossier && !page && (roomy || side === 'theatres')} /></Boundary>
   const feedKeys = !dossier && !page && (roomy ? true : side === 'changes')
   const feed = <Boundary what="What changed" at="m-3.5"><Feed brief={brief} day={day} setDay={setDay} kind={kind} setKind={setKind} go={go} since={day ? null : since} dismiss={dismiss} newOnly={newOnly} setNewOnly={setNewOnly} keys={feedKeys} /></Boundary>
@@ -233,8 +235,8 @@ function Shell({ brief }: { brief: Brief }) {
   /* One screen: the header, a strip of map on World, a theatre and a base (the whole screen on the map address), the content in a
      fixed column that never scrolls as a page, and the tab bar. Each page opens on its picture with a switch for the rest. */
   if (!wide) {
-    const STRIP = 180, mapped = onWatch(route)
-    const phoneBody = route.v === 'map' ? null : dossier || page ? view : <PhoneWorld side={side} setSide={setSide} dispatch={dispatch} board={board} feed={feed} brief={brief} day={day} setDay={setDay} sel={sel} go={go} order={order} setOrder={setOrder} since={since} dismiss={dismiss} newOnly={newOnly} setNewOnly={setNewOnly} />
+    const STRIP = 164, mapped = onWatch(route)
+    const phoneBody = route.v === 'map' ? null : dossier || page ? view : <PhoneWorld side={side} setSide={setSide} dispatch={dispatch} board={board} boardAll={boardAll} feed={feed} brief={brief} day={day} setDay={setDay} sel={sel} go={go} order={order} setOrder={setOrder} since={since} dismiss={dismiss} newOnly={newOnly} setNewOnly={setNewOnly} />
     return (
       <MotionConfig reducedMotion={mc}>
       <ReplayProvider brief={brief} day={replaying ? day : null}>
@@ -345,8 +347,8 @@ function RailButton({ label, hint, on, onClick, children }: { label: string; hin
 /* ---------------------------------------------------------------- phone: World */
 /* Under the map strip: the dispatch and its doors, then a switch for Theatres, Changes or 30 days. Theatres shows the top eight;
    "All 17" opens the whole board in a sheet. */
-function PhoneWorld({ side, setSide, dispatch, board, feed, brief, day, setDay }: {
-  side: Side; setSide: (s: Side) => void; dispatch: React.ReactNode; board: React.ReactNode; feed: React.ReactNode; brief: Brief; day: string | null; setDay: (d: string | null) => void
+function PhoneWorld({ side, setSide, dispatch, board, boardAll, feed, brief, day, setDay }: {
+  side: Side; setSide: (s: Side) => void; dispatch: React.ReactNode; board: React.ReactNode; boardAll: React.ReactNode; feed: React.ReactNode; brief: Brief; day: string | null; setDay: (d: string | null) => void
   sel: string | null; go: (r: Route) => void; order: Order; setOrder: (o: Order) => void; since: ReturnType<typeof useSinceLastVisit>['since']; dismiss: () => void; newOnly: boolean; setNewOnly: (b: boolean) => void
 }) {
   const [all, setAll] = useState(false)
@@ -361,7 +363,7 @@ function PhoneWorld({ side, setSide, dispatch, board, feed, brief, day, setDay }
         {side === 'days' && <div className="p-3"><Timeline brief={brief} day={day} setDay={setDay} inline /></div>}
         <Drawer open={all} onClose={() => setAll(false)} label={`All ${n} theatres`} width="100%" className="phone-all">
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-line pl-4 pr-2"><b className="text-[14px] font-semibold">All {n} theatres</b><DrawerClose onClose={() => setAll(false)} /></div>
-          <div className="flex min-h-0 flex-1 flex-col" onClick={e => { if ((e.target as HTMLElement).closest('[data-row] > button:first-of-type')) setAll(false) }}>{board}</div>
+          <div className="flex min-h-0 flex-1 flex-col" onClick={e => { if ((e.target as HTMLElement).closest('[data-row] > button:first-of-type')) setAll(false) }}>{boardAll}</div>
         </Drawer>
       </div>
     </div>

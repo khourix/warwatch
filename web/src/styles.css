@@ -124,8 +124,8 @@ button { cursor: pointer; }
 :root[data-motion="reduced"] .lamp-pop, :root[data-motion="reduced"] .ww-draw { animation: none !important; }
 /* the Guide's live row: pointing at a callout lights its part in the row (the row's own columns, in BOARD_COLS order) */
 .guide-row > div { border-top: 0; }
-.guide-row button:first-of-type > * { transition: box-shadow var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease); border-radius: 4px; }
-.guide-row[data-lit="1"] button:first-of-type > :nth-child(1), .guide-row[data-lit="3"] button:first-of-type > :nth-child(3), .guide-row[data-lit="4"] button:first-of-type > :nth-child(4),
-.guide-row[data-lit="5"] button:first-of-type > :nth-child(5), .guide-row[data-lit="5"] button:first-of-type > :nth-child(6), .guide-row[data-lit="7"] button:first-of-type > :nth-child(7) {
+.guide-row button:first-of-type > *, [data-row] button:first-of-type > * { transition: box-shadow var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease); border-radius: 4px; }
+:is(.guide-row, [data-row])[data-lit="1"] button:first-of-type > :nth-child(1), :is(.guide-row, [data-row])[data-lit="3"] button:first-of-type > :nth-child(3), :is(.guide-row, [data-row])[data-lit="4"] button:first-of-type > :nth-child(4),
+:is(.guide-row, [data-row])[data-lit="5"] button:first-of-type > :nth-child(5), :is(.guide-row, [data-row])[data-lit="5"] button:first-of-type > :nth-child(6), :is(.guide-row, [data-row])[data-lit="7"] button:first-of-type > :nth-child(7) {
   box-shadow: 0 0 0 3px var(--s2), 0 0 0 4.5px var(--sel);
 }

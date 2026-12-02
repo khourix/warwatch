@@ -311,3 +311,31 @@ export function Swipe({ pages, label, className = '' }: { pages: [string, ReactN
     </div>
   )
 }
+
+/* ---------------------------------------------------------------- travel */
+/* A theatre's name travels from the row it was picked in to the dossier's title (400 ms, the travel token), so you see where the
+   panel came from. The row notes where its name sat; the title, on mounting, starts there and moves home. */
+let travel: { id: string; r: DOMRect; at: number } | null = null
+export const markTravel = (id: string, el: Element | null) => { if (el) travel = { id, r: el.getBoundingClientRect(), at: performance.now() } }
+export function useTravel<E extends HTMLElement>(id: string, off: boolean) {
+  /* a callback ref: the title that stays (not the loading one) takes the move, whenever it attaches within 3 s of the pick. The panes
+     clip what leaves them, so a copy of the title flies above the page from the row to the title's place, and the title shows on landing. */
+  return useCallback((el: E | null) => {
+    const t = travel
+    if (off || !el || !t || t.id !== id || performance.now() - t.at > 3000) return
+    travel = null
+    requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height) return
+      const cs = getComputedStyle(el), ghost = document.createElement('span')
+      ghost.textContent = el.textContent
+      Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, margin: '0', zIndex: '80', pointerEvents: 'none', whiteSpace: 'nowrap',
+        font: cs.font, letterSpacing: cs.letterSpacing, color: cs.color, transformOrigin: 'left top', lineHeight: cs.lineHeight })
+      document.body.appendChild(ghost); el.style.opacity = '0'
+      const s = t.r.height / r.height
+      const a = ghost.animate([{ transform: `translate(${t.r.left - r.left}px, ${t.r.top - r.top}px) scale(${s})` }, { transform: 'none' }],
+        { duration: T.travel * 1000, easing: 'cubic-bezier(.2,.8,.2,1)' })
+      const done = () => { ghost.remove(); el.style.opacity = '' }
+      a.onfinish = done; a.oncancel = done
+    })
+  }, [id, off])
+}

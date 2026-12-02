@@ -60,6 +60,19 @@ const CALLOUTS: [string, string, string][] = [
   ['7', '7 d', 'How far the reading moved in a week.'],
 ]
 const NOW_SAYS: Record<Now, string> = { war: 'open fighting', strikes: 'attacks, short of war', tension: 'standoff, no fighting set' }
+/* a callout pressed: back to World, with the same part of the same theatre's row lit on the real board for three seconds
+   (the board stays mounted under every page, so its row is there to light; styles.css [data-row][data-lit]) */
+function showOnBoard(id: string, part: string, go: Go) {
+  go({ v: 'brief' })
+  let n = 0
+  const find = () => {
+    const row = [...document.querySelectorAll<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)].find(el => !el.closest('.guide-row'))
+    if (!row) { if (n++ < 20) requestAnimationFrame(find); return }
+    row.scrollIntoView({ block: 'nearest' }); row.dataset.lit = part
+    setTimeout(() => { if (row.dataset.lit === part) delete row.dataset.lit }, 3000)
+  }
+  requestAnimationFrame(find)
+}
 function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
   const [lit, setLit] = useState<string | null>(null)
   const top = brief ? [...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] : undefined
@@ -77,11 +90,12 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         <h2 id="read-h" className={`mt-1.5 max-w-[60ch] font-serif font-normal leading-[1.3] text-fg [text-wrap:pretty] ${phone ? 'text-[17px]' : 'text-[21px]'}`}>Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there, set by hand. <b className="font-semibold">Build-up</b> says whether the signals are rising, worked out from the data each run.</h2>
       </section>
       {top && brief && <section className={tiles} aria-label="A board row, live">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="eyebrow">A board row, live: {short(top.name)} today</h3><span className="text-[11.5px] text-fg3">point at a part and it lights up in the row</span></div>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="eyebrow">A board row, live: {short(top.name)} today</h3><span className="text-[11.5px] text-fg3">point at a part and it lights up; press it to see it lit on the real board</span></div>
         <div data-lit={lit ?? undefined} className="guide-row overflow-hidden rounded-r2 border border-line2 bg-s2"><BoardRow t={top} i={0} rise={false} on={false} at={false} line go={go} day={null} /></div>
         <ol className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-5'}`}>
           {CALLOUTS.map(([k, h, says], i) => <li key={k} onPointerEnter={() => setLit(k)} onPointerLeave={() => setLit(null)} onFocus={() => setLit(k)} onBlur={() => setLit(null)} tabIndex={0}
-            className={`rounded-r2 px-2 py-1.5 outline-none transition-colors duration-[120ms] ${lit === k ? 'bg-s3' : ''}`}>
+            role="button" aria-label={`${h}: show it on the board`} onClick={() => showOnBoard(top.id, k, go)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showOnBoard(top.id, k, go) } }}
+            className={`cursor-pointer rounded-r2 px-2 py-1.5 outline-none transition-colors duration-[120ms] ${lit === k ? 'bg-s3' : ''}`}>
             <span className={`grid h-5 w-5 place-items-center rounded-full border text-[11px] font-medium ${lit === k ? 'border-sel bg-sel text-selink' : 'border-fg3 text-fg'}`}>{i + 1}</span>
             <b className="mt-1.5 block text-[13px] font-medium text-fg">{h}</b><span className="mt-0.5 block text-[12px] leading-[1.4] text-fg2">{says}</span></li>)}
         </ol>
