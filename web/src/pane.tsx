@@ -94,8 +94,8 @@ export function useArrowKeys(on: boolean, prev: () => void, next: () => void, ax
 /* the hint line at the foot of a pane: the same five keys work on every page, and each pane names the ones it answers */
 export function Keys({ items, className = '' }: { items: [string[], string][]; className?: string }) {
   return (
-    <span className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-fg3 max-[899px]:hidden ${className}`} aria-hidden>
-      {items.map(([ks, what]) => <span key={what} className="inline-flex items-center gap-1">{ks.map(k => <kbd key={k} className="grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-line2 px-1 font-mono text-[10px] leading-none text-fg2">{k}</kbd>)}<span className="ml-0.5">{what}</span></span>)}
+    <span className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-fg3 max-[899px]:hidden pointer-coarse:hidden ${className}`} aria-hidden>
+      {items.map(([ks, what]) => <span key={what} className="inline-flex items-center gap-1">{ks.map(k => <kbd key={k} className="grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-line2 px-1 font-mono text-[11px] leading-none text-fg2">{k}</kbd>)}<span className="ml-0.5">{what}</span></span>)}
     </span>
   )
 }
@@ -333,30 +333,33 @@ export function More({ more, step = 20, onClick, label = 'more', className = '' 
 }
 /* The pinned chips of a phone page: each jumps down to its section (sections carry the id and a scroll margin), and the chip of
    the section under the chips is marked as you scroll. They wrap; they never slide sideways. top: where they pin (under the header). */
-export function JumpChips({ items, label, top = 56 }: { items: [string, ReactNode][]; label: string; top?: number }) {
+/* where things pin in the phone's scroller: under its 56 px header, or at its top when the header sits over the map column (a phone
+   on its side); the scroller carries it as --ph */
+export const pinTop = (sc: Element | null) => { if (!sc) return 56; const v = parseFloat(getComputedStyle(sc).getPropertyValue('--ph')); return Number.isFinite(v) ? v : 56 }
+export function JumpChips({ items, label }: { items: [string, ReactNode][]; label: string }) {
   const [at, setAt] = useState(items[0]?.[0])
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     const sc = ref.current?.closest('[data-phone-scroll]') as HTMLElement | null
     if (!sc) return
     const f = () => {
-      const line = sc.getBoundingClientRect().top + top + (ref.current?.offsetHeight || 44) + 24
+      const line = sc.getBoundingClientRect().top + pinTop(sc) + (ref.current?.offsetHeight || 44) + 24
       let cur = items[0]?.[0]
       for (const [id] of items) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) cur = id }
       if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = items[items.length - 1]?.[0]
       setAt(cur)
     }
     f(); sc.addEventListener('scroll', f, { passive: true }); return () => sc.removeEventListener('scroll', f)
-  }, [items.map(i => i[0]).join('|'), top])
+  }, [items.map(i => i[0]).join('|')])
   const jump = (id: string) => {
     const el = document.getElementById(id), sc = ref.current?.closest('[data-phone-scroll]') as HTMLElement | null
     if (!el || !sc) return
-    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - top - (ref.current?.offsetHeight || 44) - 4
+    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc) - (ref.current?.offsetHeight || 44) - 4
     sc.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced' ? 'auto' : 'smooth' })
     setAt(id)
   }
   return (
-    <nav ref={ref} aria-label={label} className="sticky z-[15] -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2" style={{ top }}>
+    <nav ref={ref} aria-label={label} className="sticky top-[var(--ph,56px)] z-[15] -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2">
       {items.map(([id, l]) => <button key={id} type="button" onClick={() => jump(id)} aria-current={at === id ? 'true' : undefined}
         className={`tap h-8 rounded-full border px-3 text-[12.5px] transition-colors duration-[120ms] ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`}>{l}</button>)}
     </nav>

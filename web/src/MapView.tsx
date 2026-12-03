@@ -699,7 +699,7 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
         <a className={link} href={copernicusUrl(f.ll, f.date, '6-SWIR')} target="_blank" rel="noreferrer">Infrared <ExternalLink size={11} /></a>
         <a className={link} href={worldviewUrl(f.ll, f.date)} target="_blank" rel="noreferrer">NASA Worldview <ExternalLink size={11} /></a>
       </div>
-      <p className="mt-1.5 text-[10.5px] leading-snug text-fg3">Tap a picture to lay it on the map, again to enlarge. {f.images ? 'Close-ups 2.5 km across; ' : ''}VIIRS 26 km across, NASA GIBS.{f.images ? ' Contains modified Copernicus Sentinel data.' : ''}</p>
+      <p className="mt-1.5 text-[11px] leading-snug text-fg3">Tap a picture to lay it on the map, again to enlarge. {f.images ? 'Close-ups 2.5 km across; ' : ''}VIIRS 26 km across, NASA GIBS.{f.images ? ' Contains modified Copernicus Sentinel data.' : ''}</p>
     </>
     if (f.theatre) action = [`Open ${name(f.theatre)}`, { v: 'theatre', id: f.theatre, tab: 'ground' }]
   } else if (p.kind === 'air') {
@@ -734,7 +734,7 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
     body = <>
       <p className={row}><span className="num font-medium" style={{ color: low ? 'var(--z3-text)' : undefined }}>{a.departures}</span> departures, against a usual {Math.round(a.usual)} a day over the four weeks before.</p>
       <p className={row}>Last 7 days: {week.length ? week.join(', ') : 'no diversions, turnbacks or holds'}.</p>
-      <p className="mt-1.5 text-[10.5px] leading-snug text-fg3">Not tested yet: shown on the map and in the tripwires, kept out of the score until a test on past events passes.</p>
+      <p className="mt-1.5 text-[11px] leading-snug text-fg3">Not tested yet: shown on the map and in the tripwires, kept out of the score until a test on past events passes.</p>
     </>
     if (a.theatre && name(a.theatre)) action = [`Open ${name(a.theatre)}`, { v: 'theatre', id: a.theatre, tab: 'ground' }]
   } else if (p.kind === 'divert') {
@@ -787,12 +787,12 @@ function SatThumb({ i, on, onShow, ring }: { i: SatImage; on: boolean; onShow: (
   return (
     <button onClick={onShow} title={on ? `${i.caption}. Tap again to enlarge` : i.caption} aria-pressed={on} className={`group relative overflow-hidden rounded-lg border text-left ${on ? 'border-sel ring-1 ring-sel' : 'border-line hover:border-line2'}`}>
       <span className="relative block aspect-square bg-raised">
-        {bad ? <span className="grid h-full place-items-center px-1 text-center text-[10px] text-fg3">No image</span>
+        {bad ? <span className="grid h-full place-items-center px-1 text-center text-[11px] text-fg3">No image</span>
           : <img src={i.url} alt={i.caption} loading="lazy" onError={() => setBad(true)} className="h-full w-full object-cover" />}
         {!bad && <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80 shadow-[0_0_0_1px_rgba(0,0,0,.35)]" style={{ width: `${ring * 2}%`, height: `${ring * 2}%` }} />}
         {on && <Maximize2 size={11} className="absolute right-1 top-1 text-white drop-shadow" />}
       </span>
-      <span className="block truncate px-1 py-0.5 text-[10.5px] text-fg2">{i.label}</span>
+      <span className="block truncate px-1 py-0.5 text-[11px] text-fg2">{i.label}</span>
     </button>
   )
 }

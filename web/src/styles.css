@@ -55,7 +55,7 @@ body { overflow: hidden; overscroll-behavior: none; }
 #root { position: fixed; inset: 0; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 400 13.5px/1.45 var(--font-sans); letter-spacing: -.003em; -webkit-font-smoothing: antialiased; }
 .num { font-variant-numeric: tabular-nums; }
-.eyebrow { font: 500 10.5px/1 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--fg3); }
+.eyebrow { font: 500 11px/1 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--fg3); }
 .hair { border-color: var(--line); }
 .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
 :focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; border-radius: 4px; }
@@ -66,8 +66,8 @@ button { cursor: pointer; }
 .lnk { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; transition: text-decoration-color .12s var(--ease); }
 .lnk:hover { text-decoration-color: var(--fg2); }
 
-/* phones: a control drawn smaller than 44 px still answers a touch 44 px tall, centred on it (.tap) */
-@media (max-width: 899px) {
+/* phones and any touch screen (proposal 33): a control drawn smaller than 44 px still answers a touch 44 px tall, centred on it (.tap) */
+@media (max-width: 899px), (pointer: coarse) {
   .tap { position: relative; }
   .tap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(44px, 100%); transform: translateY(-50%); }
 }
@@ -136,3 +136,10 @@ button { cursor: pointer; }
 /* one scroller per phone page: the header and the pinned tabs and chips stick inside it */
 [data-phone-scroll] { scrollbar-width: none; overscroll-behavior-y: contain; }
 [data-phone-scroll]::-webkit-scrollbar { display: none; }
+
+/* touch on any screen (proposal 33): board rows a finger can hit; a short laptop's panes scroll (App, the "short" variant) */
+@media (pointer: coarse) { [data-row] > button { height: 44px; } }
+/* every link that leaves WarWatch says so with an arrow, unless it already carries an icon (proposal 33) */
+a[target="_blank"]:not(:has(svg)):not(:has(img))::after { content: "\2197"; display: inline-block; margin-left: .2em; font-size: .85em; text-decoration: none; color: var(--fg3); }
+/* under 800 px tall a laptop page or pane scrolls down instead of cutting its last tile (proposal 32) */
+@custom-variant short (@media (max-height: 799px) and (min-width: 900px));

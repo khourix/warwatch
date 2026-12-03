@@ -5,7 +5,7 @@ import { useRecord, useTheatre, useSignals, gatesSentence, gatesPassed, wireName
   type Brief, type Route, type Forward, type PastEvent, type RecordFile } from './data'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door } from './ui'
 import { recordLine } from './views'
-import { ScoreTile, Segs, Slide, Pager, useDirection, usePager, useFit, takeIntent, useGrow, More, JumpChips } from './pane'
+import { ScoreTile, Segs, Slide, Pager, useDirection, usePager, useFit, takeIntent, useGrow, More, JumpChips, pinTop } from './pane'
 import { usePrefs, fmtTime } from './settings'
 import { StatusBar, statusRows } from './health'
 
@@ -54,7 +54,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       meaning={srcs ? `${srcs} ${srcs === 1 ? 'source' : 'sources'} reported a problem this run; the next run tries again.` : 'No source reported a problem this run.'} /></button>
   </>
   /* the phone: one page, four pinned chips that jump to each part; a tile jumps to its part */
-  const jumpTo = (id: string) => { const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; const sc = el?.closest('[data-phone-scroll]') as HTMLElement | null; if (el && sc) sc.scrollTo({ top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 108 }) }
+  const jumpTo = (id: string) => { const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; const sc = el?.closest('[data-phone-scroll]') as HTMLElement | null; if (el && sc) sc.scrollTo({ top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc) - 52 }) }
   if (phone) return (
     <Flow.Provider value>
       <div className="pb-4">
@@ -63,7 +63,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
         <div className="mt-2"><JumpChips label="Parts of Record" items={[['rp-card', 'Scorecard'], ['rp-past', 'Past events'], ['rp-wires', 'Tripwires'], ['rp-unseen', 'Cannot see']]} /></div>
         <div className="px-3">
           <section id="rp-card" aria-label="Scorecard" className="pt-3" onClickCapture={e => { const b = (e.target as HTMLElement).closest('button'); if (!b || !b.parentElement?.hasAttribute('data-tiles')) return; e.stopPropagation(); const i = [...b.parentElement.children].indexOf(b); jumpTo(['rp-model', 'rp-wires', 'rp-model', 'rp-unseen'][i]) }}>
-            <div data-tiles className="grid grid-cols-2 gap-2.5">{tiles}</div>
+            <div data-tiles className="grid grid-cols-2 gap-2.5 min-[600px]:grid-cols-4">{tiles}</div>
           </section>
           {rq.isPending ? <Shape kind="rows" n={6} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} retry={() => rq.refetch()} className="my-3" /> : <>
             <div id="rp-past"><Past brief={brief} past={rq.data.past} go={go} /></div>
@@ -129,11 +129,11 @@ function GateLine({ lo, hi, v, band, at, label, fmt, name }: { lo: number; hi: n
       <div className="relative h-[34px]">
         <span className="absolute inset-x-0 top-[22px] h-px bg-line2" />
         <span className="absolute top-[12px] h-[21px] w-px bg-fg2" style={{ left: `${X(at)}%` }} />
-        <span className="absolute top-0 whitespace-nowrap font-mono text-[10.5px] leading-none text-fg2" style={{ left: `${X(at)}%`, transform: X(at) > 70 ? 'translateX(-100%)' : X(at) < 15 ? 'none' : 'translateX(-50%)' }}>{label}</span>
+        <span className="absolute top-0 whitespace-nowrap font-mono text-[11px] leading-none text-fg2" style={{ left: `${X(at)}%`, transform: X(at) > 70 ? 'translateX(-100%)' : X(at) < 15 ? 'none' : 'translateX(-50%)' }}>{label}</span>
         {band && <motion.span className="absolute top-[19px] h-[7px] rounded-full bg-[color-mix(in_oklab,var(--fg3)_45%,transparent)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .2 }} style={{ left: `${X(band[0])}%`, width: `${X(band[1]) - X(band[0])}%` }} />}
         <span className="absolute top-[17px] h-[11px] w-[11px] -translate-x-1/2 rounded-full border-2 border-s1 bg-fg" style={{ left: `${X(v)}%` }} />
       </div>
-      <div className="flex justify-between font-mono text-[10.5px] text-fg2" aria-hidden><span>{fmt(lo)}</span><span>{fmt(hi)}</span></div>
+      <div className="flex justify-between font-mono text-[11px] text-fg2" aria-hidden><span>{fmt(lo)}</span><span>{fmt(hi)}</span></div>
     </div>
   )
 }
@@ -221,7 +221,7 @@ function ForwardRow({ f }: { f: Forward }) {
         <motion.i className="absolute inset-y-0 left-0 rounded-full bg-fg2" initial={{ width: 0 }} animate={{ width: `${f.days ? Math.max(1, pct(f.days)) : 0}%` }} transition={{ duration: .22, ease: [.2, .8, .2, 1] }} />
         {f.read && f.read > f.need && <i className="absolute -inset-y-1 w-px bg-fg3" style={{ left: `${pct(f.need)}%` }} />}
       </div>
-      {f.read && f.read > f.need && <div className="relative mt-1 h-3 font-mono text-[10px] text-fg2" aria-hidden><span className="absolute -translate-x-1/2" style={{ left: `${pct(f.need)}%` }}>{f.need}</span><span className="absolute right-0">{f.read}</span></div>}
+      {f.read && f.read > f.need && <div className="relative mt-1 h-3 font-mono text-[11px] text-fg2" aria-hidden><span className="absolute -translate-x-1/2" style={{ left: `${pct(f.need)}%` }}>{f.need}</span><span className="absolute right-0">{f.read}</span></div>}
       <p className="mt-1.5 text-[11.5px] leading-[1.45] text-fg2">
         {f.logged} {f.logged === 1 ? 'day' : 'days'} of forecasts logged{f.first ? ` since ${shortDate(f.first)}` : ''}; outcomes known to {shortDate(f.through)}.{' '}
         {f.days === 0 ? `None has been counted yet, because the outcomes are not known ${horizon(f)} days past any of them.` : ''}
@@ -283,7 +283,7 @@ function TripwireRecord({ brief }: { brief: Brief }) {
   return (
     <Part id="rec-wires" title="The tripwire record" lede={<>Each <Explain k="tripwire">tripwire</Explain> replayed on the stored history of every theatre it watches. Most firings were not followed by an event: a lit tripwire is a reason to look closer, not a forecast.</>}>
       {q.isPending ? <Shape kind="rows" n={6} /> : q.isError && !q.data ? <Failed what="the tripwire record" error={q.error} retry={() => q.refetch()} className="my-3" /> : (
-        flow ? <ul className="grid grid-cols-2 gap-2">{tells.map(x => { const r = x.record; return (
+        flow ? <ul className="grid grid-cols-2 gap-2 min-[600px]:grid-cols-3">{tells.map(x => { const r = x.record; return (
           <li key={x.id} className={`${card} px-3 py-2`}><b className="block text-[13px] font-medium leading-[1.25] text-fg">{wireName(x)}</b>
             <span className="mt-0.5 block text-[12px] leading-[1.35] text-fg2">{!r || r.episodes == null ? 'New, no record yet' : !r.episodes ? 'Has not fired' : <><span className="num text-fg">{r.hits ?? 0}</span> of <span className="num">{r.episodes}</span> firings followed by an event</>}</span></li>) })}
           {eps > 0 && <li className="col-span-2 text-[12px] text-fg2"><span className="num text-fg">{hits}</span> of <span className="num">{eps}</span> firings, across all of them, were followed by an event within 7 days.</li>}</ul> :

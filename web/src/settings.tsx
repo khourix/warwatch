@@ -123,6 +123,11 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
             initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }} transition={{ duration: .2, ease: [.2, .8, .2, 1] }}
             className="scroll-thin max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl border border-line2 bg-s1 px-5 pt-4 shadow-[var(--shadow)] sm:rounded-r3" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}>
             <div className="mb-1 flex items-center justify-between"><h2 id="set-h" className="text-[17px] font-semibold">Settings</h2><button ref={first} onClick={onClose} aria-label="Close settings" className="-mr-2 grid h-11 w-11 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"><X size={17} /></button></div>
+            {/* the installed app has no Reload button of its own (proposal 33) */}
+            <div className="flex items-center justify-between gap-4 border-t border-line py-3">
+              <div className="min-w-0 flex-1"><span className="block text-[13.5px] text-fg">Refresh</span><span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">Load the latest run now. WarWatch also checks every few minutes.</span></div>
+              <button onClick={() => location.reload()} className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-line px-3 text-[12.5px] text-fg hover:border-line2">Refresh</button>
+            </div>
             {rows.map(([name, hint, k, opts]) => (
               <div key={k} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
                 <div className="min-w-[180px] flex-1"><span id={`set-${k}`} className="block text-[13.5px] text-fg">{name}</span><span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">{hint}</span></div>

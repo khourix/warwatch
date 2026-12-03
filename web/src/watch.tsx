@@ -39,7 +39,7 @@ export function Status({ brief }: { brief: Brief }) {
   const up = above(brief), near = closest(brief), n = brief.theatres.length
   const sep = <i className="mx-2 inline-block h-3.5 w-px translate-y-[2px] bg-line2" aria-hidden />
   if (up.length) return <><b className="font-medium text-fg">{up.length} of {n} theatres at Watch or above</b>{sep}<span>{up.slice(0, 3).map((t, i) => <span key={t.id}>{i > 0 && ' · '}<span className="whitespace-nowrap">{short(t.name)}, {t.level}</span></span>)}{up.length > 3 ? ' …' : ''}</span></>
-  return <><b className="font-medium text-fg">{n} of {n} theatres steady</b>{near && <>{sep}<span>{underLine(brief, near) ? `Closest to Watch: ${short(near.name)}, ${wholeScore(near.score!)} against 50` : `Highest reading: ${short(near.name)}, ${wholeScore(near.score!)}`}</span></>}</>
+  return <><b className="font-medium text-fg">{n} of {n} theatres steady</b>{near && <span className="max-[1199px]:hidden">{sep}<span>{underLine(brief, near) ? `Closest to Watch: ${short(near.name)}, ${wholeScore(near.score!)} against 50` : `Highest reading: ${short(near.name)}, ${wholeScore(near.score!)}`}</span></span>}</>
 }
 
 /* ---------------------------------------------------------------- the dispatch card */
@@ -332,7 +332,7 @@ export function Switcher({ brief, sel, go, keys = true }: { brief: Brief; sel: s
               <span className="grid place-items-center"><NowMark now={rp ? null : t.now} word={false} /></span>
               <span className="flex min-w-0 items-center gap-1.5"><span className={`text-[13px] leading-[1.15] [overflow-wrap:anywhere] ${on ? 'font-medium text-fg' : 'text-fg'}`}>{short(t.name)}</span>
                 {wires > 0 && <i className="h-1.5 w-1.5 shrink-0 rounded-full bg-z2" title={`${wires} ${wires === 1 ? 'tripwire' : 'tripwires'}`} />}
-                {lv && lv !== 'Normal' && <span className="shrink-0 text-[10.5px] font-medium" style={{ color: levelText(lv) }}>{levelWord(lv)}</span>}</span>
+                {lv && lv !== 'Normal' && <span className="shrink-0 text-[11px] font-medium" style={{ color: levelText(lv) }}>{levelWord(lv)}</span>}</span>
               <span className="relative h-1 rounded-[2px] bg-z0" aria-hidden>{s != null && <i className="absolute inset-y-0 left-0 rounded-[2px] bg-fg2" style={{ width: `${Math.max(2, Math.min(100, s))}%` }} />}<i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" /></span>
               <span className="num text-right text-[12px] text-fg2">{s == null ? '–' : wholeScore(s)}</span>
             </button>
@@ -415,9 +415,9 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
           {week.map(d => { const i = days.indexOf(d), n = perDay.get(d) || 0, on = d === shown; return (
             <button key={d} role="option" aria-selected={on} onClick={() => pick(i)} aria-label={`${dayLabel(d, today)}: ${n} ${kind === 'key' ? 'key ' : ''}${n === 1 ? 'change' : 'changes'}`}
               className="group flex flex-col items-center gap-1">
-              <span className={`num text-[10.5px] leading-none ${on ? 'text-fg' : 'text-fg3'}`}>{n}</span>
+              <span className={`num text-[11px] leading-none ${on ? 'text-fg' : 'text-fg3'}`}>{n}</span>
               <span className="flex h-7 w-full items-end"><motion.i className={`block w-full rounded-[3px] ${on ? 'bg-sel' : 'bg-line2 group-hover:bg-fg3'}`} initial={false} animate={{ height: Math.max(3, (n / mx) * 28) }} transition={{ duration: T.arrive, ease: EASE }} /></span>
-              <span className={`whitespace-nowrap text-[10.5px] leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
+              <span className={`whitespace-nowrap text-[11px] leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
             </button>) })}
         </div>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 pb-2 pt-2">
@@ -540,7 +540,7 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
         </span>
       </div>
       <div className="flex gap-0">
-        <div className="flex w-[62px] shrink-0 flex-col gap-[3px] text-[10.5px] leading-[11px] text-fg3" aria-hidden>{LANES.map(([k, label]) => <span key={k} className="h-[11px]">{label}</span>)}</div>
+        <div className="flex w-[62px] shrink-0 flex-col gap-[3px] text-[11px] leading-[11px] text-fg3" aria-hidden>{LANES.map(([k, label]) => <span key={k} className="h-[11px]">{label}</span>)}</div>
         <div ref={strip} role="listbox" aria-label="Last 30 days. Arrow keys replay a day; the last day is today, live." onKeyDown={key}
           /* a day is picked on a tap (lifted within 8 px of where it went down) or once a drag is clearly sideways; a swipe that
              starts here going up or down scrolls and picks nothing */
@@ -564,7 +564,7 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
             </button>) })}
         </div>
       </div>
-      <div className="ml-[62px] mt-[3px] grid gap-0.5 font-mono text-[9.5px] leading-[10px] text-fg3" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }} aria-hidden>
+      <div className="ml-[62px] mt-[3px] grid gap-0.5 font-mono text-[11px] leading-[11px] text-fg3" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }} aria-hidden>
         {days.map((d, i) => <span key={d} className={`whitespace-nowrap ${i === 29 ? 'text-right font-medium text-fg2' : ''}`} style={i === 29 ? { direction: 'rtl' } : undefined}>{i === 29 ? 'today' : i % (inline ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}</span>)}
       </div>
     </div>

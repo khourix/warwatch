@@ -60,7 +60,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
     <div ref={box} className={phone ? '' : 'pointer-events-auto relative'}>
       <button onClick={() => { if (onOpen) { markAll(); onOpen() } else setOpen(o => !o) }} aria-expanded={onOpen ? undefined : open} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} className={`${btn} relative`}>
         <Bell size={phone ? 16 : 15} />
-        {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-[10px] font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-[11px] font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
       </button>
       <AnimatePresence>
         {open && (

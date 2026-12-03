@@ -44,15 +44,17 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
     <div className="grid gap-2.5">
       <Tile title="Watched bases" aside="changed first">
         {bases.length === 0 ? <p className="text-[12.5px] text-fg3">No base in this theatre is watched yet.</p>
-          : <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5">{bg.shown.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
+          : <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5 min-[600px]:grid-cols-5">{bg.shown.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
         {bg.more > 0 && <button type="button" onClick={bg.grow} className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-line text-[13px] font-medium text-fg hover:border-line2">Show the other {bg.more} bases</button>}
       </Tile>
+      <div className="grid gap-2.5 min-[600px]:grid-cols-2 min-[600px]:items-start">
       <Tile title="Reported on the ground" aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
         {news.length === 0 ? <p className="text-[12.5px] text-fg3">No report from this theatre in the last week.</p> : <ol>{ng.shown.map(({ x, more }, i) => <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />)}</ol>}
         <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
         <p className="pt-1.5 text-[11px] text-fg3"><Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.</p>
       </Tile>
       <AirPicture id={id} t={t} live={live} />
+      </div>
     </div>
   )
   const basesTile = (
@@ -182,7 +184,7 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
             <span className="num text-right text-[12px] font-medium text-fg">{last ?? '–'}</span>
           </div>)
       })}
-      {W > 0 && <div className="mt-0.5 grid gap-2 font-mono text-[9.5px] leading-none text-fg3" style={{ gridTemplateColumns: `${labelW}px ${w}px ${valW}px` }} aria-hidden>
+      {W > 0 && <div className="mt-0.5 grid gap-2 font-mono text-[11px] leading-none text-fg3" style={{ gridTemplateColumns: `${labelW}px ${w}px ${valW}px` }} aria-hidden>
         <span /><span className="flex justify-between"><span>{shortDate(new Date(t0).toISOString().slice(0, 10))} {hh(t0)}</span><span>{hh(t1)} UTC</span></span><span className="text-right">now</span>
       </div>}
     </div>
@@ -293,12 +295,12 @@ function BaseFull({ b, mb, crumbs, th, thName, go, phone, next }: { b: BaseFile;
     <div className="pb-4">
       {crumbs}
       <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone />
-      <div className="grid gap-2.5 px-4">
+      <div className="grid gap-2.5 px-4 min-[600px]:grid-cols-2 min-[600px]:items-start">
         {picture}
         {pass}
         {parts}
         {why}
-        {next && <Door to={{ v: 'base', id: next.id }} go={go} label={next.name.split(',')[0]} sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`} className="!mt-1.5" />}
+        {next && <Door to={{ v: 'base', id: next.id }} go={go} label={next.name.split(',')[0]} sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`} className="!mt-1.5 min-[600px]:col-span-2" />}
       </div>
     </div>
   )
@@ -350,10 +352,10 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
         {geo.usual && <polyline points={geo.usual} fill="none" stroke="var(--fg3)" strokeWidth={1} strokeDasharray="3 3" />}
         <polyline points={geo.line} fill="none" stroke="var(--fg)" strokeWidth={1.4} strokeLinejoin="round" />
         {h.map((x, i) => { const m = marked > 0 && !!hot && i >= h.length - marked, last = i === h.length - 1; return <circle key={i} cx={geo.X(i)} cy={geo.Y(x[1])} r={m ? 3.4 : last ? 2.8 : 1.7} fill={m ? hot : 'var(--fg)'} /> })}
-        <text x={L - 6} y={geo.Y(geo.mx) + 8} textAnchor="end" fontSize={9.5} fill="var(--fg3)" fontFamily="var(--font-mono)">{Math.round(geo.mx)}</text>
-        <text x={L - 6} y={geo.Y(geo.mn)} textAnchor="end" fontSize={9.5} fill="var(--fg3)" fontFamily="var(--font-mono)">{Math.round(geo.mn)}</text>
-        <text x={L} y={hh - 5} fontSize={9.5} fill="var(--fg3)" fontFamily="var(--font-mono)">{shortDate(h[0][0])}</text>
-        <text x={w - R} y={hh - 5} textAnchor="end" fontSize={9.5} fill="var(--fg3)" fontFamily="var(--font-mono)">{shortDate(h[h.length - 1][0])}</text>
+        <text x={L - 6} y={geo.Y(geo.mx) + 8} textAnchor="end" fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)">{Math.round(geo.mx)}</text>
+        <text x={L - 6} y={geo.Y(geo.mn)} textAnchor="end" fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)">{Math.round(geo.mn)}</text>
+        <text x={L} y={hh - 5} fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)">{shortDate(h[0][0])}</text>
+        <text x={w - R} y={hh - 5} textAnchor="end" fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)">{shortDate(h[h.length - 1][0])}</text>
         <text x={geo.X(h.length - 1) - 9} y={Math.max(16, Math.min(hh - B - 4, geo.Y(h[h.length - 1][1]) + 4))} textAnchor="end" fontSize={10.5} fontWeight={500} fill="var(--fg)" stroke="var(--s1)" strokeWidth={3} paintOrder="stroke">{Math.round(h[h.length - 1][1])} now</text>
       </svg>}
     </div>
@@ -383,7 +385,7 @@ export function Compare({ before: b0, after, what, name, className = 'mx-5', laz
     if (to == null) return
     e.preventDefault(); setPos(Math.max(0, Math.min(100, to)))
   }
-  const label = 'font-mono absolute top-2 rounded-[3px] bg-black/75 px-1.5 py-1 text-[10.5px] font-medium leading-none text-white'
+  const label = 'font-mono absolute top-2 rounded-[3px] bg-black/75 px-1.5 py-1 text-[11px] font-medium leading-none text-white'
   if (!before) return (
     <div className={`relative ${className} overflow-hidden rounded-r2 bg-black`}>
       <img src={asset(after.src)} alt={`${what} of ${name}, ${shortDate(after.date)}`} loading={load} onError={fail(after.src)} className={`block w-full ${fit}`} />

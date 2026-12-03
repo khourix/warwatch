@@ -192,9 +192,11 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
   const [hover, setHover] = useState(false), [pinned, setPinned] = useState(false)
   const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null)
   const open = hover || pinned
+  /* on touch a tapped term opens as a sheet at the foot of the screen, with a close button (proposal 33) */
+  const sheet = pinned && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
   const when = asOf ? fmtAsOf(asOf, prefs.tz) : ''
   useLayoutEffect(() => {
-    if (!open || !btn.current) { setPos(null); return }
+    if (!open || !btn.current || sheet) { setPos(null); return }
     const place = () => {
       const r = btn.current!.getBoundingClientRect(), w = Math.min(300, innerWidth - 32), h = tip.current?.offsetHeight || 120
       const up = r.bottom + 8 + h > innerHeight - 8 && r.top - 8 - h > 8
@@ -219,7 +221,18 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
       {children ?? t.term}
     </button>
     <span id={id} hidden>{t.says} {t.from}{when ? ` Updated ${when}.` : ''}</span>
-    {open && createPortal(
+    {open && sheet && createPortal(
+      <motion.div role="dialog" aria-label={t.term} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: .2, ease: [.2, .8, .2, 1] }}
+        onPointerDown={e => e.preventDefault()} ref={tip as unknown as React.Ref<HTMLDivElement>}
+        className="fixed inset-x-0 bottom-0 z-[70] rounded-t-2xl border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-[14px] leading-[1.5] text-fg2 shadow-[var(--shadow)]">
+        <div className="flex items-start justify-between gap-3"><b className="pt-2 text-[16px] font-semibold text-fg">{t.term}</b>
+          <button type="button" onClick={() => { setPinned(false); setHover(false) }} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line2 text-fg" aria-label="Close">✕</button></div>
+        <p className="mt-1">{t.says}</p><p className="mt-1.5">{t.from}</p>
+        {when && <p className="num mt-1.5 text-[12.5px]">Updated {when}</p>}
+        <a href={routeHref({ v: 'glossary', term: k })} onClick={e => { e.preventDefault(); setPinned(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
+          className="lnk mt-2.5 inline-flex min-h-11 items-center text-[14px]">In the glossary</a>
+      </motion.div>, document.body)}
+    {open && !sheet && createPortal(
       <motion.span ref={tip} aria-hidden initial={{ opacity: 0, y: pos?.up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .14, ease: [.2, .8, .2, 1] }}
         onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
         className="fixed z-[70] block w-[min(300px,calc(100vw-32px))] rounded-r2 border border-line2 bg-s2 px-3 py-2.5 text-left text-[12.5px] font-normal not-italic leading-[1.45] tracking-normal text-fg2 shadow-[var(--shadow)]"

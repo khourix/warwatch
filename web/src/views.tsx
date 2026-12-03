@@ -7,7 +7,7 @@ import { GROUPS, useTheatre, useSignals, summary, countWord, gatesSentence, wire
   type Brief, type BriefTheatre, type LiveMap, type Route, type Signal, type FeedItem, type Theatre, type Tell, type Group } from './data'
 import { GroundTab } from './ground'
 import { Spark, Tabs, tabPanel, Lnk, Failed, useWidth, CopyLink, Explain, NowMark, Shape, Door } from './ui'
-import { LightPanel, Pager, Slide, useDirection, usePager, useFit, useTravel, leaveIntent, takeIntent, useGrow, More } from './pane'
+import { LightPanel, Pager, Slide, useDirection, usePager, useFit, useTravel, leaveIntent, takeIntent, useGrow, More, pinTop } from './pane'
 import { reducedMotion } from './settings'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -63,7 +63,7 @@ export function TheatreView({ id, tab, brief, live, go, phone = false }: { id: s
     if (firstTab.current) { firstTab.current = false; return }
     const el = tabsRef.current, sc = el?.closest('[data-phone-scroll]') as HTMLElement | null
     if (!el || !sc || !phone) return
-    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 56
+    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc)
     if (sc.scrollTop > y) sc.scrollTop = y
   }, [sub, phone])
   if (q.isPending) return <div className="flex h-full min-h-0 flex-col"><Crumbs back={{ v: 'brief' }} items={crumbs} go={go} /><h1 className="px-5 pt-2 text-[26px] font-semibold tracking-[-0.028em]">{bt?.name || id}</h1><div className="min-h-0 flex-1"><Shape kind="theatre" /></div></div>
@@ -86,7 +86,7 @@ export function TheatreView({ id, tab, brief, live, go, phone = false }: { id: s
         {rp && day ? <p className="mt-2 font-serif text-[15px] leading-[1.38] text-fg [text-wrap:pretty]">{daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)))}</p>
           : t.question ? <QuestionLine q={t.question} phone /> : <p className="mt-2 font-serif text-[15px] leading-[1.38] text-fg [text-wrap:pretty]">{summary(t, on)}</p>}
       </header>
-      <div ref={tabsRef} data-tour="tabs" className="sticky top-14 z-20 border-b border-line bg-s1 [&_[role=tablist]]:justify-between [&_[role=tablist]]:px-2">
+      <div ref={tabsRef} data-tour="tabs" className="sticky top-[var(--ph,56px)] z-20 border-b border-line bg-s1 [&_[role=tablist]]:justify-between [&_[role=tablist]]:px-2">
         <Tabs id="th" label={`${t.name} dossier`} value={sub} onChange={setTab} panel tabs={tabs} />
       </div>
       <div {...tabPanel('th', sub)} className="px-3 pt-3 outline-none">
@@ -137,11 +137,11 @@ function AnswerChips({ t, brief, day }: { t: Theatre; brief: Brief; day?: string
   return (
     <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Two answers">
       <span className={chip} title={t.now ? `Set by hand${t.contextChecked ? `, checked ${shortDate(t.contextChecked)}` : ''}. It never changes the build-up.` : 'Nothing under way is set by hand.'}>
-        <span className="eyebrow !text-[10px]"><Explain k="now">Now</Explain></span>
+        <span className="eyebrow !text-[11px]"><Explain k="now">Now</Explain></span>
         {t.now && !replay ? <><NowMark now={t.now} word={false} /><span className="text-happened">{t.context || NOW_WORD[t.now]}</span></> : <span className="text-fg2">{replay ? 'not kept' : 'nothing set'}</span>}
       </span>
       <span className={chip}>
-        <span className="eyebrow !text-[10px]"><Explain k="buildup">Build-up</Explain></span>
+        <span className="eyebrow !text-[11px]"><Explain k="buildup">Build-up</Explain></span>
         <b className="font-medium" style={{ color: levelInk(lv) }}>{lv ? levelWord(lv) : 'not kept'}</b>
         {!replay && s != null && !modelOn(brief, t) && <span className="num text-fg3">{s} of 100</span>}
       </span>
@@ -178,11 +178,11 @@ function Overview({ t, bt, brief, on, go, setTab, phone }: { t: Theatre; bt?: Br
     ['Reading', <Reading t={t} active={on} today={!!rp} sure={sure} />],
     ['Tripwires', <WireTile t={t} bt={bt} phone={phone} />],
     ['What makes up the reading', <MakeUp t={t} brief={brief} go={go} setTab={setTab} />],
-    ...((t.situation?.length ?? 0) > 0 ? [['Situation', <Situation t={t} per={phone ? Math.max(1, t.situation!.length) : 4} phone={phone} />] as [string, ReactNode]] : []),
+    ...((t.situation?.length ?? 0) > 0 ? [['Situation', <Situation t={t} per={phone || innerHeight >= 1000 ? Math.max(1, t.situation!.length) : 4} phone={phone} />] as [string, ReactNode]] : []),
     ...(t.official.length > 0 ? [['Official word', <Official t={t} phone={phone} />] as [string, ReactNode]] : []),
   ]
   /* the phone: the reading, the 12 tripwires once, what makes it up, all the situation figures and the official word, down the page */
-  if (phone) return <div className="grid gap-2.5">{tiles.map(([k, n]) => <div key={k}>{n}</div>)}</div>
+  if (phone) return <div className="grid gap-2.5 min-[600px]:grid-cols-2">{tiles.map(([k, n], i) => <div key={k} className={i > 1 ? 'min-[600px]:col-span-2' : ''}>{n}</div>)}</div>
   return (
     <div className="scroll-thin grid h-full content-start gap-2 overflow-y-auto px-3 py-2.5">
       <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-2.5">{tiles[0][1]}{tiles[1][1]}</div>
@@ -227,7 +227,7 @@ function Reading({ t, active, today = false, sure }: { t: Theatre; active: boole
       </div>
       <div className={`relative ${line ? 'mb-5' : 'mb-2'} ${line && E != null ? 'mt-6' : 'mt-3'} h-2 rounded-[4px] bg-z0`} aria-hidden>
         {s != null && <motion.i className="absolute inset-y-0 left-0 rounded-[4px] bg-fg2" initial={{ width: 0 }} animate={{ width: `${Math.max(s, 1.2)}%` }} transition={{ duration: .4, ease: [.2, .8, .2, 1] }} />}
-        {line && ticks.map(([x, l], i) => <i key={l} className="absolute -bottom-[3px] -top-[3px] w-px bg-fg3" style={{ left: `${x}%` }}><em className={`absolute left-0 ${i === 1 && E != null ? '-top-[14px]' : 'top-[15px]'} -translate-x-1/2 whitespace-nowrap text-[10px] not-italic leading-none text-fg3`}>{l}</em></i>)}
+        {line && ticks.map(([x, l], i) => <i key={l} className="absolute -bottom-[3px] -top-[3px] w-px bg-fg3" style={{ left: `${x}%` }}><em className={`absolute left-0 ${i === 1 && E != null ? '-top-[14px]' : 'top-[15px]'} -translate-x-1/2 whitespace-nowrap text-[11px] not-italic leading-none text-fg3`}>{l}</em></i>)}
       </div>
       {line && <p className="sr-only">{ticks.map(x => x[1]).join(', ')}.</p>}
       {!today && <TrendLine t={t} W={W} />}
@@ -255,7 +255,7 @@ function TrendLine({ t, W }: { t: Theatre; W: number }) {
           {last != null && <circle cx={X(v.length - 1)} cy={Y(last)} r={2.6} fill="var(--fg)" />}
         </svg>}
       </span>
-      <div className="mt-0.5 flex justify-between font-mono text-[9.5px] text-fg3" aria-hidden><span>{shortDate(tr[0][0])}</span><span>today</span></div>
+      <div className="mt-0.5 flex justify-between font-mono text-[11px] text-fg3" aria-hidden><span>{shortDate(tr[0][0])}</span><span>today</span></div>
     </div>
   )
 }
@@ -313,7 +313,7 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
   const p = usePager(L, per, t.id)
   return (
     <Tile title="Situation" aside={phone ? <><Explain k="context">context</Explain>, not in the reading</> : <span className="flex items-center justify-end gap-3"><span><Explain k="context">context</Explain>, not in the reading</span><Pager {...p} label="figures" dots /></span>}>
-      <ul className={`grid gap-2 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>
+      <ul className={`grid gap-2 ${phone ? 'grid-cols-2 min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>
         {p.slice.map(c => { const u = c.usual, hi = u ? Math.max(u.high, c.value) * 1.1 || 1 : 1; return (
           <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-2.5 py-1.5">
             <span className="flex items-baseline gap-1.5"><b className="num text-[19px] font-medium leading-none tracking-[-0.02em]">{fmtN(c.value)}</b>
@@ -333,7 +333,7 @@ function Official({ t, phone }: { t: Theatre; phone: boolean }) {
   const p = usePager(t.official, phone ? Math.max(1, t.official.length) : 4, t.id)
   return (
     <section aria-label="Official word" className="flex items-center gap-3 rounded-r3 border border-line px-3.5 py-2">
-      <dl className={`grid min-w-0 flex-1 gap-x-3 gap-y-1.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{p.slice.map((o, i) => (
+      <dl className={`grid min-w-0 flex-1 gap-x-3 gap-y-1.5 ${phone ? 'grid-cols-2 min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>{p.slice.map((o, i) => (
         <div key={i} className="min-w-0 border-l border-line pl-2.5 first:border-0 first:pl-0">
           <dt className="text-[11px] leading-[1.3] text-fg3">{o.name}</dt>
           <dd className="text-[12.5px] font-medium leading-[1.3] text-fg" title={shortDate(o.date)}>{o.value.split(';')[0]}</dd>
@@ -499,7 +499,7 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
       <div ref={ref} className="relative h-[54px]" role="img" aria-label={`${events.length} events since 2018`}>
         {w > 0 && <>
           <i className="absolute inset-x-0 top-[30px] h-px bg-line2" />
-          {years.map(y => <span key={y} className="absolute top-[38px] -translate-x-1/2 font-mono text-[10px] text-fg3" style={{ left: X(`${y}-01-01`) }}>{y}</span>)}
+          {years.map(y => <span key={y} className="absolute top-[38px] -translate-x-1/2 font-mono text-[11px] text-fg3" style={{ left: X(`${y}-01-01`) }}>{y}</span>)}
           {events.map((e, i) => <i key={i} title={`${shortDate(e.date)} ${e.date.slice(0, 4)}: ${e.text}`} className="absolute h-[9px] w-[9px] -translate-x-1/2 rounded-full border-[1.5px] border-happened"
             style={{ left: X(e.date), top: big(e.kind) ? 26 : 12, background: big(e.kind) ? 'var(--happened)' : 'var(--s2)' }} />)}
         </>}

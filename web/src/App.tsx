@@ -30,9 +30,14 @@ const Wall = lazy(() => import('./wall'))
 /* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1200 px: "What changed" and the theatre switcher get
    their own column). Only crossing a breakpoint re-renders; column widths follow the window in CSS. */
 const breakpoint = () => innerWidth >= 1200 ? 2 : innerWidth >= 900 ? 1 : 0
+/* a phone on its side (proposal 31): under 500 px tall and wider than tall. It takes the phone's page with a rail and a map column,
+   even when it is wider than 900 px (a 932 x 430 phone) */
+const sideways = () => innerHeight < 500 && innerWidth > innerHeight && innerWidth < 1100
+/* an upright tablet (proposal 30): the phone's bars with two columns of tiles, and a few theatres beside a theatre's map strip */
+const tablet = () => innerWidth >= 600 && innerWidth < 900 && !sideways()
 const useBreakpoint = () => {
-  const [b, setB] = useState(breakpoint)
-  useEffect(() => { const f = () => setB(breakpoint()); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  const [b, setB] = useState(() => [breakpoint(), sideways(), tablet()] as const)
+  useEffect(() => { const f = () => setB(o => { const n = [breakpoint(), sideways(), tablet()] as const; return n.every((x, i) => x === o[i]) ? o : n }); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
   return b
 }
 /* Ground: a diamond within a diamond (the prototype's mark; lucide has none like it) */
@@ -81,7 +86,7 @@ function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   useEffect(() => { const id = requestAnimationFrame(() => setTimeout(() => setLiveOn(true), 0)); return () => cancelAnimationFrame(id) }, [])
   const live = useLiveMap(liveOn).data
-  const bp = useBreakpoint(), wide = bp >= 1, roomy = bp >= 2
+  const [bp, land, tab] = useBreakpoint(), wide = bp >= 1 && !land, roomy = bp >= 2 && !land
   /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
   const scroller = useRef<HTMLDivElement>(null), [scrolled, setScrolled] = useState(false)
   const toTop = useCallback(() => scroller.current?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), [])
@@ -288,11 +293,12 @@ function Shell({ brief }: { brief: Brief }) {
      foot; a strip of map sits in the flow on World (128 px) and a theatre (96 px), and the whole strip opens the full map. A base
      has no strip: its picture is the map. The full map keeps one fixed screen. */
   if (!wide) {
-    const STRIP = route.v === 'brief' ? 128 : route.v === 'theatre' ? 96 : 0
+    /* the strip of map: World 128 px, a theatre 96 px (176 on a tablet, beside four other theatres), a base none */
+    const STRIP = route.v === 'brief' ? 128 : route.v === 'theatre' ? (tab ? 176 : 96) : 0
     const phoneBody = dossier || page ? view : <PhoneWorld dispatch={dispatch} board={board} feed={feed} brief={brief} day={day} setDay={setDay} go={go} />
     const header = (fixed: boolean) => (
       <header className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-30 flex h-14 items-center gap-2.5 px-3 transition-colors duration-[120ms]`}
-        style={{ background: fixed || (STRIP && !scrolled) ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))' : 'var(--bg)' }}>
+        style={{ background: fixed || (STRIP && !scrolled && !land) ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))' : 'var(--bg)' }}>
         <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World"><Wordmark size={16} compact /></button><div className="flex-1" />
         <Boundary what="data health" float><HealthReadout brief={brief} go={go} phone /></Boundary>
         <NotificationBell brief={brief} live={live} go={go} phone onOpen={openChanges} />
@@ -300,6 +306,51 @@ function Shell({ brief }: { brief: Brief }) {
         <button onClick={() => setSettings(true)} aria-label="Settings" className={ROUND}><SlidersHorizontal size={16} /></button>
       </header>
     )
+    const navBtn = ([k, label, I]: Nav[number]) => (
+      <button key={k} onClick={() => navActive(k) && (route.v === k || (k === 'brief' && route.v === 'brief')) ? toTop() : go({ v: k } as Route)} aria-current={navActive(k) ? 'page' : undefined}
+        className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${navActive(k) ? 'text-fg' : 'text-fg2'}`}>
+        {navActive(k) && <motion.i layoutId="tabbar" className={`absolute rounded-full bg-sel ${land ? 'left-0 h-8 w-[2px]' : 'top-0 h-[2px] w-8'}`} transition={{ duration: T.leave, ease: EASE }} />}
+        <I size={19} strokeWidth={1.6} />{label}
+      </button>
+    )
+    /* a tablet: four other theatres beside a theatre's map strip, so switching does not need World */
+    const others = tab && route.v === 'theatre' ? [...brief.theatres].filter(t => t.id !== route.id).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, 4) : []
+    const strip = STRIP > 0 && <div className="relative -mt-14" style={{ height: 56 + STRIP }}>
+      {map(0)}
+      {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
+      <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className={`absolute bottom-0 left-0 z-20 ${others.length ? 'right-[240px]' : 'right-0'}`} style={{ top: 56 }}>
+        <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</span>
+      </button>
+      {others.length > 0 && <nav aria-label="Other theatres" className="absolute bottom-3 right-3 z-20 w-[228px] overflow-hidden rounded-r2 border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] backdrop-blur" style={{ top: 64 }}>
+        {others.map(t => <button key={t.id} onClick={() => go({ v: 'theatre', id: t.id, tab: route.v === 'theatre' ? route.tab : undefined })} className="flex h-[calc((100%)/4)] min-h-9 w-full items-center justify-between gap-2 border-b border-line px-3 text-left text-[13px] last:border-0 hover:bg-s2">
+          <span className="truncate">{brief.theatres.find(x => x.id === t.id)?.name.split(' (')[0]}</span><span className="num text-[12px] text-fg2">{t.score == null ? '–' : Math.round(t.score)}</span></button>)}
+      </nav>}
+    </div>
+    const body = <section className={`relative z-10 min-h-[calc(100%-56px)] border-t border-line bg-s1 ${STRIP && !land ? '-mt-3 rounded-t-2xl' : ''}`}>
+      {replaying && <div role="status" className="sticky top-[var(--ph,56px)] z-20 flex h-10 items-center gap-3 border-b border-line bg-s2 px-4 text-[12.5px] text-fg"><b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>{back}</div>}
+      {phoneBody}
+    </section>
+
+    /* a phone on its side: a 64 px rail, the map in a column with the header over it, the page scrolling beside it (proposal 31) */
+    if (land) {
+      const mapCol = route.v === 'map' || onWatch(route)
+      return (
+        <MotionConfig reducedMotion={mc}>
+        <ReplayProvider brief={brief} day={replaying ? day : null}>
+          <div className="grid h-full overflow-hidden bg-bg text-fg" style={{ gridTemplateColumns: route.v === 'map' ? '64px minmax(0,1fr)' : mapCol ? '64px minmax(300px,42%) minmax(0,1fr)' : '64px minmax(0,1fr)' }}>
+            <nav aria-label="Pages" className="z-30 flex flex-col border-r border-line bg-bg py-1" style={{ paddingLeft: 'env(safe-area-inset-left,0px)' }}>{NAV.map(navBtn)}</nav>
+            {mapCol && <div className="relative min-h-0 border-r border-line">{map(0)}{header(true)}
+              {route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute bottom-3 right-3 z-20 flex h-9 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</button>}</div>}
+            {route.v !== 'map' && <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="min-h-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}>
+              {!mapCol && header(false)}
+              {body}
+            </div>}
+            {overlays}
+          </div>
+        </ReplayProvider>
+        </MotionConfig>
+      )
+    }
     return (
       <MotionConfig reducedMotion={mc}>
       <ReplayProvider brief={brief} day={replaying ? day : null}>
@@ -308,28 +359,14 @@ function Shell({ brief }: { brief: Brief }) {
             <div className="absolute inset-x-0 top-0" style={{ height: 'calc(100% - 64px)' }}>{map(0)}</div>
             {header(true)}
           </> : (
-            <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="absolute inset-x-0 bottom-16 top-0 overflow-y-auto overflow-x-hidden">
+            <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="absolute inset-x-0 bottom-16 top-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: '56px' }}>
               {header(false)}
-              {STRIP > 0 && <div className="relative -mt-14" style={{ height: 56 + STRIP }}>
-                {map(0)}
-                {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
-                <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className="absolute inset-x-0 bottom-0 z-20" style={{ top: 56 }}>
-                  <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</span>
-                </button>
-              </div>}
-              <section className={`relative z-10 min-h-[calc(100%-56px)] border-t border-line bg-s1 ${STRIP ? '-mt-3 rounded-t-2xl' : ''}`}>
-                {replaying && <div role="status" className="sticky top-14 z-20 flex h-10 items-center gap-3 border-b border-line bg-s2 px-4 text-[12.5px] text-fg"><b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>{back}</div>}
-                {phoneBody}
-              </section>
+              {strip}
+              {body}
             </div>
           )}
           <nav aria-label="Pages" className="absolute inset-x-0 bottom-0 z-30 flex h-16 border-t border-line bg-bg px-2" style={{ paddingBottom: 'env(safe-area-inset-bottom,0px)' }}>
-            {NAV.map(([k, label, I]) => (
-              <button key={k} onClick={() => navActive(k) && (route.v === k || (k === 'brief' && route.v === 'brief')) ? toTop() : go({ v: k } as Route)} aria-current={navActive(k) ? 'page' : undefined} className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${navActive(k) ? 'text-fg' : 'text-fg2'}`}>
-                {navActive(k) && <motion.i layoutId="tabbar" className="absolute top-0 h-[2px] w-8 rounded-full bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
-                <I size={19} strokeWidth={1.6} />{label}
-              </button>
-            ))}
+            {NAV.map(navBtn)}
           </nav>
           {overlays}
         </div>
@@ -363,7 +400,7 @@ function Shell({ brief }: { brief: Brief }) {
           <i className="h-4 w-px shrink-0 bg-line2" aria-hidden />
           <p className="min-w-0 flex-1 truncate text-[12.5px] text-fg2"><Boundary what="the status line" quiet><Status brief={brief} /></Boundary></p>
           <button onClick={() => setCmd(true)} aria-keyshortcuts="Control+K Meta+K /" className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 text-[12.5px] text-fg2 transition-colors duration-[120ms] hover:border-line2">
-            <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-[3px] border border-line2 px-1 py-0.5 font-mono text-[10.5px] leading-none">⌘K</kbd>
+            <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-[3px] border border-line2 px-1 py-0.5 font-mono text-[11px] leading-none">⌘K</kbd>
           </button>
           <button onClick={copyLink} aria-label="Copy link to this view" title="Copy link to this view" className={icon}><Link2 size={15} /></button>
           <NotificationBell brief={brief} live={live} go={go} onOpen={openChanges} />
@@ -389,7 +426,7 @@ function Shell({ brief }: { brief: Brief }) {
               {(dossier || roomy) && <div className="h-full overflow-hidden">{dossier ? view : feed}</div>}
             </aside>
           </div>
-          {page && <main className="absolute inset-0 z-10 overflow-hidden bg-bg">{view}</main>}
+          {page && <main className="absolute inset-0 z-10 overflow-hidden bg-bg short:overflow-y-auto">{view}</main>}
         </div>
       </div>
       {overlays}
@@ -423,7 +460,7 @@ function RailButton({ label, hint, on, onClick, children }: { label: string; hin
       className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-[3px] rounded-r2 transition-colors duration-[120ms] ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>
       {on && <motion.i layoutId="rail" className="absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
       <span className="grid h-5 place-items-center" aria-hidden>{children}</span>
-      <span className="text-[10.5px] font-medium leading-none" aria-hidden>{label}</span>
+      <span className="text-[11px] font-medium leading-none" aria-hidden>{label}</span>
     </button>
   )
 }
@@ -438,8 +475,11 @@ function PhoneWorld({ dispatch, board, feed, brief, day, setDay, go }: {
     <div className="pb-4">
       {dispatch}
       <JumpChips label="Parts of World" items={[['pw-theatres', `Theatres ${brief.theatres.length}`], ['pw-changes', 'Changes'], ['pw-days', '30 days']]} />
-      <div id="pw-theatres">{board}</div>
-      <div id="pw-changes" className="border-t border-line">{feed}</div>
+      {/* an upright tablet sets the board and What changed side by side (proposal 30) */}
+      <div className="min-[600px]:grid min-[600px]:grid-cols-2 min-[600px]:items-start">
+        <div id="pw-theatres" className="min-[600px]:border-r min-[600px]:border-line">{board}</div>
+        <div id="pw-changes" className="border-t border-line min-[600px]:border-t-0">{feed}</div>
+      </div>
       <div id="pw-days" className="px-3 pt-3"><Timeline brief={brief} day={day} setDay={setDay} inline /></div>
       <div className="px-3"><Door to={{ v: 'signals' }} go={go} label="Signals" sub="Every public signal WarWatch reads: where it is unusual and what is building up" /></div>
     </div>

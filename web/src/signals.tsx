@@ -3,7 +3,7 @@ import { Search, ExternalLink, X } from 'lucide-react'
 import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
   type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
 import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door } from './ui'
-import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent, useBackCloses, useGrow, More, JumpChips } from './pane'
+import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent, useBackCloses, useGrow, More, JumpChips, pinTop } from './pane'
 import { NotFound } from './notfound'
 import { Crumbs, zMark } from './views'
 
@@ -65,7 +65,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
   const [sel, setSel] = useState<string | null>(() => { if (openId) return openId; try { return new URLSearchParams(location.search).get('s') } catch { return null } })
   useEffect(() => { if (openId) setSel(openId) }, [openId])
   /* the phone's list is further down the page: a square picked on the grid, or the tripwire door, brings it up under the chips */
-  const toList = () => { const el = document.getElementById('sg-list'), sc = el?.closest('[data-phone-scroll]') as HTMLElement | null; if (el && sc) sc.scrollTo({ top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 108 }) }
+  const toList = () => { const el = document.getElementById('sg-list'), sc = el?.closest('[data-phone-scroll]') as HTMLElement | null; if (el && sc) sc.scrollTo({ top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc) - 52 }) }
   useEffect(() => { if (phone && only === 'wires' && !sq.isPending) requestAnimationFrame(() => toList()) }, [sq.isPending])
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
@@ -132,8 +132,10 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
         <dl className="mt-2 grid grid-cols-4 gap-2">{counts.map(([n, l]) => <div key={l}><dd className="num text-[17px] font-medium leading-none">{n}</dd><dt className="mt-1 text-[11px] leading-[1.2] text-fg3">{l}</dt></div>)}</dl>
       </div>
       <div className="mt-2"><JumpChips label="Parts of Signals" items={[['sg-where', 'Where'], ['sg-wall', 'Build-up'], ['sg-list', `All ${all.length || ''}`.trim()]]} /></div>
-      <div id="sg-where" className="px-3 pt-2">{matrix}</div>
-      <div id="sg-wall" className="px-3 pt-3"><Wall go={go} /></div>
+      <div className="min-[600px]:grid min-[600px]:grid-cols-[300px_minmax(0,1fr)] min-[600px]:items-start">
+        <div id="sg-where" className="px-3 pt-2">{matrix}</div>
+        <div id="sg-wall" className="px-3 pt-3 min-[600px]:pt-2"><Wall go={go} /></div>
+      </div>
       <div id="sg-list" className="scroll-mt-[112px] px-3 pt-3">
         <div className="mb-2 flex gap-2 [&_[data-filter]]:h-11">{filter}</div>
         <div className="mb-2 [&_[role=radiogroup]]:w-full">{onlySegs}</div>
@@ -144,13 +146,14 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
     </div>
   )
   return (
-    <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4">
+    /* under 800 px tall the page scrolls down and the list keeps room for eight rows or more (proposal 32) */
+    <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4 short:h-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-x-7 gap-y-2">
         <h1 className="text-[27px] font-semibold leading-none tracking-[-0.028em]">Signals</h1>{all.length > 0 && <p className="sr-only">{ledeOf(all)}</p>}
         <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">{counts.map(([n, l]) => <div key={l} className="flex items-baseline gap-1.5"><dd className="num text-[21px] font-medium leading-none tracking-[-0.02em]">{n}</dd><dt className="text-[12.5px] text-fg2">{l}</dt></div>)}</dl>
         <div className="ml-auto flex min-w-[min(100%,520px)] items-center gap-2">{filter}{onlySegs}</div>
       </div>
-      <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3">
+      <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 short:h-[860px] short:flex-none">
         <div className="min-h-0 overflow-hidden">{matrix}</div>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           <div className="shrink-0"><Wall go={go} /></div>
@@ -328,7 +331,7 @@ const WallGrid = memo(function WallGrid({ gridRef, rows, dates, view, setHover, 
           </span>
           <span role="gridcell" className="num text-right text-[12px] font-medium text-fg">{row.last == null ? '–' : view === 'Breadth' ? row.last : stepFixed(row.last)}</span>
         </div>))}
-      <div className="mt-1.5 grid grid-cols-[118px_minmax(0,1fr)_40px] gap-2.5 font-mono text-[10px] leading-none text-fg3" aria-hidden>
+      <div className="mt-1.5 grid grid-cols-[118px_minmax(0,1fr)_40px] gap-2.5 font-mono text-[11px] leading-none text-fg3" aria-hidden>
         <span /><span className="flex justify-between"><span>{longDate(dates[0])}</span><span>{longDate(dates[Math.floor((n - 1) / 2)])}</span><span /></span><span className="whitespace-nowrap text-right">{longDate(dates[n - 1])}</span>
       </div>
     </div>
@@ -382,7 +385,7 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
       <h2 id="mx-h" className="eyebrow mb-2.5">Where it is unusual</h2>
       <div className="scroll-thin overflow-x-auto">
         <div ref={ref} role="grid" aria-labelledby="mx-h" className="min-w-[236px]">
-          <div className="grid h-[18px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] items-center gap-[3px] text-center font-mono text-[10px] text-fg3" aria-hidden>
+          <div className="grid h-[18px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] items-center gap-[3px] text-center font-mono text-[11px] text-fg3" aria-hidden>
             <span />{GROUPS.map(x => <span key={x} title={x}>{x.slice(0, 3)}</span>)}
           </div>
           {rows.map((id, r) => { const name = where(brief, id); return (
@@ -423,7 +426,7 @@ function SignalList({ list, total, pending, brief, g, setG, t, clearT, sel, sele
     <section aria-label="All signals" className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}>
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-1.5 pt-2.5">
         <h2 className="text-[14px] font-semibold">All signals <span className="font-normal text-fg3">most unusual first</span></h2>
-        <span role="group" aria-label="Signal group" className={`flex gap-1 ${phone ? 'flex-wrap gap-1.5 [&>button]:h-9 [&>button]:px-3' : 'overflow-x-auto [scrollbar-width:none]'}`}>{GROUPS.map(x => <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>{x}</button>)}
+        <span role="group" aria-label="Signal group" className={`flex gap-1 ${phone ? 'flex-wrap gap-1.5 [&>button]:h-9 [&>button]:px-3' : 'flex-wrap'}`}>{GROUPS.map(x => <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>{x}</button>)}
           {t && <button onClick={clearT} className={`${chip(true)} inline-flex items-center gap-1`} aria-label={`Showing ${where(brief, t)} only. Show every theatre`}>{where(brief, t)}<X size={12} aria-hidden /></button>}</span>
         {!phone && <span className="ml-auto"><Pager {...p} label="signals" vertical /></span>}
       </div>
@@ -563,10 +566,10 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
         <path d={`${d}L${X(last[0])},${H - B}L${X(p[0][0])},${H - B}Z`} fill="var(--fg2)" opacity={.07} />
         <path d={d} fill="none" stroke="var(--fg)" strokeWidth={1.3} strokeLinejoin="round" />
         <circle cx={X(last[0])} cy={Y(last[1])} r={3} fill={zMark(s.z) === 'var(--fg2)' ? 'var(--fg)' : zMark(s.z)} />
-        <text x={2} y={11} fontSize={10} fill="var(--fg3)" fontFamily="var(--font-mono)">{fmt(hi)}</text>
-        <text x={2} y={H - B - 3} fontSize={10} fill="var(--fg3)" fontFamily="var(--font-mono)">{fmt(lo)}</text>
-        <text x={2} y={H - 3} fontSize={10} fill="var(--fg3)" fontFamily="var(--font-mono)">{ld(p[0][0])}</text>
-        <text x={w - 2} y={H - 3} fontSize={10} fill="var(--fg3)" fontFamily="var(--font-mono)" textAnchor="end">{ld(last[0])}</text>
+        <text x={2} y={11} fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)">{fmt(hi)}</text>
+        <text x={2} y={H - B - 3} fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)">{fmt(lo)}</text>
+        <text x={2} y={H - 3} fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)">{ld(p[0][0])}</text>
+        <text x={w - 2} y={H - 3} fontSize={11} fill="var(--fg3)" fontFamily="var(--font-mono)" textAnchor="end">{ld(last[0])}</text>
       </svg>}
       {shownEv.length > 0 && <p className="mt-1.5 text-[11.5px] leading-[1.45] text-fg3"><span className="mr-1 inline-block h-2.5 w-px translate-y-[1px] bg-happened opacity-70" aria-hidden />{s.event === 'step' ? 'Steps' : 'Ratings above zero'}: {shownEv.slice(-6).reverse().map(e => `${ld(e.date)}, ${e.text}`).join('; ')}{shownEv.length > 6 ? `; and ${shownEv.length - 6} earlier` : ''}.</p>}
       {zz.length > 1 && <>
