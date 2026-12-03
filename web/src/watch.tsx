@@ -179,7 +179,7 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
    is not steady. Each row: what is happening now (the mark), the name and its lit tripwires, the five group bars, the last 30 days of
    the reading, the reading on its bar, the number and its change over 7 days. The rows scroll inside the board when followed theatres
    or a short window push them past the screen; the page itself never does. */
-export function Board({ brief, sel, go, order, setOrder, keys = true, limit }: { brief: Brief; sel: string | null; go: Go; order: Order; setOrder: (o: Order) => void; keys?: boolean; limit?: number }) {
+export function Board({ brief, sel, go, order, setOrder, keys = true, limit, flow = false }: { brief: Brief; sel: string | null; go: Go; order: Order; setOrder: (o: Order) => void; keys?: boolean; limit?: number; flow?: boolean }) {
   const first = useRef(true)
   useEffect(() => { first.current = false }, [])
   const rp = useReplay()
@@ -194,27 +194,28 @@ export function Board({ brief, sel, go, order, setOrder, keys = true, limit }: {
   const up = above(brief).length, n = brief.theatres.length
   const row = (t: BriefTheatre, i: number) => <BoardRow key={t.id} t={t} i={i} rise={first.current} on={sel === t.id} at={at === t.id} line={lineSets(brief, t)} go={go} day={rp ? rp.theatres[t.id] : null} />
   return (
-    <section aria-label="Theatres" data-tour="board" className="flex min-h-0 flex-1 flex-col">
+    /* flow (the phone): every theatre in the page's own scroll, rows 48 px tall (styles.css .ww-tall), nothing scrolls inside */
+    <section aria-label="Theatres" data-tour="board" className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1.5 pt-2.5">
         <h2 className="text-[14px] font-semibold tracking-[-0.005em]">Theatres <span className="font-normal text-fg2">{rp ? shortDate(rp.day) : up ? `${n}, ${up} at Watch or above` : `${n}, all steady`}</span></h2>
         <Segs size="sm" label="Order of the board" value={order} onChange={setOrder} items={[['closest', rp ? 'By level' : 'Closest to Watch'], ['region', 'By region']]} />
       </div>
       {/* the column heads, on the row's own grid (BOARD_COLS), so each head sits over its column */}
       {/* the phone's top eight (limit) leave out the heads and the foot: the Guide's live row names each part */}
-      {!limit && <div className={`grid h-[20px] shrink-0 ${BOARD_COLS} items-end pb-1 pl-4 pr-4 text-[11px] text-fg3`} aria-hidden>
+      {!limit && !flow && <div className={`grid h-[20px] shrink-0 ${BOARD_COLS} items-end pb-1 pl-4 pr-4 text-[11px] text-fg3`} aria-hidden>
         <span /><span>Theatre</span>
         <span title="The five signal groups, slowest to move first: Logistics, Markets, People, News, Physical. Taller and warmer is further from usual.">Groups</span>
         <span title="The reading over the last 30 days">30 days</span>
         <span className="col-span-2" title={rp ? 'The 0 to 100 reading is not kept per day.' : `How unusual today's signals are, 0 to 100.${line ? ' The tick is the Watch line at 50.' : ''}`}>{rp ? 'Not kept' : 'Reading'}</span>
         <span className="text-right" title="The reading's change over the last 7 days">7 d</span>
       </div>}
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden'}>
         {pinned.length > 0 && <div role="group" aria-label="Following"><div className="px-4 pb-1 pt-1 text-[11px] font-medium text-fg2">Following</div>{pinned.map(row)}<div className="h-1.5" /></div>}
         {order === 'closest' ? <div role={pinned.length ? 'group' : undefined} aria-label={pinned.length ? 'All theatres' : undefined}>{pinned.length > 0 && <div className="px-4 pb-1 pt-1 text-[11px] font-medium text-fg2">All theatres</div>}{rest(sorted).map(row)}</div>
           : brief.regions.map(r => { const L = rest(r.theatres.map(id => byId[id]).filter(Boolean)); return L.length > 0 && <div key={r.id} role="group" aria-label={r.name}><div className="px-4 pb-1 pt-2 text-[11px] font-medium text-fg3">{r.name}</div>{L.map(row)}</div> })}
         {rp && <p className="mx-4 mb-2 mt-2 text-[11.5px] leading-normal text-fg3">Each theatre's level is the one shown at the first run of {shortDate(rp.day)}{rp.groupsKept ? ', and the five cells are that day\'s signal groups, rebuilt from each signal\'s own history' : rp.groupsPending ? '; the group cells for that day are loading' : '; the group cells for that day could not be loaded'}. {rp.wiresKept ? <>The dot counts the <Explain k="tripwire">tripwires</Explain> lit at that run.</> : <>Which <Explain k="tripwire">tripwires</Explain> were lit that day was not kept.</>} The 0 to 100 reading is not kept per day.</p>}
       </div>
-      {!limit && <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4">
+      {!limit && <div className={`flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 ${flow ? 'h-11' : ''}`}>
         <Keys items={[[['↑', '↓'], 'move'], [['↵'], 'open']]} />
         <button onClick={() => go({ v: 'glossary', term: 'read' })} className="lnk text-[11.5px] text-fg2">How to read a row</button>
       </div>}
@@ -379,8 +380,8 @@ export function foldRows(items: FeedItem[]): Row[] {
 const last30 = (brief: Brief) => { const end = parseGen(brief.generated).getTime(); return Array.from({ length: 30 }, (_, i) => utcDay(new Date(end - (29 - i) * 864e5))) }
 
 /* newOnly: show only what arrived since the last visit (across the days, newest first); keys: ← → step a day */
-export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, newOnly = false, setNewOnly, block = true, keys = true }: { brief: Brief; day: string | null; setDay: (d: string | null) => void; kind: Kind; setKind: (k: Kind) => void; go: Go
-  since?: Since | null; dismiss?: () => void; newOnly?: boolean; setNewOnly?: (b: boolean) => void; block?: boolean; keys?: boolean }) {
+export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, newOnly = false, setNewOnly, block = true, keys = true, flow = false }: { brief: Brief; day: string | null; setDay: (d: string | null) => void; kind: Kind; setKind: (k: Kind) => void; go: Go
+  since?: Since | null; dismiss?: () => void; newOnly?: boolean; setNewOnly?: (b: boolean) => void; block?: boolean; keys?: boolean; flow?: boolean }) {
   const days = useMemo(() => last30(brief), [brief])
   const today = days[29]
   const shown = day ?? today, at = days.indexOf(shown)
@@ -403,7 +404,7 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
   const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
   const step = 'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 hover:border-line2 hover:text-fg disabled:opacity-35 disabled:hover:border-line'
   return (
-    <section aria-label="What changed" id="feed" className="flex h-full min-h-0 flex-col">
+    <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
         <h2 className="text-[14px] font-semibold leading-6 tracking-[-0.005em]">What changed</h2>
         <Segs size="sm" label="Show" value={kind} onChange={setKind} items={[['key', <>Key <span className="num opacity-75">{nKey}</span></>], ['all', <>All <span className="num opacity-75">{scope.length}</span></>]]} />
@@ -424,7 +425,7 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
           <span className="flex gap-1"><button onClick={() => pick(at - 1)} disabled={at <= 0} aria-label="One day earlier" className={step}><ChevronLeft size={13} aria-hidden /></button><button onClick={() => pick(at + 1)} disabled={at >= 29} aria-label="One day later" className={step}><ChevronRight size={13} aria-hidden /></button></span>
         </div>
       </>}
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto'}>
         {noHeat && kind === 'all' && <p className="mx-4 mb-1 mt-2 text-[11.5px] leading-[1.4] text-fg2">Heat is kept from {shortDate(rp!.heatFrom!)} only, so this day shows no heat reports whether or not there were any.</p>}
         {groups.length === 0 && <p className="mx-4 mb-5 mt-3 text-[12.5px] text-fg3">{only ? `Nothing ${kind === 'key' ? 'key ' : ''}new since your last visit.` : `Nothing ${kind === 'key' ? 'key ' : ''}on this day.`}{kind === 'key' && scope.length > 0 && <> <button onClick={() => setKind('all')} className="lnk">Show all {scope.length}</button></>}</p>}
         {groups.map(([d, rows]) => (
@@ -443,6 +444,12 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
             </ul>
           </div>))}
       </div>
+      {/* the phone: the day shown, then a button for each earlier day of the week, so the page never pages sideways */}
+      {flow && !only && <div role="group" aria-label="Earlier days" className="flex flex-wrap gap-1.5 border-t border-line px-4 py-2.5">
+        {days.slice(Math.max(0, at - 6), at).reverse().concat(at < 29 ? [today] : []).map(d => { const n = perDay.get(d) || 0; return (
+          <button key={d} onClick={() => pick(days.indexOf(d))} className="tap h-9 rounded-full border border-line px-3 text-[12.5px] text-fg2 hover:text-fg">
+            {d === today ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })} <span className="num text-fg3">{n}</span></button>) })}
+      </div>}
       <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 text-[11.5px] text-fg3">
         <span>{only ? 'New since your last visit' : day ? <button onClick={() => setDay(null)} className="lnk text-fg2">Back to now</button> : 'Last 30 days kept'}</span>
         {!only && <Keys items={[[['←', '→'], 'step a day']]} />}
@@ -522,7 +529,7 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
       <div className="mb-[7px] flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2.5">
           <button onClick={() => setPlaying(p => !p)} aria-pressed={playing} aria-label={playing ? 'Stop the replay of the month' : 'Replay the month, a day at a time'} title={playing ? 'Stop' : 'Replay the month'}
-            className="tap grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sel text-selink">{playing ? <Pause size={12} fill="currentColor" aria-hidden /> : <Play size={12} fill="currentColor" className="translate-x-px" aria-hidden />}</button>
+            className={`tap grid shrink-0 place-items-center rounded-full bg-sel text-selink ${inline ? 'h-9 w-9' : 'h-7 w-7'}`}>{playing ? <Pause size={12} fill="currentColor" aria-hidden /> : <Play size={12} fill="currentColor" className="translate-x-px" aria-hidden />}</button>
           <span className="eyebrow min-w-0 truncate">{day ? `Replaying ${shortDate(day)}` : `Last 30 days, ${th ? thName : 'all theatres'}`}</span>
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-fg3">

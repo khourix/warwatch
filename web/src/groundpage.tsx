@@ -2,10 +2,10 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { Flame, MapPin } from 'lucide-react'
 import { focusOnMap } from './sat'
 import { asset, shortDate, short, heatColour, routeHref, useLiveMap, type Brief, type LiveMap, type Route, type MapBase, type MapFire, type LonLat } from './data'
-import { Failed, Explain, Shape } from './ui'
+import { Failed, Explain, Shape, Lnk, Door } from './ui'
 import { usePrefs, fmtDist } from './settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
-import { StatusFilter, ContactSheet, Segs, Drawer, DrawerClose, Pager, usePager, useArrowKeys, takeIntent, useBackCloses } from './pane'
+import { StatusFilter, ContactSheet, Segs, Pager, usePager, useArrowKeys, takeIntent } from './pane'
 
 /* Ground: every watched base as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
    holds near each sea chokepoint. Everything here reads map/live.json. */
@@ -14,8 +14,9 @@ type Go = (r: Route, replace?: boolean) => void
 const CHANGED = ['out', 'in', 'changed']
 /* One screen (proposal 8): Bases, Chokepoints and Heat are tabs of the page. Bases is a contact sheet: a status bar across the
    top counts every base by state and filters; the changed bases as ringed pictures; every base as a small tile grouped by theatre
-   (dashed: no recent pass); the picked base in a pane on the right, where ← → move to the next. On a phone it opens on the sheet,
-   and the picked base slides over it. */
+   (dashed: no recent pass); the picked base in a pane on the right, where ← → move to the next. On a phone (proposal 23) it is one
+   page: the changed bases as a grid of pictures, two rows of pictures per theatre with a count that opens that theatre, and a base
+   opens as its own page. */
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const RING: Record<string, string> = { out: 'var(--z3)', in: 'var(--z3)', changed: 'var(--z2)' }
 const STATES: { k: string; word: string; tone: string; open?: boolean; of: (b: MapBase) => boolean }[] = [
@@ -43,13 +44,11 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
   const cur = pick && order.some(b => b.id === pick) ? pick : order[0]?.id ?? null
   const at = cur ? order.findIndex(b => b.id === cur) : -1
   const step = (d: number) => order.length && setPick(order[(at + d + order.length) % order.length].id)
-  useArrowKeys(tab === 'bases' && order.length > 1, () => step(-1), () => step(1))
-  const [peek, setPeek] = useState(false)
-  useBackCloses(peek && phone, () => setPeek(false))   // Back closes the picked base first (proposal 26)
+  useArrowKeys(!phone && tab === 'bases' && order.length > 1, () => step(-1), () => step(1))
   const ths = useMemo(() => brief.theatres.map(t => [t.id, short(t.name), bases.filter(b => b.theatres.includes(t.id)).length] as const).filter(x => x[2] > 0), [brief, bases])
   const nChecks = useMemo(() => new Set((live?.fires || []).filter(x => x.images?.a).map(x => x.images!.a)).size, [live])
   const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num opacity-70">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num opacity-70">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num opacity-70">{nChecks}</span></>]]} />
-  const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-[12.5px] text-fg">
+  const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 pointer-coarse:h-11 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-[12.5px] text-fg">
     <option value="all">All theatres</option>{ths.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
   const curB = order.find(b => b.id === cur)
   const pane = cur && <BasePeek id={cur} mb={curB} go={go} place={CHANGED.includes(curB?.state || '') ? `Changed, ${changed.findIndex(b => b.id === cur) + 1} of ${changed.length}` : `${at + 1} of ${order.length}`} prev={() => step(-1)} next={() => step(1)} />
@@ -57,7 +56,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
     {changed.length > 0 && !f && <section aria-label="Changed on radar" className="shrink-0">
       <div className="mb-2 flex items-baseline justify-between gap-3"><h2 className="eyebrow">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2><span className="text-[11.5px] text-fg3">ring colour is the state · the picked base opens {phone ? 'over the sheet' : 'on the right'}</span></div>
       <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">{changed.map(b => <li key={b.id} className="w-[76px] shrink-0">
-        <button onClick={() => { setPick(b.id); setPeek(true) }} aria-pressed={cur === b.id} className="group block w-full text-left">
+        <button onClick={() => setPick(b.id)} aria-pressed={cur === b.id} className="group block w-full text-left">
           <span className="block aspect-square overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}${cur === b.id ? ', 0 0 0 4px var(--sel)' : ''}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
           <span className={`mt-1.5 block text-[11.5px] leading-[1.2] ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}>{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
         </button></li>)}</ul>
@@ -66,7 +65,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
       <div className="mb-2 flex shrink-0 items-baseline justify-between gap-3"><h2 className="eyebrow">All {shown.length} by theatre</h2><span className="flex items-center gap-3 text-[11.5px] text-fg3"><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[2px] bg-s3" />usual</span><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[2px] border border-dashed border-line2" />no recent pass</span></span></div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
         <ContactSheet groups={groups.map(g => ({ label: g.label, tiles: g.tiles.map(b => ({ id: b.id, name: b.name, img: b.thumb ? asset(b.thumb) : null, ring: RING[b.state], dashed: b.state === 'nodata' || !b.thumb })) }))}
-          picked={cur} onPick={id => { setPick(id); setPeek(true) }} size={phone ? 24 : 26} />
+          picked={cur} onPick={id => setPick(id)} size={phone ? 24 : 26} />
       </div>
     </section>
   </div>
@@ -75,13 +74,23 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
     : tab === 'heat' ? <Heat live={live} brief={brief} go={go} phone={phone} />
     : <div className="flex min-h-0 flex-1 flex-col gap-3">
       <StatusFilter label="Bases by state" value={f} onChange={setF} parts={STATES.map(s => ({ k: s.k, n: inTh.filter(s.of).length, word: s.word, tone: s.tone, open: s.open }))} />
-      {phone ? <div className="relative flex min-h-0 flex-1 flex-col">{sheet}
-        <Drawer open={peek && !!cur} onClose={() => setPeek(false)} label="The picked base" width="100%"><div className="flex h-full flex-col p-3"><div className="mb-1 flex justify-end"><DrawerClose onClose={() => setPeek(false)} /></div>{pane}</div></Drawer></div>
+      {phone ? <PhoneSheet changed={f ? [] : changed} groups={groups} go={go} />
         : <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,32%)] gap-3">
           <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-3.5">{sheet}</div>
           <aside aria-label="The picked base" className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-3.5">{pane || <p className="text-[12.5px] text-fg3">No base matches.</p>}</aside>
         </div>}
     </div>
+  if (phone) return (
+    <div className="px-3 pb-4 pt-3">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="text-[22px] font-semibold leading-none tracking-[-0.028em]">Ground</h1>
+        {tabs}
+        {tab === 'bases' && <span className="ml-auto">{select}</span>}
+      </div>
+      {body}
+      <Door to={{ v: 'record' }} go={go} label="Record" sub="How WarWatch has done: the model's test and what it cannot see" />
+    </div>
+  )
   return (
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pb-2 pt-3' : 'px-5 pb-4 pt-4'}`}>
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
@@ -91,6 +100,38 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
         {tab === 'bases' && <span className="ml-auto">{select}</span>}
       </div>
       {body}
+    </div>
+  )
+}
+
+/* The phone's bases: the changed ones as a three-column grid of named pictures, then each theatre's bases as two rows of pictures
+   with a count that opens that theatre's Ground tab. A picture opens its base as a page. Nothing slides sideways. */
+type Group = { id: string; label: string; tiles: MapBase[] }
+function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group[]; go: Go }) {
+  const PER = 16   // two rows of eight
+  return (
+    <div className="grid gap-4">
+      {changed.length > 0 && <section aria-label="Changed on radar">
+        <h2 className="eyebrow mb-2">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2>
+        <ul className="grid grid-cols-3 gap-x-2 gap-y-3">{changed.map(b => <li key={b.id}>
+          <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
+            <span className="block aspect-[4/3] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
+            <span className="mt-1.5 block text-[12px] leading-[1.25] text-fg">{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
+          </Lnk></li>)}</ul>
+      </section>}
+      <section aria-label="Every base by theatre" className="border-t border-line pt-3">
+        <h2 className="eyebrow mb-2">All {groups.reduce((a, g) => a + g.tiles.length, 0)} by theatre</h2>
+        <div className="grid gap-3">{groups.map(g => (
+          <div key={g.id}>
+            <Lnk to={{ v: 'theatre', id: g.id, tab: 'ground' }} go={go} className="flex min-h-11 items-center justify-between gap-3 text-[13px] text-fg">
+              <b className="font-medium">{g.label}</b><span className="text-fg2">{g.tiles.length} {g.tiles.length === 1 ? 'base' : 'bases'} ›</span></Lnk>
+            <ul className="grid grid-cols-8 gap-1.5">{g.tiles.slice(0, PER).map(b => <li key={b.id}>
+              <Lnk to={{ v: 'base', id: b.id }} go={go} label={b.name} className={`block aspect-square overflow-hidden rounded-[4px] ${b.state === 'nodata' || !b.thumb ? 'border border-dashed border-line2' : 'bg-s3'}`}
+                style={{ boxShadow: RING[b.state] ? `0 0 0 2px ${RING[b.state]}` : undefined }}>
+                {b.thumb && b.state !== 'nodata' && <img src={asset(b.thumb)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}
+              </Lnk></li>)}</ul>
+          </div>))}</div>
+      </section>
     </div>
   )
 }
@@ -124,15 +165,15 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
   const spots = checks.reduce((a, p) => a + p.spots, 0)
   const [box, w] = useWidthOf()
   const per = phone ? 1 : Math.max(1, Math.floor((w + 16) / 288)) * 1
-  const p = usePager(checks, per)
+  const p = usePager(checks, phone ? Math.max(1, checks.length) : per)
   return (
-    <section aria-labelledby="g-heat" className="flex min-h-0 flex-1 flex-col">
+    <section aria-labelledby="g-heat" className={phone ? 'flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <h2 id="g-heat" className="sr-only">Heat with a satellite picture</h2>
       {checks.length === 0 ? <p className="mt-2 text-[12.5px] text-fg3">No unusual fire has a Sentinel-2 check in this data run.</p> : <>
         <p className="shrink-0 max-w-[90ch] text-[12.5px] leading-[1.5] text-fg2">
           {plural(checks.length, 'check', 'checks')} at {plural(places, 'place', 'places')} with unusual heat ({plural(spots, 'hot spot', 'hot spots')} seen by NASA VIIRS) compare a clear Sentinel-2 picture from after the fire with one from before, where there was one: {n('scar')} {n('scar') === 1 ? 'shows' : 'show'} a <Explain k="scar">burn scar</Explain>, {n('unclear')} {n('unclear') === 1 ? 'is' : 'are'} unclear and {n('none')} {n('none') === 1 ? 'shows' : 'show'} no burn scar.
           {' '}The verdict is an automatic reading, not a person's: it measures how much ground turned dark in short-wave infrared over the central kilometre. A burn scar shows that something burned, not what caused it.</p>
-        <ul ref={box} className="mt-3 grid min-h-0 flex-1 content-start gap-4 overflow-hidden" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
+        <ul ref={box} className={`mt-3 grid content-start gap-4 ${phone ? '' : 'min-h-0 flex-1 overflow-hidden'}`} style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
           {p.slice.map(({ f, spots, first, last, mw, day }) => { const im = f.images!, [v, means] = VERDICT[im.v], place = f.site ? `Near ${f.site}` : fireWord(f.class), th = brief.theatres.find(t => t.id === f.theatre)
             return (
               <li key={im.a} className="min-w-0 rounded-r3 border border-line bg-s1 p-2.5">
@@ -146,7 +187,7 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
                 </div>
               </li>) })}
         </ul>
-        <div className="mt-2 flex shrink-0 items-center justify-between gap-3"><p className="text-[11px] text-fg3">Pictures 2.5 km across. Contains modified Copernicus Sentinel data.</p><Pager {...p} label="checks" keys /></div>
+        <div className="mt-2 flex shrink-0 items-center justify-between gap-3"><p className="text-[11px] text-fg3">Pictures 2.5 km across. Contains modified Copernicus Sentinel data.</p>{!phone && <Pager {...p} label="checks" keys />}</div>
       </>}
     </section>
   )
@@ -181,7 +222,7 @@ function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; 
   const { units } = usePrefs().prefs
   if (!rows.length) return null
   return (
-    <section aria-labelledby="g-choke" className={`flex min-h-0 flex-1 flex-col ${phone ? 'overflow-y-auto' : ''}`}>
+    <section aria-labelledby="g-choke" className={phone ? 'flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <h2 id="g-choke" className="sr-only">Chokepoints</h2>
       <p className="shrink-0 max-w-[110ch] text-[12.5px] leading-[1.5] text-fg2">What the map data holds within {fmtDist(NM, units)} of each strait or canal. These are counts now, with no usual level to compare them with yet, so none of them is marked as unusual.
         <span className="mt-1 block text-[11.5px] text-fg3">Military and coast-guard ships: US Navy positions from USNI News (approximate, weekly) and military or law-enforcement ships heard on AIS. Dark ships and loitering carrier vessels are from Global Fishing Watch, about five days behind, and only in the waters it is asked about. Sea warnings are NGA navigational warnings. News reports are unverified.</span></p>

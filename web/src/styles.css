@@ -129,3 +129,10 @@ button { cursor: pointer; }
 :is(.guide-row, [data-row])[data-lit="5"] button:first-of-type > :nth-child(5), :is(.guide-row, [data-row])[data-lit="5"] button:first-of-type > :nth-child(6), :is(.guide-row, [data-row])[data-lit="7"] button:first-of-type > :nth-child(7) {
   box-shadow: 0 0 0 3px var(--s2), 0 0 0 4.5px var(--sel);
 }
+
+/* ---------------------------------------------------------------- phones (proposal 18) */
+/* the board in the page's flow: rows a thumb can hit, 48 px */
+.ww-tall [data-row] > button { height: 48px; }
+/* one scroller per phone page: the header and the pinned tabs and chips stick inside it */
+[data-phone-scroll] { scrollbar-width: none; overscroll-behavior-y: contain; }
+[data-phone-scroll]::-webkit-scrollbar { display: none; }

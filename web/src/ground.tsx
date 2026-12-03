@@ -3,9 +3,9 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type 
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useBase, asset, baseState, shortDate, short, emergency,
   type Brief, type LiveMap, type Route, type BasePart, type BaseFile, type Pic, type MapBase, type Theatre, type AirKey, type MapAirport } from './data'
-import { Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape } from './ui'
+import { Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape, Door } from './ui'
 import { Crumbs, Tile } from './views'
-import { Pager, Keys, Swipe, Segs, usePager, useArrowKeys } from './pane'
+import { Pager, Keys, Segs, usePager, useArrowKeys, useGrow, More } from './pane'
 import { NotFound } from './notfound'
 
 /* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
@@ -37,7 +37,24 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
   const news = useMemo(() => live ? fold(live.incidents.filter(x => x.th === id && x.t).sort((a, b) => (b.d || '').localeCompare(a.d || ''))) : [], [live, id])
   const grades = useMemo(() => gradeAll(live?.incidents || []), [live])
   const bp = usePager(bases, phone ? 6 : 8, id), np = usePager(news, 3, id)
+  /* the phone: nine bases as pictures and a button for the rest, then the reports, then the air picture, down the page (proposal 20) */
+  const bg = useGrow(bases, 9, 1000, id), ng = useGrow(news, 4, 10, id)
   if (!live) return <Shape kind="tiles" n={8} />
+  if (phone) return (
+    <div className="grid gap-2.5">
+      <Tile title="Watched bases" aside="changed first">
+        {bases.length === 0 ? <p className="text-[12.5px] text-fg3">No base in this theatre is watched yet.</p>
+          : <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5">{bg.shown.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
+        {bg.more > 0 && <button type="button" onClick={bg.grow} className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-line text-[13px] font-medium text-fg hover:border-line2">Show the other {bg.more} bases</button>}
+      </Tile>
+      <Tile title="Reported on the ground" aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
+        {news.length === 0 ? <p className="text-[12.5px] text-fg3">No report from this theatre in the last week.</p> : <ol>{ng.shown.map(({ x, more }, i) => <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />)}</ol>}
+        <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
+        <p className="pt-1.5 text-[11px] text-fg3"><Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.</p>
+      </Tile>
+      <AirPicture id={id} t={t} live={live} />
+    </div>
+  )
   const basesTile = (
     <Tile title="Watched bases" aside={phone ? bp.pages > 1 && <Pager {...bp} label="bases" /> : <span className="flex items-center justify-end gap-3"><span>changed first · Sentinel-1 radar about every two days</span><Pager {...bp} label="bases" dots keys /></span>}>
       {bases.length === 0 ? <p className="text-[12.5px] text-fg3">No base in this theatre is watched yet.</p>
@@ -46,22 +63,26 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
   const newsTile = (
     <Tile title="Reported on the ground" aside={news.length > 3 ? <Pager {...np} label="reports" /> : news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
       {news.length === 0 ? <p className="text-[12.5px] text-fg3">No report from this theatre in the last week.</p> : <ol>
-        {np.slice.map(({ x, more }, i) => (
-          <li key={i} className="border-t border-line py-1.5 first:border-0 first:pt-0">
-            <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-[1.3] text-fg3">{(() => { const g = grades.get(x) || 'single'; return <span className={gradeClass(g)} title={GRADE_SAYS[g]}>{GRADE_WORD[g]}</span> })()}<span>{[x.d && shortDate(x.d.slice(0, 10)), x.loc].filter(Boolean).join(' · ')}</span>{more > 0 && <span>· {more} more {more === 1 ? 'report' : 'reports'}</span>}</p>
-            <p className="mt-0.5 text-[12.5px] leading-[1.3] text-fg">{x.u ? <a href={x.u} target="_blank" rel="noreferrer" className="hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{(x.t || '').replace(/ - [^-]*$/, '')}<span className="sr-only"> (opens the report)</span></a> : (x.t || '').replace(/ - [^-]*$/, '')}</p>
-          </li>))}
+        {np.slice.map(({ x, more }, i) => <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />)}
       </ol>}
       <p className="mt-auto pt-1.5 text-[11px] text-fg3"><Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.</p>
     </Tile>)
   const airTile = <AirPicture id={id} t={t} live={live} />
-  if (phone) return <Swipe label="Ground" pages={[['Bases', basesTile], ['Reports', newsTile], ['Air picture', airTile]]} />
   return (
     <div className="scroll-thin grid h-full content-start gap-2.5 overflow-y-auto p-3">
       {basesTile}
       <div className="grid grid-cols-2 gap-2.5">{newsTile}{airTile}</div>
       <Keys className="px-1" items={[[['←', '→'], 'bases'], [['↑', '↓'], 'switch theatre']]} />
     </div>
+  )
+}
+
+function NewsItem({ x, more, g }: { x: LiveMap['incidents'][number]; more: number; g: ReturnType<typeof gradeAll> extends Map<unknown, infer G> ? G : never }) {
+  return (
+    <li className="border-t border-line py-1.5 first:border-0 first:pt-0 max-[899px]:py-2">
+      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-[1.3] text-fg3"><span className={gradeClass(g)} title={GRADE_SAYS[g]}>{GRADE_WORD[g]}</span><span>{[x.d && shortDate(x.d.slice(0, 10)), x.loc].filter(Boolean).join(' · ')}</span>{more > 0 && <span>· {more} more {more === 1 ? 'report' : 'reports'}</span>}</p>
+      <p className="mt-0.5 text-[12.5px] leading-[1.3] text-fg">{x.u ? <a href={x.u} target="_blank" rel="noreferrer" className="hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{(x.t || '').replace(/ - [^-]*$/, '')}<span className="sr-only"> (opens the report)</span></a> : (x.t || '').replace(/ - [^-]*$/, '')}</p>
+    </li>
   )
 }
 
@@ -186,7 +207,10 @@ export function BaseView({ id, brief, live, go, phone = false }: { id: string; b
   if (q.isError && !mb && live && /HTTP 404/.test(String(q.error))) return <NotFound kind="base" id={id} go={go} phone={phone} />
   if (q.isError && !mb && !live) return <div className="flex h-full min-h-0 flex-col">{crumbs}<Shape kind="block" /></div>
   if (q.isError && !mb) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">Base</h1><Failed what="this base" error={q.error} retry={() => q.refetch()} back={[th && thName ? `Back to ${thName}` : 'Back to World', () => go(back)]} /></>
-  return q.data ? <BaseFull b={q.data} mb={mb} crumbs={crumbs} th={th} thName={thName} go={go} phone={phone} /> : <BaseLite b={mb!} crumbs={crumbs} />
+  /* the phone's page ends with the next base of the same theatre, changed first (proposal 21) */
+  const peers = live && th ? live.bases.filter(b => b.theatres.includes(th)).sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name)) : []
+  const nextB = peers.length > 1 ? peers[(peers.findIndex(b => b.id === id) + 1) % peers.length] : undefined
+  return q.data ? <BaseFull b={q.data} mb={mb} crumbs={crumbs} th={th} thName={thName} go={go} phone={phone} next={nextB} /> : <BaseLite b={mb!} crumbs={crumbs} />
 }
 
 function BaseHead({ name, state, part, kind, side, why, phone }: { name: string; state: string; part?: string; kind: string; side: string; why: string; phone?: boolean }) {
@@ -224,7 +248,7 @@ function RadarSpark({ v, mark }: { v: number[]; mark?: string }) {
   return <div ref={ref} role="img" aria-label={`Radar reading against this base's usual on the last ${v.length} passes; latest ${v[v.length - 1]?.toFixed(1)} standard deviations`} style={{ height: 60 }}>{w > 0 && <Spark v={v} w={w} h={60} stroke="var(--fg2)" band={[-1, 1]} dot={mark || 'var(--fg)'} fill={false} />}</div>
 }
 
-function BaseFull({ b, mb, crumbs, th, thName, go, phone }: { b: BaseFile; mb?: MapBase; crumbs: ReactNode; th?: string; thName: string | null; go: Go; phone: boolean }) {
+function BaseFull({ b, mb, crumbs, th, thName, go, phone, next }: { b: BaseFile; mb?: MapBase; crumbs: ReactNode; th?: string; thName: string | null; go: Go; phone: boolean; next?: MapBase }) {
   const main = Math.max(0, b.parts.findIndex(p => p.part === b.mainPart))
   const [sel, setSel] = useState(main)
   const [optical, setOptical] = useState(false)
@@ -257,19 +281,32 @@ function BaseFull({ b, mb, crumbs, th, thName, go, phone }: { b: BaseFile; mb?: 
   const why = <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
     {(b.about || b.note) && <Tile title="Why it is watched"><p className="text-[12.5px] leading-[1.45] text-fg2">{b.about || plainDates(b.note!)}</p></Tile>}
     <div className="grid gap-1.5">
-      {th && thName && <Lnk to={{ v: 'theatre', id: th, tab: 'ground' }} go={go} className="grid h-9 place-items-center rounded-r2 bg-sel text-[12.5px] font-medium text-selink">Open {thName}</Lnk>}
-      <a href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${b.ll[1]}&lng=${b.ll[0]}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-r2 border border-line text-[12.5px] text-fg2 hover:bg-s2">Copernicus Browser <ExternalLink size={12} aria-hidden /></a>
+      {th && thName && <Lnk to={{ v: 'theatre', id: th, tab: 'ground' }} go={go} className="grid h-9 pointer-coarse:h-11 place-items-center rounded-r2 bg-sel text-[12.5px] font-medium text-selink">Open {thName}</Lnk>}
+      <a href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${b.ll[1]}&lng=${b.ll[0]}`} target="_blank" rel="noreferrer" className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 rounded-r2 border border-line text-[12.5px] text-fg2 hover:bg-s2">Copernicus Browser <ExternalLink size={12} aria-hidden /></a>
     </div>
     {phone && caveat}
     <p className="mt-auto text-[11px] text-fg3">Coordinates {coords(b.ll)}</p>
   </div>
   const side = <div className="flex min-h-0 min-w-0 flex-col gap-2.5">{pass}{why}</div>
+  /* the phone: one page, the picture full width, then the count, the parts, why it is watched and the way on (proposal 21) */
+  if (phone) return (
+    <div className="pb-4">
+      {crumbs}
+      <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone />
+      <div className="grid gap-2.5 px-4">
+        {picture}
+        {pass}
+        {parts}
+        {why}
+        {next && <Door to={{ v: 'base', id: next.id }} go={go} label={next.name.split(',')[0]} sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`} className="!mt-1.5" />}
+      </div>
+    </div>
+  )
   return (
     <div className="flex h-full min-h-0 flex-col">
       {crumbs}
       <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone={phone} />
-      {phone ? <Swipe label="Base" pages={[['Picture', picture], ...(b.parts.length > 1 ? [['Parts', parts] as [string, ReactNode]] : []), ['Count per pass', pass], ['Why it is watched', why]]} />
-        : <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-3 overflow-hidden px-5 pb-3">{picture}{side}</div>}
+      {<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-3 overflow-hidden px-5 pb-3">{picture}{side}</div>}
     </div>
   )
 }
@@ -378,7 +415,7 @@ export function Compare({ before: b0, after, what, name, className = 'mx-5', laz
       <div className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-white shadow-[0_0_0_1px_rgba(0,0,0,.4)]" style={{ left: `${pos}%` }}>
         <span role="slider" tabIndex={0} aria-label="Compare the earlier and the latest pass" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pos}
           aria-valuetext={`${pos}% of the picture shows the earlier pass of ${shortDate(before.date)}, the rest the latest of ${shortDate(after.date)}`} onKeyDown={key}
-          className="pointer-events-auto absolute left-1/2 top-1/2 h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,.5)] focus-visible:shadow-[0_0_0_3px_#000,0_0_0_5px_#fff] focus-visible:outline-none" />
+          className="pointer-events-auto absolute left-1/2 top-1/2 h-[26px] w-[26px] -translate-x-1/2 pointer-coarse:h-11 pointer-coarse:w-11 -translate-y-1/2 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,.5)] focus-visible:shadow-[0_0_0_3px_#000,0_0_0_5px_#fff] focus-visible:outline-none" />
       </div>
     </div>
   )

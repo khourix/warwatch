@@ -115,8 +115,8 @@ export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, n
 }
 
 /* A link to a page of the app: a real address (open in a new tab, copy), and a plain click moves within the app */
-export function Lnk({ to, go, className, children, label }: { to: Route; go: (r: Route) => void; className?: string; children: ReactNode; label?: string }) {
-  return <a href={routeHref(to)} aria-label={label} className={className} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(to) }}>{children}</a>
+export function Lnk({ to, go, className, children, label, style }: { to: Route; go: (r: Route) => void; className?: string; children: ReactNode; label?: string; style?: React.CSSProperties }) {
+  return <a href={routeHref(to)} aria-label={label} className={className} style={style} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(to) }}>{children}</a>
 }
 
 /* A tag under a dossier's name: ink text; a data mark (a level, a lit tripwire, a base change) shows as a small dot before it */

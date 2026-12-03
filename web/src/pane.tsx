@@ -363,27 +363,6 @@ export function JumpChips({ items, label, top = 56 }: { items: [string, ReactNod
   )
 }
 
-/* ---------------------------------------------------------------- swipe pages (phone) */
-/* A phone pane's content as pages side by side: swipe or tap a dot. Each page keeps the pane's height; a page that holds more than
-   fits scrolls inside itself, never the screen. */
-export function Swipe({ pages, label, className = '' }: { pages: [string, ReactNode][]; label: string; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null), [at, setAt] = useState(0)
-  const to = (i: number) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
-  return (
-    <div className={`flex h-full min-h-0 flex-col ${className}`} role="region" aria-label={label}>
-      <div ref={ref} onScroll={e => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))) }}
-        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {pages.map(([k, node], i) => <section key={k} aria-label={k} aria-hidden={i !== at || undefined} className="scroll-thin h-full w-full shrink-0 snap-start overflow-y-auto px-3 pb-2 pt-2.5">{node}</section>)}
-      </div>
-      {pages.length > 1 && <div className="flex h-8 shrink-0 items-center justify-center gap-1.5 border-t border-line" role="tablist" aria-label={`${label} pages`}>
-        {pages.map(([k], i) => <button key={k} type="button" role="tab" aria-selected={i === at} aria-label={k} onClick={() => to(i)} className="grid h-8 w-5 place-items-center">
-          <i className={`block h-1.5 rounded-full transition-all duration-[180ms] ${i === at ? 'w-4 bg-fg' : 'w-1.5 bg-line2'}`} /></button>)}
-        <span className="ml-1.5 text-[11.5px] text-fg3">{pages[at]?.[0]}</span>
-      </div>}
-    </div>
-  )
-}
-
 /* ---------------------------------------------------------------- travel */
 /* A theatre's name travels from the row it was picked in to the dossier's title (400 ms, the travel token), so you see where the
    panel came from. The row notes where its name sat; the title, on mounting, starts there and moves home. */
