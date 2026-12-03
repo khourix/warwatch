@@ -8,8 +8,10 @@ It reads what run.py wrote to site/ (data/v1/ from contract.py, the old page as 
   that date it is left out;
 - writes the app's index.html once per address (the root, each theatre, each base, signals/, ground/, record/, map/, glossary/, wall/) with its own title,
   description and og/twitter tags, and <base href> at the root so data, images and routes resolve from any depth;
-- writes 404.html, the same page: GitHub Pages serves it for any other address (a theatre's tab, a signal) and the app reads
-  the path;
+- writes a page for each theatre's tabs (/warwatch/iran/ground/), each theatre's signals (/warwatch/signals/iran/) and each
+  signal (/warwatch/signal/<id>/), so these addresses answer 200 to link previews and office networks, not 404 (proposal 28);
+- writes 404.html, the same page: GitHub Pages serves it for any other address and the app reads the path, showing its own
+  Not found page for one it does not know;
 - writes next/index.html, which sends the preview's links (/warwatch/next/#/theatre/iran) on to the root, where the app moves
   them to their path.
 Each theatre's preview image is og/<theatre>.jpg when the workflow drew it from og-card-<theatre>.html, else the site's og.jpg.
@@ -96,6 +98,10 @@ WALL = ("WarWatch on a spare screen: the theatres closest to Watch, the week's t
         "with the globe moving between theatres. It updates itself.")
 
 
+# a theatre's tabs past its overview, each with an address of its own (web/src/views.tsx)
+TABS = (("ground", "Ground"), ("signals", "Signals"), ("history", "History"))
+
+
 NEXT = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>WarWatch</title>
 <script>location.replace('../' + location.hash)</script></head>
 <body><p>WarWatch has moved to <a href="../">the main address</a>.</p></body></html>
@@ -126,8 +132,12 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
     for t in brief["theatres"]:
         h = share.theatre_headline(t["name"], t.get("level", "Normal"), t.get("tellsOn", 0))
         has_card = os.path.exists(os.path.join(site, "og", f"{t['id']}.jpg"))
-        pages[f"{t['id']}/"] = page(shell, f"{t['id']}/", f"{t['name']} · WarWatch", " ".join(x for x in (t.get("context") and t["context"] + ".", h, about) if x),
-                                    img(f"og/{t['id']}.jpg") if has_card else site_img, f"WarWatch: {h}" if has_card else site_alt)
+        t_desc = " ".join(x for x in (t.get("context") and t["context"] + ".", h, about) if x)
+        t_img, t_alt = (img(f"og/{t['id']}.jpg"), f"WarWatch: {h}") if has_card else (site_img, site_alt)
+        pages[f"{t['id']}/"] = page(shell, f"{t['id']}/", f"{t['name']} · WarWatch", t_desc, t_img, t_alt)
+        for tab, word in TABS:
+            pages[f"{t['id']}/{tab}/"] = page(shell, f"{t['id']}/{tab}/", f"{t['name']}, {word} · WarWatch", t_desc, t_img, t_alt)
+        pages[f"signals/{t['id']}/"] = page(shell, f"signals/{t['id']}/", f"Signals in {t['name']} · WarWatch", t_desc, t_img, t_alt)
     for b in bases:
         if not re.fullmatch(r"[\w.-]+", b.get("id", "")):
             continue
@@ -136,6 +146,16 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
         pages[f"base/{b['id']}/"] = page(shell, f"base/{b['id']}/", f"{name} · WarWatch", why, site_img, site_alt)
     for path, title in (("signals/", "Signals"), ("record/", "Track record"), ("map/", "Map")):
         pages[path] = page(shell, path, f"{title} · WarWatch", f"{head} {about}".strip(), site_img, site_alt)
+    try:
+        signals = json.loads(_read(os.path.join(v1, "signals", "index.json"))).get("signals") or []
+    except (OSError, ValueError):
+        signals = []
+    for sg in signals:
+        sid = sg.get("id", "")
+        if not re.fullmatch(r"[\w.-]+", sid) or sid in (".", ".."):
+            continue
+        label = sg.get("label") or sid
+        pages[f"signal/{sid}/"] = page(shell, f"signal/{sid}/", f"{label} · WarWatch", f"{label}: one of the public signals WarWatch reads. {about}", site_img, site_alt)
     pages["glossary/"] = page(shell, "glossary/", "Guide · WarWatch", GLOSSARY, site_img, site_alt)
     pages["wall/"] = page(shell, "wall/", "Wall · WarWatch", WALL, site_img, site_alt)
     n = len(bases)

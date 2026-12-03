@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { Command } from 'cmdk'
-import { Globe, Activity, ClipboardCheck, Sun, SlidersHorizontal, Search, Satellite, BookOpen, Link2, History, CornerDownLeft, Monitor, MapPin, Newspaper } from 'lucide-react'
+import { Globe, Activity, ClipboardCheck, Sun, SlidersHorizontal, Search, Satellite, BookOpen, Link2, History, CornerDownLeft, Monitor, MapPin, Newspaper, RefreshCw } from 'lucide-react'
 import { useSignals, short, baseState, fmtZ, levelWord, wholeScore, type Brief, type LiveMap, type Route } from './data'
 import { TERMS, ORDER as TERM_ORDER, type TermKey } from './glossary'
 import { useDialogFocus } from './settings'
@@ -93,6 +93,8 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
     { v: 'Copy link to this view share', on: () => { setOpen(false); copyLink() }, node: <><Link2 size={15} aria-hidden />Copy link to this view</> },
     { v: 'Switch light or dark theme', on: () => { setOpen(false); toggleTheme() }, node: <><Sun size={15} aria-hidden />Switch light or dark</> },
     { v: 'Settings preferences', on: () => { setOpen(false); openSettings() }, node: <><SlidersHorizontal size={15} aria-hidden />Settings</> },
+    /* the installed app has no Reload button of its own */
+    { v: 'Refresh reload update latest run', on: () => location.reload(), node: <><RefreshCw size={15} aria-hidden />Refresh<span className="ml-auto text-[12px] text-fg2">load the latest run</span></> },
   ]
   const actHits = search(acts.map(a => ({ hay: a.v.toLowerCase(), x: a })), dq)
   /* the matching is ours, so the first item is selected here each time the results change: Enter opens the best match */
@@ -107,16 +109,18 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 grid place-items-start justify-center bg-black/50 px-3 pt-[10vh] max-[599px]:pt-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .15 }} onClick={() => setOpen(false)}>
+        <motion.div className="fixed inset-0 z-50 grid place-items-start justify-center bg-black/50 px-3 pt-[10vh] max-[899px]:p-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .15 }} onClick={() => setOpen(false)}>
           <motion.div ref={box} role="dialog" aria-modal="true" aria-label="Search and go to" initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18, ease: EASE }} onClick={e => e.stopPropagation()}
-            className="w-[min(640px,calc(100vw-24px))] overflow-hidden rounded-r3 border border-line2 bg-s1 shadow-[var(--shadow)]">
+            className="w-[min(640px,calc(100vw-24px))] overflow-hidden rounded-r3 border border-line2 bg-s1 shadow-[var(--shadow)] max-[899px]:h-[100dvh] max-[899px]:w-screen max-[899px]:rounded-none max-[899px]:border-0">
             <Command label="Search WarWatch" loop shouldFilter={false} value={sel} onValueChange={setSel}>
               <div className="flex items-center gap-2.5 border-b border-line px-4">
                 <Search size={16} className="shrink-0 text-fg2" aria-hidden />
                 <Command.Input autoFocus value={q} onValueChange={setQ} placeholder="Go to a theatre, place, base, signal or report" className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg2" />
-                <kbd className="shrink-0 rounded-[4px] border border-line2 px-1.5 py-0.5 font-mono text-[10.5px] leading-none text-fg2">esc</kbd>
+                {/* a way out you can press: Cancel on a phone, the esc key's label as a button on a laptop (proposal 26) */}
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close search" className="tap shrink-0 rounded-[4px] border border-line2 px-1.5 py-1 font-mono text-[11px] leading-none text-fg2 hover:border-fg3 hover:text-fg max-[899px]:hidden">esc</button>
+                <button type="button" onClick={() => setOpen(false)} className="tap h-9 shrink-0 px-1 text-[14px] font-medium text-fg min-[900px]:hidden">Cancel</button>
               </div>
-              <Command.List className="scroll-thin max-h-[min(56vh,520px)] overflow-y-auto p-2 max-[599px]:max-h-[calc(100dvh-140px)]">
+              <Command.List className="scroll-thin max-h-[min(56vh,520px)] overflow-y-auto p-2 max-[899px]:max-h-[calc(100dvh-49px)]">
                 {dq && !actHits.length && !theatres.length && !places.length && !bases.length && !sigHits.length && !reports.length && !terms.length && !(dq.length >= 2 && sigs.isPending) &&
                   <div className="px-3 py-7 text-center text-[13px] leading-[1.5] text-fg2" role="status">Nothing matches “{q.trim()}”.<br />Try a country, a base, a source such as NOTAM, or a word such as tripwire.</div>}
                 {actHits.length > 0 && <Command.Group heading="Go to" className={grp}>
@@ -152,7 +156,7 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
                     <BookOpen size={15} aria-hidden /><span className="min-w-0 flex-1 truncate">{TERMS[k].term}<span className="ml-2 text-[12px] text-fg2 max-[459px]:hidden">{TERMS[k].says.split(/[.:]/)[0]}</span></span></Command.Item>)}
                 </Command.Group>}
               </Command.List>
-              <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-[11.5px] text-fg2 max-[599px]:hidden" aria-hidden>
+              <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-[11.5px] text-fg2 max-[899px]:hidden pointer-coarse:hidden" aria-hidden>
                 <span><kbd className="font-mono">↑</kbd> <kbd className="font-mono">↓</kbd> to move</span><span className="inline-flex items-center gap-1"><CornerDownLeft size={11} /> to open</span><span><kbd className="font-mono">esc</kbd> to close</span>
               </div>
             </Command>

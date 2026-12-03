@@ -5,7 +5,7 @@ import { asset, shortDate, short, heatColour, routeHref, useLiveMap, type Brief,
 import { Failed, Explain, Shape } from './ui'
 import { usePrefs, fmtDist } from './settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
-import { StatusFilter, ContactSheet, Segs, Drawer, DrawerClose, Pager, usePager, useArrowKeys, takeIntent } from './pane'
+import { StatusFilter, ContactSheet, Segs, Drawer, DrawerClose, Pager, usePager, useArrowKeys, takeIntent, useBackCloses } from './pane'
 
 /* Ground: every watched base as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
    holds near each sea chokepoint. Everything here reads map/live.json. */
@@ -45,6 +45,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
   const step = (d: number) => order.length && setPick(order[(at + d + order.length) % order.length].id)
   useArrowKeys(tab === 'bases' && order.length > 1, () => step(-1), () => step(1))
   const [peek, setPeek] = useState(false)
+  useBackCloses(peek && phone, () => setPeek(false))   // Back closes the picked base first (proposal 26)
   const ths = useMemo(() => brief.theatres.map(t => [t.id, short(t.name), bases.filter(b => b.theatres.includes(t.id)).length] as const).filter(x => x[2] > 0), [brief, bases])
   const nChecks = useMemo(() => new Set((live?.fires || []).filter(x => x.images?.a).map(x => x.images!.a)).size, [live])
   const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num opacity-70">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num opacity-70">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num opacity-70">{nChecks}</span></>]]} />
@@ -69,7 +70,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
       </div>
     </section>
   </div>
-  const body = !live ? (lq.isError ? <Failed what="the map data" error={lq.error} /> : <Shape kind="tiles" n={12} />)
+  const body = !live ? (lq.isError ? <Failed what="the map data" error={lq.error} retry={() => lq.refetch()} back={['Back to World', () => go({ v: 'brief' })]} className="" /> : <Shape kind="tiles" n={12} />)
     : tab === 'chokepoints' ? <Chokepoints live={live} brief={brief} go={go} phone={phone} />
     : tab === 'heat' ? <Heat live={live} brief={brief} go={go} phone={phone} />
     : <div className="flex min-h-0 flex-1 flex-col gap-3">

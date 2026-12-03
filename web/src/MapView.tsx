@@ -1,5 +1,6 @@
 import { gradeAll, gradeClass, GRADE_WORD, GRADE_SAYS } from './grade'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useBackCloses } from './pane'
 import * as maplibregl from 'maplibre-gl'
 import { Protocol, PMTiles } from 'pmtiles'
 import { X, Layers as LayersIcon, Flame, Plane, Ship, TriangleAlert, Satellite, ExternalLink, ImageIcon, Maximize2, PlaneLanding, Radar, Anchor, Plus, Minus, Scan, Map as MapIcon, Globe, Newspaper } from 'lucide-react'
@@ -108,6 +109,7 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
   const primary = useMemo(() => { const m: Record<string, string> = {}; if (live) for (const t of brief.theatres) { const c = live.theatres[t.id]?.countries?.[0]; if (c) m[c] = t.id } return m }, [brief, live])
   const pick = useRef(onPick); pick.current = onPick
   const [peek, setPeek] = useState<Peek | null>(null)
+  useBackCloses(!!peek, () => setPeek(null))   // Back closes a map card first (proposal 26)
   const [basemap, setBasemap] = useState(false)
   /* below tablet width the legend chips give way to a Layers button and a sheet of the same switches */
   const [sheet, setSheet] = useState(false)

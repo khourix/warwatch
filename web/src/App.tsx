@@ -11,10 +11,12 @@ import { ReplayProvider, replayWords, replayHead } from './replay'
 import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
-import { Wordmark, Mark, Failed, copyText, Boundary, Shape } from './ui'
-import { Segs, CoachMark, Drawer, DrawerClose, EASE, T } from './pane'
+import { Wordmark, Mark, Failed, copyText, Boundary, Shape, useOnline } from './ui'
+import { NotFound } from './notfound'
+import { Segs, CoachMark, Drawer, DrawerClose, EASE, T, useBackCloses, overlayStack } from './pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from './layers'
-import { useBrief, useLiveMap, currentRoute, legacyHash, hashIsLegacy, routeHref, parseGen, shortDate, type Brief, type Route } from './data'
+import { useQueryClient } from '@tanstack/react-query'
+import { useBrief, useLiveMap, currentRoute, legacyHash, hashIsLegacy, routeHref, parseGen, shortDate, ROOT, type Brief, type Route } from './data'
 
 /* The board paints from brief.json first; the map library (most of the download) and the pages other than World load after. */
 const MapView = lazy(() => import('./MapView').then(m => ({ default: m.MapView })))
@@ -45,6 +47,8 @@ const NAV: Nav = [['brief', 'World', Globe], ['signals', 'Signals', Activity], [
    The address changes in place (replaceState), so these never add steps to Back. */
 const onWatch = (r: Route) => r.v === 'brief' || r.v === 'map' || r.v === 'theatre' || r.v === 'base'
 const query = () => { try { return new URLSearchParams(location.search) } catch { return new URLSearchParams() } }
+/* a ?d= the timeline does not keep (outside the 30 days, or not a date) is said in a toast, not dropped in silence (proposal 28) */
+const badDay = (brief: Brief): string | null => { const d = query().get('d'); return d && !dayFromAddress(brief) ? d : null }
 function dayFromAddress(brief: Brief): string | null {
   const d = query().get('d'); if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null
   /* the timeline's own days (watch.tsx Timeline): the 29 before today; today is live */
@@ -61,7 +65,11 @@ function Main() {
   const brief = useBrief()
   if (brief.isPending) return <div className="grid h-full place-items-center text-fg3"><Mark size={40} /></div>
   /* a failed refresh keeps the data it has (the late banner says how old it is); only a first load that fails shows the error */
-  if (!brief.data) return <Failed what="the brief" error={brief.error} />
+  if (!brief.data) return (
+    <div className="grid h-full place-items-center bg-bg px-4 text-fg">
+      <div className="w-full max-w-[440px]"><Wordmark /><Failed what="the latest WarWatch run" error={brief.error} retry={() => brief.refetch()} className="mt-4" /></div>
+    </div>
+  )
   return <Shell brief={brief.data} />
 }
 
@@ -75,11 +83,20 @@ function Shell({ brief }: { brief: Brief }) {
   const live = useLiveMap(liveOn).data
   const bp = useBreakpoint(), wide = bp >= 1, roomy = bp >= 2
   /* where the address points; a link from before the switch-over (#iran, #/theatre/iran) moves to its path, an unknown theatre to World */
+  /* An address that names nothing (an unknown theatre, tab or page) opens the Not found page and keeps the address as typed
+     (proposal 28). The wall under 900 px wide opens World (proposal 29). */
   const fromLocation = useCallback((): Route => {
     const old = hashIsLegacy() ? legacyHash(location.hash) : null
     let r = old || currentRoute()
-    if (r.v === 'theatre' && !brief.theatres.some(t => t.id === (r as { id: string }).id)) r = { v: 'brief' }
-    if (old || new URL(routeHref(r)).pathname !== location.pathname) history.replaceState(null, '', new URL(routeHref(r)).pathname + location.search + new URL(routeHref(r)).hash)
+    const rel = location.pathname.startsWith(new URL(ROOT).pathname) ? location.pathname.slice(new URL(ROOT).pathname.length) : location.pathname
+    const known = (id: string) => brief.theatres.some(t => t.id === id)
+    if (!old && /^next(\/|$)/.test(rel)) r = { v: 'brief' }                    // the old preview's address
+    else if (r.v === 'theatre' && !known(r.id)) { if (old) r = { v: 'brief' }; else return { v: 'notfound', kind: 'theatre', id: r.id } }
+    else if (r.v === 'theatre' && r.tab && !THEATRE_TABS.includes(r.tab)) return { v: 'notfound', kind: 'page', id: '/' + rel }
+    else if (r.v === 'signals' && r.th && !known(r.th)) return { v: 'notfound', kind: 'theatre', id: r.th }
+    if (r.v === 'wall' && innerWidth < 900) r = { v: 'brief' }
+    const sp = new URLSearchParams(location.search); if (r.v === 'brief') sp.delete('s')
+    if (old || new URL(routeHref(r)).pathname !== location.pathname) history.replaceState(history.state, '', new URL(routeHref(r)).pathname + location.search + new URL(routeHref(r)).hash)
     return r
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
@@ -110,7 +127,13 @@ function Shell({ brief }: { brief: Brief }) {
     /* ?s=<id> is the signal open on the Signals page: it stays while the page does, and goes when the page is left */
     const sp = new URLSearchParams(location.search); if (r.v !== 'signals') sp.delete('s')
     const qs = sp.toString(), u = new URL(routeHref(r)); u.search = qs ? '?' + qs : ''; const href = u.href   // a glossary term stays the anchor, after the query
-    if (location.href !== href) history[replace ? 'replaceState' : 'pushState'](null, '', href)
+    /* from inside something open (search, a signal, a sheet), the new page takes that open thing's step in history, so Back
+       returns to the page it was opened over, not to the open thing (proposal 26) */
+    if (location.href !== href) {
+      if (replace) history.replaceState(history.state, '', href)
+      else if (overlayStack().length) history.replaceState(null, '', href)
+      else history.pushState(null, '', href)
+    }
     setRoute(r)
   }, [])
   /* followed theatres: a notification when fresh data shows a level rise or a new tripwire there (follow.ts); never from a replay */
@@ -135,14 +158,36 @@ function Shell({ brief }: { brief: Brief }) {
   }, [route, layers, day])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.startsWith('Link copied') ? 3000 : 9000); return () => clearTimeout(t) }, [toast])
   useEffect(() => { const f = () => copyLink(); addEventListener('ww-copy-link', f); return () => removeEventListener('ww-copy-link', f) }, [copyLink])
+  const [bad] = useState(() => badDay(brief))
+  useEffect(() => { const d = bad; if (d) setToast(`No record for ${/^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)) ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : `“${d}”`}. Showing today.`) }, [bad])
+  /* Back closes search and settings before it leaves the page (proposal 26); the hooks live here, not in the sheets, so each opens once */
+  useBackCloses(cmd, () => { setCmd(false); early.current = '' })
+  useBackCloses(settings, () => setSettings(false))
+  useEffect(() => { const f = () => setCmd(true); addEventListener('ww-search', f); return () => removeEventListener('ww-search', f) }, [])
+  /* offline: a thin bar, and every query asks again when the connection returns (proposal 27) */
+  const online = useOnline(), qc = useQueryClient()
+  useEffect(() => { if (online) qc.invalidateQueries() }, [online, qc])
 
   /* the bell: World, What changed, only what is new since the last visit */
   const openChanges = useCallback(() => { setDay(null); setKind('key'); if (since?.fresh.size) setNewOnly(true); setSide('changes'); go({ v: 'brief' }) }, [since, go])
 
-  /* the tour: four steps, once, on the first visit; the Guide can start it again (ww-tour) */
-  const [tour, setTour] = useState<number | null>(() => { try { return localStorage.getItem('ww-toured') || localStorage.getItem('ww-hinted') ? null : 0 } catch { return null } })
-  useEffect(() => { const f = () => { setSide('theatres'); go({ v: 'brief' }); setTour(0) }; addEventListener('ww-tour', f); return () => removeEventListener('ww-tour', f) }, [go])
-  const endTour = useCallback(() => { try { localStorage.setItem('ww-toured', '1') } catch { /* private mode */ } setTour(null) }, [])
+  /* The tour: four steps, once, on the first visit; the Guide can start it again (ww-tour). It starts by itself only on World. A
+     first visit through a link to any other page keeps that page and offers the tour in a card (proposal 25). When the tour ends or
+     is skipped, the page it started from comes back. */
+  const firstVisit = useState(() => { try { return !(localStorage.getItem('ww-toured') || localStorage.getItem('ww-hinted')) } catch { return false } })[0]
+  const [tour, setTour] = useState<number | null>(() => firstVisit && route.v === 'brief' ? 0 : null)
+  const [offer, setOffer] = useState(() => firstVisit && route.v !== 'brief' && route.v !== 'wall')
+  const tourFrom = useRef<Route | null>(firstVisit && route.v === 'brief' ? route : null)
+  const routeNow = useRef(route); routeNow.current = route
+  const startTour = useCallback(() => { tourFrom.current = routeNow.current; setOffer(false); setSide('theatres'); setTour(0) }, [])
+  useEffect(() => { addEventListener('ww-tour', startTour); return () => removeEventListener('ww-tour', startTour) }, [startTour])
+  const endTour = useCallback(() => {
+    try { localStorage.setItem('ww-toured', '1') } catch { /* private mode */ }
+    setTour(null); setOffer(false)
+    const from = tourFrom.current; tourFrom.current = null
+    if (from && JSON.stringify(from) !== JSON.stringify(routeNow.current)) go(from)
+  }, [go])
+  const notNow = useCallback(() => { try { localStorage.setItem('ww-hinted', '1') } catch { /* private mode */ } setOffer(false) }, [])
 
   useEffect(() => {
     const f = () => setRoute(fromLocation())
@@ -171,13 +216,13 @@ function Shell({ brief }: { brief: Brief }) {
     }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [cmd, route, go, day, newOnly, live])
-  useEffect(() => { document.title = route.v === 'theatre' ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id} · WarWatch` : route.v === 'base' ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
-    : route.v === 'brief' ? 'WarWatch' : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Track record', map: 'Map', glossary: 'Guide', wall: 'Wall' }[route.v]} · WarWatch` }, [route, brief, live])
+  useEffect(() => { document.title = document.documentElement.dataset.nf ? 'Not found · WarWatch' : route.v === 'theatre' ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id} · WarWatch` : route.v === 'base' ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
+    : route.v === 'brief' ? 'WarWatch' : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Track record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · WarWatch` }, [route, brief, live])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
   const dossier = route.v === 'theatre' || route.v === 'base'
-  const page = route.v === 'signals' || route.v === 'signal' || route.v === 'record' || route.v === 'ground' || route.v === 'glossary'
+  const page = route.v === 'signals' || route.v === 'signal' || route.v === 'record' || route.v === 'ground' || route.v === 'glossary' || route.v === 'notfound'
   /* the board marks the open theatre, or the theatre of the open base */
   const sel = route.v === 'theatre' ? route.id : route.v === 'base' ? live?.bases.find(b => b.id === route.id)?.theatres[0] ?? null : null
   const navActive = (k: string) => route.v === k || (k === 'brief' && (route.v === 'map' || dossier)) || (k === 'signals' && route.v === 'signal')
@@ -193,6 +238,7 @@ function Shell({ brief }: { brief: Brief }) {
           {route.v === 'ground' && <GroundView brief={brief} live={live} go={go} phone={!wide} />}
           {route.v === 'record' && <RecordView brief={brief} go={go} phone={!wide} />}
           {route.v === 'glossary' && <GlossaryView go={go} term={route.term} brief={brief} phone={!wide} />}
+          {route.v === 'notfound' && <NotFound kind={route.kind} id={route.id} go={go} phone={!wide} />}
         </Suspense></Boundary>
       </motion.div>
     </AnimatePresence>
@@ -209,7 +255,10 @@ function Shell({ brief }: { brief: Brief }) {
     {cmdSeen && <Boundary what="the search" float><Suspense fallback={null}><CommandMenu open={cmd} setOpen={setCmd} early={early} go={go} toggleTheme={toggleTheme} openSettings={() => setSettings(true)} copyLink={copyLink} brief={brief} live={live} /></Suspense></Boundary>}
     <Boundary what="the settings" float><SettingsSheet open={settings} onClose={() => setSettings(false)} go={go} /></Boundary>
     <Boundary what="the follow prompt" quiet><FollowPrompt names={Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))} /></Boundary>
-    {tour != null && !page && <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />}
+    {tour != null && <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />}
+    {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={!wide} />}
+    {!online && <div role="status" className="fixed inset-x-0 top-0 z-[70] flex h-7 items-center justify-center gap-2 bg-s3 px-3 text-[12px] text-fg shadow-[var(--shadow)]">
+      <i className="h-1.5 w-1.5 rounded-full bg-z2" aria-hidden />Offline. Showing the run of {brief.generated.slice(11, 16)} UTC</div>}
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[84px] z-[60] flex justify-center px-4 min-[900px]:bottom-6">
       <AnimatePresence>{toast && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }}
         className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-[12.5px] text-fg shadow-[var(--shadow)]">{toast}</motion.p>}</AnimatePresence>
@@ -226,7 +275,7 @@ function Shell({ brief }: { brief: Brief }) {
 
   if (route.v === 'wall') return (
     <MotionConfig reducedMotion={mc}>
-      <div className="h-full bg-bg"><Boundary what="the wall"><Suspense fallback={<div className="grid h-full place-items-center text-fg3"><Mark size={40} /></div>}><Wall brief={brief} live={live} /></Suspense></Boundary></div>
+      <div className="h-full bg-bg"><Boundary what="the wall"><Suspense fallback={<div className="grid h-full place-items-center text-fg3"><Mark size={40} /></div>}><Wall brief={brief} live={live} go={go} /></Suspense></Boundary></div>
       {overlays}
     </MotionConfig>
   )
@@ -329,6 +378,22 @@ function Shell({ brief }: { brief: Brief }) {
     </MotionConfig>
   )
 }
+const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
+
+/* the tour, offered on a first visit that did not start on World: a card at the foot that takes nothing over (proposal 25) */
+function TourOffer({ start, later, phone }: { start: () => void; later: () => void; phone: boolean }) {
+  return (
+    <motion.aside role="dialog" aria-label="A tour of WarWatch" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.arrive, ease: EASE }}
+      className={`fixed z-[55] rounded-r3 border border-line2 bg-s2 p-3.5 text-fg shadow-[var(--shadow)] ${phone ? 'inset-x-3 bottom-[76px]' : 'bottom-5 right-5 w-[340px]'}`}>
+      <p className="text-[14px] font-semibold">New to WarWatch?</p>
+      <p className="mt-1 text-[13px] leading-[1.45] text-fg2">Four short steps show how to read the board, the map and a theatre. You come back here after.</p>
+      <div className="mt-3 flex gap-2">
+        <button onClick={start} className="tap h-9 rounded-r2 bg-sel px-3.5 text-[13px] font-medium text-selink">Take the tour</button>
+        <button onClick={later} className="tap h-9 rounded-r2 border border-line2 px-3.5 text-[13px] text-fg">Not now</button>
+      </div>
+    </motion.aside>
+  )
+}
 const ROUND = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] text-fg2 backdrop-blur'
 
 /* A rail entry: icon over a short label, so nothing on the rail has to be guessed. The box never changes size; only colour moves. */
@@ -382,5 +447,5 @@ function Tour({ step, setStep, end, brief, go, phone, setSide }: { step: number;
   ]
   useEffect(() => { steps[step]?.[3]() }, [step])
   const s = steps[step]; if (!s) return null
-  return <CoachMark target={s[0]} step={step + 1} of={steps.length} title={s[1]} body={s[2]} onBack={step ? () => setStep(step - 1) : undefined} onNext={() => step === steps.length - 1 ? (end(), go({ v: 'brief' })) : setStep(step + 1)} onClose={end} last={step === steps.length - 1} />
+  return <CoachMark target={s[0]} step={step + 1} of={steps.length} title={s[1]} body={s[2]} onBack={step ? () => setStep(step - 1) : undefined} onNext={() => step === steps.length - 1 ? end() : setStep(step + 1)} onClose={end} last={step === steps.length - 1} />
 }

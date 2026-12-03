@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useBackCloses } from './pane'
 import { motion, AnimatePresence } from 'motion/react'
 import { useRecord, parseGen, type Brief, type Route } from './data'
 import { usePrefs, fmtTime } from './settings'
@@ -29,6 +30,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
   const age = useAge(brief), late = age > lateAfter(brief)
   const sources = brief.health?.sources || []
   const [open, setOpen] = useState(false)
+  useBackCloses(open, () => setOpen(false))   // Back closes the readout first (proposal 26)
   const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null)
   const rec = useRecord(open)
   useEffect(() => {

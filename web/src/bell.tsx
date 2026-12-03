@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useBackCloses } from './pane'
 import { motion, AnimatePresence } from 'motion/react'
 import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp } from 'lucide-react'
 import { ago, daysBetween, parseGen, feedDetail, isKey, type Brief, type FeedItem, type LiveMap, type Route } from './data'
@@ -37,6 +38,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
   const all = useMemo(() => notes(brief, live), [brief, live])
   const [read, setRead] = useState(load)
   const [open, setOpen] = useState(false)
+  useBackCloses(open, () => setOpen(false))   // Back closes the list first (proposal 26)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Key')
   const box = useRef<HTMLDivElement>(null)
   const fresh = (n: Note) => n.live || daysBetween(now, n.date) <= 1

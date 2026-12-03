@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 export type Level = 'Normal' | 'Watch' | 'Elevated' | 'Critical'
 export type LonLat = [number, number]
 export type Route = { v: 'brief' } | { v: 'theatre'; id: string; tab?: string } | { v: 'base'; id: string } | { v: 'signal'; id: string } | { v: 'signals'; th?: string } | { v: 'record' } | { v: 'map' } | { v: 'ground' } | { v: 'glossary'; term?: string } | { v: 'wall' }
+  | { v: 'notfound'; kind: 'page' | 'theatre' | 'base' | 'signal'; id?: string }
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
    none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a build-up level change. */
 export type FeedItem = { date: string; kind: 'tell' | 'base' | 'fire' | 'official' | 'level'; theatre: string; title: string; detail: string; to: { view: string; id: string; tab?: string }; tier?: 'key' | 'routine' }
@@ -239,7 +240,7 @@ export function parsePath(rel: string): Route {
   if (p[0] && !VIEWS.includes(p[0])) return { v: 'theatre', id: p[0], tab: p[1] }
   return { v: 'brief' }
 }
-export const routePath = (r: Route) => r.v === 'brief' ? '' : r.v === 'theatre' ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
+export const routePath = (r: Route) => r.v === 'brief' ? '' : r.v === 'notfound' ? location.pathname.slice(new URL(ROOT).pathname.length).replace(/^\//, '') : r.v === 'theatre' ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
   : r.v === 'base' || r.v === 'signal' ? `${r.v}/${encodeURIComponent(r.id)}/` : r.v === 'signals' ? `signals/${r.th ? r.th + '/' : ''}`
   : r.v === 'glossary' && r.term ? `glossary/#${r.term}` : `${r.v}/`
 export const routeHref = (r: Route) => new URL(routePath(r), ROOT).href

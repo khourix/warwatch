@@ -6,6 +6,7 @@ import { useBase, asset, baseState, shortDate, short, emergency,
 import { Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape } from './ui'
 import { Crumbs, Tile } from './views'
 import { Pager, Keys, Swipe, Segs, usePager, useArrowKeys } from './pane'
+import { NotFound } from './notfound'
 
 /* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
    theatres/<id>.json (aircraft48h) and bases/<id>.json. */
@@ -181,7 +182,10 @@ export function BaseView({ id, brief, live, go, phone = false }: { id: string; b
   const name = (q.data?.name || mb?.name || 'Base').split(',')[0]
   const crumbs = <Crumbs back={back} items={[['World', { v: 'brief' }], ...(region ? [[region] as [string]] : []), ...(th && thName ? [[thName, { v: 'theatre', id: th, tab: 'ground' }] as [string, Route]] : []), [name]]} go={go} />
   if (q.isPending) return <div className="flex h-full min-h-0 flex-col">{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">{mb?.name || 'Base'}</h1><div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] max-[899px]:grid-cols-1"><Shape kind="block" /><Shape kind="rows" n={5} /></div></div>
-  if (q.isError && !mb) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">Base</h1><Failed what="this base" error={q.error} /></>
+  /* a base the map does not list and whose file is not there was never watched: say so (proposal 28), not "could not load" */
+  if (q.isError && !mb && live && /HTTP 404/.test(String(q.error))) return <NotFound kind="base" id={id} go={go} phone={phone} />
+  if (q.isError && !mb && !live) return <div className="flex h-full min-h-0 flex-col">{crumbs}<Shape kind="block" /></div>
+  if (q.isError && !mb) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold tracking-[-0.028em]">Base</h1><Failed what="this base" error={q.error} retry={() => q.refetch()} back={[th && thName ? `Back to ${thName}` : 'Back to World', () => go(back)]} /></>
   return q.data ? <BaseFull b={q.data} mb={mb} crumbs={crumbs} th={th} thName={thName} go={go} phone={phone} /> : <BaseLite b={mb!} crumbs={crumbs} />
 }
 

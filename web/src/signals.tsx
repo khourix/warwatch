@@ -3,7 +3,8 @@ import { Search, ExternalLink, X } from 'lucide-react'
 import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
   type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
 import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape } from './ui'
-import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent } from './pane'
+import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent, useBackCloses } from './pane'
+import { NotFound } from './notfound'
 import { Crumbs, zMark } from './views'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
@@ -72,17 +73,19 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
       .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)))
   }, [all, dq, g, t, only, brief])
   const open = all.find(s => s.id === sel)
-  /* the open signal in the address (?s=<id>), without a history entry of its own; /signal/<id>/ becomes /signals/?s=<id> */
+  const close0 = useCallback(() => setSel(null), [])
+  const close = close0
+  /* The open signal is in the address (?s=<id>) and takes one step in history, so Back closes it before it leaves Signals
+     (proposal 26). /signal/<id>/ opens over /signals/: Back from it lands on the list. ↑ ↓ change the id in place. */
+  const sansS = () => { const u = new URL(openId ? routeHref({ v: 'signals', th }) : location.href); u.searchParams.delete('s'); return u.href }
+  const withS = (id: string) => { const u = new URL(sansS()); u.searchParams.set('s', id); return u.href }
+  const openRef = useRef(open); openRef.current = open
+  useBackCloses(!!open, close0, { base: sansS, href: () => withS(openRef.current!.id) })
   useEffect(() => {
-    if (sq.isPending) return
-    const want = open ? open.id : null
-    if (openId && !open) return
-    if (openId) { go({ v: 'signals' }, true); }
+    if (!open) return
     const u = new URL(location.href)
-    if (u.searchParams.get('s') === want) return
-    if (want) u.searchParams.set('s', want); else u.searchParams.delete('s')
-    history.replaceState(history.state, '', u.href)
-  }, [open, sq.isPending])
+    if (u.searchParams.get('s') !== open.id) { u.searchParams.set('s', open.id); history.replaceState(history.state, '', u.href) }
+  }, [open])
   /* a grid square filters by theatre (the address, so Back undoes it) and by group */
   const gFrom = useRef<string | null>(null)
   const pick = useCallback((id: string, gr: Group) => {
@@ -91,7 +94,6 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
   }, [t, g, go, phone])
   useEffect(() => { if (gFrom.current && gFrom.current !== t) { gFrom.current = null; setG(null) } }, [t])
   const pickG = useCallback((x: Group | null) => { gFrom.current = null; setG(x) }, [])
-  const close = useCallback(() => setSel(null), [])
   /* ↑ ↓ in the drawer step through the list as filtered */
   const at = open ? list.findIndex(s => s.id === open.id) : -1
   useArrowKeys(!!open, () => at > 0 && setSel(list[at - 1].id), () => at >= 0 && at < list.length - 1 && setSel(list[at + 1].id), 'y')
@@ -116,7 +118,9 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
     {open && <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto"><SignalDetail key={open.id} s={open} brief={brief} go={go} onClose={close} /></div>}
     {open && <div className="flex h-10 shrink-0 items-center justify-between border-t border-line px-5"><Keys items={[[['↑', '↓'], 'next signal'], [['Esc'], 'close']]} /><span className="num text-[11.5px] text-fg3">{at + 1} of {list.length}</span></div>}
   </Drawer>
-  if (sq.isError && !sq.data) return <Failed what="the signals" error={sq.error} />
+  /* /signal/<id>/ for a signal this run does not have says so (proposal 28) */
+  if (openId && sq.data && !open && sel === openId) return <NotFound kind="signal" id={openId} go={go} phone={phone} />
+  if (sq.isError && !sq.data) return <Failed what="the signals" error={sq.error} retry={() => sq.refetch()} back={['Back to World', () => go({ v: 'brief' })]} />
   if (phone) return (
     <div className="relative flex h-full min-h-0 flex-col">
       <div className="shrink-0 px-4 pt-3">
@@ -457,7 +461,7 @@ export function SignalView({ id, brief, go }: { id: string; brief: Brief; go: Go
   const back: Route = s && inTheatre ? { v: 'theatre', id: s.theatre, tab: 'signals' } : { v: 'signals' }
   const crumbs = <Crumbs back={back} items={[['Signals', { v: 'signals' }], ...(s && inTheatre ? [[where(brief, s.theatre), { v: 'theatre', id: s.theatre, tab: 'signals' }] as [string, Route]] : []), ['Signal']]} go={go} />
   if (sq.isPending) return <>{crumbs}<Shape kind="rows" n={6} /></>
-  if (sq.isError && !sq.data) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold">Signal</h1><Failed what="the signals" error={sq.error} /></>
+  if (sq.isError && !sq.data) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold">Signal</h1><Failed what="the signals" error={sq.error} retry={() => sq.refetch()} /></>
   if (!s) return <>{crumbs}<h1 className="px-5 pt-2 text-[23px] font-semibold">Signal</h1><p className="px-5 py-4 text-[13px] text-fg3">No signal called “{id}” in this run.</p></>
   return <>{crumbs}<SignalDetail s={s} brief={brief} go={go} page /></>
 }

@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type ErrorInfo } from 'react'
 import { createPortal } from 'react-dom'
-import { Link2 } from 'lucide-react'
+import { Link2, ArrowRight } from 'lucide-react'
 import { levelVar, levelWord, zColor, routeHref, shortDate, parseGen, NOW_WORD, type Now, type Level, type Route } from './data'
 import { term, type TermKey } from './glossary'
 import { usePrefs, fmtTime } from './settings'
@@ -267,8 +267,47 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
   }
 }
 
-export function Failed({ what, error }: { what: string; error: unknown }) {
-  return <div className="m-5 rounded-xl border border-line bg-raised px-3.5 py-3 text-[13px] text-fg2">Could not load {what}. {error instanceof Error ? error.message : ''} The next run rebuilds it within 30 minutes.</div>
+/* When loading fails, say why and offer a way on (proposal 27): what did not load, the likely reason (offline, a file missing
+   from this run, a server error), Try again, and a way back when there is somewhere to go back to. */
+export function failReason(error: unknown): string {
+  const m = error instanceof Error ? error.message : String(error ?? '')
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You are offline. It loads again when the connection returns.'
+  const http = m.match(/HTTP (\d{3})/)
+  if (http && http[1] === '404') return 'The file is missing from this run. The next run, within 30 minutes, usually brings it back.'
+  if (http) return `The server answered with an error (HTTP ${http[1]}). That usually passes within a few minutes.`
+  if (/Failed to fetch|NetworkError|Load failed|network|aborted|timed? ?out/i.test(m)) return 'The connection dropped before it arrived, or you are offline.'
+  if (/JSON|Unexpected (token|end)|not an object/i.test(m)) return 'The file arrived incomplete. Trying again usually fixes it.'
+  return 'Something went wrong while loading it.'
+}
+export function Failed({ what, error, retry, back, className = 'm-5' }: { what: string; error: unknown; retry?: () => void; back?: [string, () => void]; className?: string }) {
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (!busy) return; const t = setTimeout(() => setBusy(false), 4000); return () => clearTimeout(t) }, [busy])
+  return (
+    <div role="alert" className={`${className} rounded-r3 border border-line bg-s2 px-4 py-3`}>
+      <p className="text-[13.5px] font-medium leading-[1.4] text-fg">Could not load {what}.</p>
+      <p className="mt-0.5 text-[12.5px] leading-[1.45] text-fg2">{failReason(error)}</p>
+      {(retry || back) && <div className="mt-2.5 flex flex-wrap gap-2">
+        {retry && <button type="button" disabled={busy} onClick={() => { setBusy(true); retry() }} className="tap min-h-9 rounded-r2 bg-sel px-3 text-[12.5px] font-medium text-selink disabled:opacity-60">{busy ? 'Trying again…' : 'Try again'}</button>}
+        {back && <button type="button" onClick={back[1]} className="tap min-h-9 rounded-r2 border border-line2 px-3 text-[12.5px] text-fg hover:border-fg3">{back[0]}</button>}
+      </div>}
+    </div>
+  )
+}
+/* the connection as the browser reports it */
+export function useOnline() {
+  const [on, setOn] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
+  useEffect(() => { const up = () => setOn(true), down = () => setOn(false); addEventListener('online', up); addEventListener('offline', down); return () => { removeEventListener('online', up); removeEventListener('offline', down) } }, [])
+  return on
+}
+
+/* The door at the end of a page (proposal 18, rule 5): reaching the bottom is never a stop */
+export function Door({ to, go, label, sub, className = '' }: { to: Route; go: (r: Route) => void; label: ReactNode; sub?: ReactNode; className?: string }) {
+  return (
+    <Lnk to={to} go={go} className={`group mt-4 flex min-h-14 items-center gap-3 rounded-r3 border border-line2 bg-s2 px-4 py-3 text-left transition-colors duration-[120ms] hover:border-fg3 ${className}`}>
+      <span className="min-w-0 flex-1"><span className="eyebrow block">Next</span><span className="mt-1 block text-[15px] font-medium leading-[1.25] text-fg">{label}</span>{sub && <span className="mt-0.5 block text-[12px] leading-[1.35] text-fg2">{sub}</span>}</span>
+      <ArrowRight size={18} aria-hidden className="shrink-0 text-fg2 transition-transform duration-[120ms] group-hover:translate-x-0.5" />
+    </Lnk>
+  )
 }
 
 /* the Now answer as a mark and a word, in the ivory kept for things that happened; the mark reads without colour */
