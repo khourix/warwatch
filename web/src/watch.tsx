@@ -39,7 +39,10 @@ export function Status({ brief }: { brief: Brief }) {
   const up = above(brief), near = closest(brief), n = brief.theatres.length
   const sep = <i className="mx-2 inline-block h-3.5 w-px translate-y-[2px] bg-line2" aria-hidden />
   if (up.length) return <><b className="font-medium text-fg">{up.length} of {n} theatres at Watch or above</b>{sep}<span>{up.slice(0, 3).map((t, i) => <span key={t.id}>{i > 0 && ' · '}<span className="whitespace-nowrap">{short(t.name)}, {t.level}</span></span>)}{up.length > 3 ? ' …' : ''}</span></>
-  return <><b className="font-medium text-fg">{n} of {n} theatres steady</b>{near && <>{sep}<span>{underLine(brief, near) ? `Closest to Watch: ${short(near.name)}, ${wholeScore(near.score!)} against 50` : `Highest reading: ${short(near.name)}, ${wholeScore(near.score!)}`}</span></>}</>
+  return <><b className="font-medium text-fg">{n} of {n} theatres steady</b>{near && <span>{sep}{/* shortened, never cut, as the bar narrows (proposal 32) */}
+    <span className="max-[1439px]:hidden">{underLine(brief, near) ? `Closest to Watch: ${short(near.name)}, ${wholeScore(near.score!)} against 50` : `Highest reading: ${short(near.name)}, ${wholeScore(near.score!)}`}</span>
+    <span className="max-[1199px]:hidden min-[1440px]:hidden">{underLine(brief, near) ? 'Closest to Watch' : 'Highest'}: {short(near.name)}, {wholeScore(near.score!)}</span>
+    <span className="min-[1200px]:hidden">{underLine(brief, near) ? 'Closest' : 'Highest'}: {short(near.name)} {wholeScore(near.score!)}</span></span>}</>
 }
 
 /* ---------------------------------------------------------------- the dispatch card */
@@ -179,7 +182,7 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
    is not steady. Each row: what is happening now (the mark), the name and its lit tripwires, the five group bars, the last 30 days of
    the reading, the reading on its bar, the number and its change over 7 days. The rows scroll inside the board when followed theatres
    or a short window push them past the screen; the page itself never does. */
-export function Board({ brief, sel, go, order, setOrder, keys = true, limit }: { brief: Brief; sel: string | null; go: Go; order: Order; setOrder: (o: Order) => void; keys?: boolean; limit?: number }) {
+export function Board({ brief, sel, go, order, setOrder, keys = true, limit, flow = false }: { brief: Brief; sel: string | null; go: Go; order: Order; setOrder: (o: Order) => void; keys?: boolean; limit?: number; flow?: boolean }) {
   const first = useRef(true)
   useEffect(() => { first.current = false }, [])
   const rp = useReplay()
@@ -194,27 +197,28 @@ export function Board({ brief, sel, go, order, setOrder, keys = true, limit }: {
   const up = above(brief).length, n = brief.theatres.length
   const row = (t: BriefTheatre, i: number) => <BoardRow key={t.id} t={t} i={i} rise={first.current} on={sel === t.id} at={at === t.id} line={lineSets(brief, t)} go={go} day={rp ? rp.theatres[t.id] : null} />
   return (
-    <section aria-label="Theatres" data-tour="board" className="flex min-h-0 flex-1 flex-col">
+    /* flow (the phone): every theatre in the page's own scroll, rows 48 px tall (styles.css .ww-tall), nothing scrolls inside */
+    <section aria-label="Theatres" data-tour="board" className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1.5 pt-2.5">
         <h2 className="text-[14px] font-semibold tracking-[-0.005em]">Theatres <span className="font-normal text-fg2">{rp ? shortDate(rp.day) : up ? `${n}, ${up} at Watch or above` : `${n}, all steady`}</span></h2>
         <Segs size="sm" label="Order of the board" value={order} onChange={setOrder} items={[['closest', rp ? 'By level' : 'Closest to Watch'], ['region', 'By region']]} />
       </div>
       {/* the column heads, on the row's own grid (BOARD_COLS), so each head sits over its column */}
       {/* the phone's top eight (limit) leave out the heads and the foot: the Guide's live row names each part */}
-      {!limit && <div className={`grid h-[20px] shrink-0 ${BOARD_COLS} items-end pb-1 pl-4 pr-4 text-[11px] text-fg3`} aria-hidden>
+      {!limit && !flow && <div className={`grid h-[20px] shrink-0 ${BOARD_COLS} items-end pb-1 pl-4 pr-4 text-[11px] text-fg3`} aria-hidden>
         <span /><span>Theatre</span>
         <span title="The five signal groups, slowest to move first: Logistics, Markets, People, News, Physical. Taller and warmer is further from usual.">Groups</span>
         <span title="The reading over the last 30 days">30 days</span>
         <span className="col-span-2" title={rp ? 'The 0 to 100 reading is not kept per day.' : `How unusual today's signals are, 0 to 100.${line ? ' The tick is the Watch line at 50.' : ''}`}>{rp ? 'Not kept' : 'Reading'}</span>
         <span className="text-right" title="The reading's change over the last 7 days">7 d</span>
       </div>}
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden'}>
         {pinned.length > 0 && <div role="group" aria-label="Following"><div className="px-4 pb-1 pt-1 text-[11px] font-medium text-fg2">Following</div>{pinned.map(row)}<div className="h-1.5" /></div>}
         {order === 'closest' ? <div role={pinned.length ? 'group' : undefined} aria-label={pinned.length ? 'All theatres' : undefined}>{pinned.length > 0 && <div className="px-4 pb-1 pt-1 text-[11px] font-medium text-fg2">All theatres</div>}{rest(sorted).map(row)}</div>
           : brief.regions.map(r => { const L = rest(r.theatres.map(id => byId[id]).filter(Boolean)); return L.length > 0 && <div key={r.id} role="group" aria-label={r.name}><div className="px-4 pb-1 pt-2 text-[11px] font-medium text-fg3">{r.name}</div>{L.map(row)}</div> })}
         {rp && <p className="mx-4 mb-2 mt-2 text-[11.5px] leading-normal text-fg3">Each theatre's level is the one shown at the first run of {shortDate(rp.day)}{rp.groupsKept ? ', and the five cells are that day\'s signal groups, rebuilt from each signal\'s own history' : rp.groupsPending ? '; the group cells for that day are loading' : '; the group cells for that day could not be loaded'}. {rp.wiresKept ? <>The dot counts the <Explain k="tripwire">tripwires</Explain> lit at that run.</> : <>Which <Explain k="tripwire">tripwires</Explain> were lit that day was not kept.</>} The 0 to 100 reading is not kept per day.</p>}
       </div>
-      {!limit && <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4">
+      {!limit && <div className={`flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 ${flow ? 'h-11' : ''}`}>
         <Keys items={[[['↑', '↓'], 'move'], [['↵'], 'open']]} />
         <button onClick={() => go({ v: 'glossary', term: 'read' })} className="lnk text-[11.5px] text-fg2">How to read a row</button>
       </div>}
@@ -302,7 +306,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
       </button>
       {/* the follow pin sits over the start of the bars on hover or focus; it takes no column, so no name is shortened for it */}
       <button onClick={() => toggle(t.id)} data-follow={t.id} aria-pressed={pin} aria-label={pin ? `Following ${short(t.name)}, press to stop` : `Follow ${short(t.name)}`} title={pin ? `Following ${short(t.name)}. Press to stop.` : `Follow ${short(t.name)}: keep it at the top of the board`}
-        className={`absolute left-0 top-0 grid h-[28px] w-4 place-items-center transition-opacity duration-[120ms] ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}>
+        className={`absolute left-0 top-0 grid h-[28px] w-4 place-items-center pointer-coarse:hidden transition-opacity duration-[120ms] ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}>
         <Pin size={10} strokeWidth={pin ? 2.2 : 1.7} fill={pin ? 'currentColor' : 'none'} aria-hidden />
       </button>
     </motion.div>
@@ -322,16 +326,17 @@ export function Switcher({ brief, sel, go, keys = true }: { brief: Brief; sel: s
         <button onClick={() => go({ v: 'brief' })} className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-1.5 text-[13px] text-fg2 hover:bg-s2 hover:text-fg"><ArrowLeft size={14} aria-hidden />World</button>
         <span className="ml-auto text-[11.5px] text-fg3">{brief.theatres.length} theatres</span>
       </div>
-      <ul className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+      {/* rows give up height before a name is cut: all 17 fit down to a 720 px screen (proposal 32) */}
+      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(32px,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[45px]">
         {sorted.map(t => { const on = sel === t.id, s = rp ? null : t.score, wires = rp ? rp.theatres[t.id]?.wires?.length ?? 0 : t.tellsOn, lv = rp ? rp.theatres[t.id]?.level : t.level; return (
           <li key={t.id} data-row={t.id} className="border-b border-line">
             <button onClick={e => { markTravel(t.id, e.currentTarget.querySelector('[data-name]')); go({ v: 'theatre', id: t.id }) }} aria-current={on ? 'true' : undefined} onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}
-              className={`relative grid h-[42px] w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-[120ms] ${on ? 'bg-s3' : 'hover:bg-s2'}`}>
+              className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-[120ms] ${on ? 'bg-s3' : 'hover:bg-s2'}`}>
               {on && <motion.i layoutId="switcher" className="absolute inset-y-0 left-0 w-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} aria-hidden />}
               <span className="grid place-items-center"><NowMark now={rp ? null : t.now} word={false} /></span>
               <span className="flex min-w-0 items-center gap-1.5"><span className={`text-[13px] leading-[1.15] [overflow-wrap:anywhere] ${on ? 'font-medium text-fg' : 'text-fg'}`}>{short(t.name)}</span>
                 {wires > 0 && <i className="h-1.5 w-1.5 shrink-0 rounded-full bg-z2" title={`${wires} ${wires === 1 ? 'tripwire' : 'tripwires'}`} />}
-                {lv && lv !== 'Normal' && <span className="shrink-0 text-[10.5px] font-medium" style={{ color: levelText(lv) }}>{levelWord(lv)}</span>}</span>
+                {lv && lv !== 'Normal' && <span className="shrink-0 text-[11px] font-medium" style={{ color: levelText(lv) }}>{levelWord(lv)}</span>}</span>
               <span className="relative h-1 rounded-[2px] bg-z0" aria-hidden>{s != null && <i className="absolute inset-y-0 left-0 rounded-[2px] bg-fg2" style={{ width: `${Math.max(2, Math.min(100, s))}%` }} />}<i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" /></span>
               <span className="num text-right text-[12px] text-fg2">{s == null ? '–' : wholeScore(s)}</span>
             </button>
@@ -379,8 +384,8 @@ export function foldRows(items: FeedItem[]): Row[] {
 const last30 = (brief: Brief) => { const end = parseGen(brief.generated).getTime(); return Array.from({ length: 30 }, (_, i) => utcDay(new Date(end - (29 - i) * 864e5))) }
 
 /* newOnly: show only what arrived since the last visit (across the days, newest first); keys: ← → step a day */
-export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, newOnly = false, setNewOnly, block = true, keys = true }: { brief: Brief; day: string | null; setDay: (d: string | null) => void; kind: Kind; setKind: (k: Kind) => void; go: Go
-  since?: Since | null; dismiss?: () => void; newOnly?: boolean; setNewOnly?: (b: boolean) => void; block?: boolean; keys?: boolean }) {
+export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, newOnly = false, setNewOnly, block = true, keys = true, flow = false }: { brief: Brief; day: string | null; setDay: (d: string | null) => void; kind: Kind; setKind: (k: Kind) => void; go: Go
+  since?: Since | null; dismiss?: () => void; newOnly?: boolean; setNewOnly?: (b: boolean) => void; block?: boolean; keys?: boolean; flow?: boolean }) {
   const days = useMemo(() => last30(brief), [brief])
   const today = days[29]
   const shown = day ?? today, at = days.indexOf(shown)
@@ -403,7 +408,7 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
   const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
   const step = 'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 hover:border-line2 hover:text-fg disabled:opacity-35 disabled:hover:border-line'
   return (
-    <section aria-label="What changed" id="feed" className="flex h-full min-h-0 flex-col">
+    <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
         <h2 className="text-[14px] font-semibold leading-6 tracking-[-0.005em]">What changed</h2>
         <Segs size="sm" label="Show" value={kind} onChange={setKind} items={[['key', <>Key <span className="num opacity-75">{nKey}</span></>], ['all', <>All <span className="num opacity-75">{scope.length}</span></>]]} />
@@ -414,9 +419,9 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
           {week.map(d => { const i = days.indexOf(d), n = perDay.get(d) || 0, on = d === shown; return (
             <button key={d} role="option" aria-selected={on} onClick={() => pick(i)} aria-label={`${dayLabel(d, today)}: ${n} ${kind === 'key' ? 'key ' : ''}${n === 1 ? 'change' : 'changes'}`}
               className="group flex flex-col items-center gap-1">
-              <span className={`num text-[10.5px] leading-none ${on ? 'text-fg' : 'text-fg3'}`}>{n}</span>
+              <span className={`num text-[12px] leading-none ${on ? 'text-fg' : 'text-fg3'}`}>{n}</span>
               <span className="flex h-7 w-full items-end"><motion.i className={`block w-full rounded-[3px] ${on ? 'bg-sel' : 'bg-line2 group-hover:bg-fg3'}`} initial={false} animate={{ height: Math.max(3, (n / mx) * 28) }} transition={{ duration: T.arrive, ease: EASE }} /></span>
-              <span className={`whitespace-nowrap text-[10.5px] leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
+              <span className={`whitespace-nowrap text-[11px] leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
             </button>) })}
         </div>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 pb-2 pt-2">
@@ -424,7 +429,7 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
           <span className="flex gap-1"><button onClick={() => pick(at - 1)} disabled={at <= 0} aria-label="One day earlier" className={step}><ChevronLeft size={13} aria-hidden /></button><button onClick={() => pick(at + 1)} disabled={at >= 29} aria-label="One day later" className={step}><ChevronRight size={13} aria-hidden /></button></span>
         </div>
       </>}
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto'}>
         {noHeat && kind === 'all' && <p className="mx-4 mb-1 mt-2 text-[11.5px] leading-[1.4] text-fg2">Heat is kept from {shortDate(rp!.heatFrom!)} only, so this day shows no heat reports whether or not there were any.</p>}
         {groups.length === 0 && <p className="mx-4 mb-5 mt-3 text-[12.5px] text-fg3">{only ? `Nothing ${kind === 'key' ? 'key ' : ''}new since your last visit.` : `Nothing ${kind === 'key' ? 'key ' : ''}on this day.`}{kind === 'key' && scope.length > 0 && <> <button onClick={() => setKind('all')} className="lnk">Show all {scope.length}</button></>}</p>}
         {groups.map(([d, rows]) => (
@@ -443,6 +448,12 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
             </ul>
           </div>))}
       </div>
+      {/* the phone: the day shown, then a button for each earlier day of the week, so the page never pages sideways */}
+      {flow && !only && <div role="group" aria-label="Earlier days" className="flex flex-wrap gap-1.5 border-t border-line px-4 py-2.5">
+        {days.slice(Math.max(0, at - 6), at).reverse().concat(at < 29 ? [today] : []).map(d => { const n = perDay.get(d) || 0; return (
+          <button key={d} onClick={() => pick(days.indexOf(d))} className="tap h-9 rounded-full border border-line px-3 text-[12.5px] text-fg2 hover:text-fg">
+            {d === today ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })} <span className="num text-fg3">{n}</span></button>) })}
+      </div>}
       <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 text-[11.5px] text-fg3">
         <span>{only ? 'New since your last visit' : day ? <button onClick={() => setDay(null)} className="lnk text-fg2">Back to now</button> : 'Last 30 days kept'}</span>
         {!only && <Keys items={[[['←', '→'], 'step a day']]} />}
@@ -522,7 +533,7 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
       <div className="mb-[7px] flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2.5">
           <button onClick={() => setPlaying(p => !p)} aria-pressed={playing} aria-label={playing ? 'Stop the replay of the month' : 'Replay the month, a day at a time'} title={playing ? 'Stop' : 'Replay the month'}
-            className="tap grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sel text-selink">{playing ? <Pause size={12} fill="currentColor" aria-hidden /> : <Play size={12} fill="currentColor" className="translate-x-px" aria-hidden />}</button>
+            className={`tap grid shrink-0 place-items-center rounded-full bg-sel text-selink ${inline ? 'h-9 w-9' : 'h-7 w-7'}`}>{playing ? <Pause size={12} fill="currentColor" aria-hidden /> : <Play size={12} fill="currentColor" className="translate-x-px" aria-hidden />}</button>
           <span className="eyebrow min-w-0 truncate">{day ? `Replaying ${shortDate(day)}` : `Last 30 days, ${th ? thName : 'all theatres'}`}</span>
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-fg3">
@@ -533,7 +544,7 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
         </span>
       </div>
       <div className="flex gap-0">
-        <div className="flex w-[62px] shrink-0 flex-col gap-[3px] text-[10.5px] leading-[11px] text-fg3" aria-hidden>{LANES.map(([k, label]) => <span key={k} className="h-[11px]">{label}</span>)}</div>
+        <div className="flex w-[62px] shrink-0 flex-col gap-[3px] text-[11px] leading-[11px] text-fg3" aria-hidden>{LANES.map(([k, label]) => <span key={k} className="h-[11px]">{label}</span>)}</div>
         <div ref={strip} role="listbox" aria-label="Last 30 days. Arrow keys replay a day; the last day is today, live." onKeyDown={key}
           /* a day is picked on a tap (lifted within 8 px of where it went down) or once a drag is clearly sideways; a swipe that
              starts here going up or down scrolls and picks nothing */
@@ -557,7 +568,7 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
             </button>) })}
         </div>
       </div>
-      <div className="ml-[62px] mt-[3px] grid gap-0.5 font-mono text-[9.5px] leading-[10px] text-fg3" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }} aria-hidden>
+      <div className="ml-[62px] mt-[3px] grid gap-0.5 font-mono text-[11px] leading-[11px] text-fg3" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }} aria-hidden>
         {days.map((d, i) => <span key={d} className={`whitespace-nowrap ${i === 29 ? 'text-right font-medium text-fg2' : ''}`} style={i === 29 ? { direction: 'rtl' } : undefined}>{i === 29 ? 'today' : i % (inline ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}</span>)}
       </div>
     </div>

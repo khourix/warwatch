@@ -11,10 +11,12 @@ import { ReplayProvider, replayWords, replayHead } from './replay'
 import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
-import { Wordmark, Mark, Failed, copyText, Boundary, Shape } from './ui'
-import { Segs, CoachMark, Drawer, DrawerClose, EASE, T } from './pane'
+import { Wordmark, Mark, Failed, copyText, Boundary, Shape, useOnline, Door } from './ui'
+import { NotFound } from './notfound'
+import { Segs, CoachMark, EASE, T, useBackCloses, overlayStack, JumpChips } from './pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from './layers'
-import { useBrief, useLiveMap, currentRoute, legacyHash, hashIsLegacy, routeHref, parseGen, shortDate, type Brief, type Route } from './data'
+import { useQueryClient } from '@tanstack/react-query'
+import { useBrief, useLiveMap, currentRoute, legacyHash, hashIsLegacy, routeHref, parseGen, shortDate, ROOT, type Brief, type Route } from './data'
 
 /* The board paints from brief.json first; the map library (most of the download) and the pages other than World load after. */
 const MapView = lazy(() => import('./MapView').then(m => ({ default: m.MapView })))
@@ -28,9 +30,14 @@ const Wall = lazy(() => import('./wall'))
 /* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1200 px: "What changed" and the theatre switcher get
    their own column). Only crossing a breakpoint re-renders; column widths follow the window in CSS. */
 const breakpoint = () => innerWidth >= 1200 ? 2 : innerWidth >= 900 ? 1 : 0
+/* a phone on its side (proposal 31): under 500 px tall and wider than tall. It takes the phone's page with a rail and a map column,
+   even when it is wider than 900 px (a 932 x 430 phone) */
+const sideways = () => innerHeight < 500 && innerWidth > innerHeight && innerWidth < 1100
+/* an upright tablet (proposal 30): the phone's bars with two columns of tiles, and a few theatres beside a theatre's map strip */
+const tablet = () => innerWidth >= 600 && innerWidth < 900 && !sideways()
 const useBreakpoint = () => {
-  const [b, setB] = useState(breakpoint)
-  useEffect(() => { const f = () => setB(breakpoint()); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  const [b, setB] = useState(() => [breakpoint(), sideways(), tablet()] as const)
+  useEffect(() => { const f = () => setB(o => { const n = [breakpoint(), sideways(), tablet()] as const; return n.every((x, i) => x === o[i]) ? o : n }); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
   return b
 }
 /* Ground: a diamond within a diamond (the prototype's mark; lucide has none like it) */
@@ -45,6 +52,10 @@ const NAV: Nav = [['brief', 'World', Globe], ['signals', 'Signals', Activity], [
    The address changes in place (replaceState), so these never add steps to Back. */
 const onWatch = (r: Route) => r.v === 'brief' || r.v === 'map' || r.v === 'theatre' || r.v === 'base'
 const query = () => { try { return new URLSearchParams(location.search) } catch { return new URLSearchParams() } }
+/* a ?d= the timeline does not keep (outside the 30 days, or not a date) is said in a toast, not dropped in silence (proposal 28) */
+/* a real calendar day: 2020-02-30 is not one, though Date would roll it into March */
+const realDay = (d: string) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const t = new Date(d + 'T00:00:00Z'); return !isNaN(+t) && t.toISOString().slice(0, 10) === d }
+const badDay = (brief: Brief): string | null => { const d = query().get('d'); return d && !dayFromAddress(brief) ? d : null }
 function dayFromAddress(brief: Brief): string | null {
   const d = query().get('d'); if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null
   /* the timeline's own days (watch.tsx Timeline): the 29 before today; today is live */
@@ -61,7 +72,11 @@ function Main() {
   const brief = useBrief()
   if (brief.isPending) return <div className="grid h-full place-items-center text-fg3"><Mark size={40} /></div>
   /* a failed refresh keeps the data it has (the late banner says how old it is); only a first load that fails shows the error */
-  if (!brief.data) return <Failed what="the brief" error={brief.error} />
+  if (!brief.data) return (
+    <div className="grid h-full place-items-center bg-bg px-4 text-fg">
+      <div className="w-full max-w-[440px]"><Wordmark /><Failed what="the latest WarWatch run" error={brief.error} retry={() => brief.refetch()} className="mt-4" /></div>
+    </div>
+  )
   return <Shell brief={brief.data} />
 }
 
@@ -73,13 +88,25 @@ function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   useEffect(() => { const id = requestAnimationFrame(() => setTimeout(() => setLiveOn(true), 0)); return () => cancelAnimationFrame(id) }, [])
   const live = useLiveMap(liveOn).data
-  const bp = useBreakpoint(), wide = bp >= 1, roomy = bp >= 2
+  const [bp, land, tab] = useBreakpoint(), wide = bp >= 1 && !land, roomy = bp >= 2 && !land
+  /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
+  const scroller = useRef<HTMLDivElement>(null), [scrolled, setScrolled] = useState(false)
+  const toTop = useCallback(() => scroller.current?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), [])
   /* where the address points; a link from before the switch-over (#iran, #/theatre/iran) moves to its path, an unknown theatre to World */
+  /* An address that names nothing (an unknown theatre, tab or page) opens the Not found page and keeps the address as typed
+     (proposal 28). The wall under 900 px wide opens World (proposal 29). */
   const fromLocation = useCallback((): Route => {
     const old = hashIsLegacy() ? legacyHash(location.hash) : null
     let r = old || currentRoute()
-    if (r.v === 'theatre' && !brief.theatres.some(t => t.id === (r as { id: string }).id)) r = { v: 'brief' }
-    if (old || new URL(routeHref(r)).pathname !== location.pathname) history.replaceState(null, '', new URL(routeHref(r)).pathname + location.search + new URL(routeHref(r)).hash)
+    const rel = location.pathname.startsWith(new URL(ROOT).pathname) ? location.pathname.slice(new URL(ROOT).pathname.length) : location.pathname
+    const known = (id: string) => brief.theatres.some(t => t.id === id)
+    if (!old && /^next(\/|$)/.test(rel)) r = { v: 'brief' }                    // the old preview's address
+    else if (r.v === 'theatre' && !known(r.id)) { if (old) r = { v: 'brief' }; else return { v: 'notfound', kind: 'theatre', id: r.id } }
+    else if (r.v === 'theatre' && r.tab && !THEATRE_TABS.includes(r.tab)) return { v: 'notfound', kind: 'page', id: '/' + rel }
+    else if (r.v === 'signals' && r.th && !known(r.th)) return { v: 'notfound', kind: 'theatre', id: r.th }
+    if (r.v === 'wall' && innerWidth < 900) r = { v: 'brief' }
+    const sp = new URLSearchParams(location.search); if (r.v === 'brief') sp.delete('s')
+    if (old || new URL(routeHref(r)).pathname !== location.pathname) history.replaceState(history.state, '', new URL(routeHref(r)).pathname + location.search + new URL(routeHref(r)).hash)
     return r
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
@@ -110,7 +137,13 @@ function Shell({ brief }: { brief: Brief }) {
     /* ?s=<id> is the signal open on the Signals page: it stays while the page does, and goes when the page is left */
     const sp = new URLSearchParams(location.search); if (r.v !== 'signals') sp.delete('s')
     const qs = sp.toString(), u = new URL(routeHref(r)); u.search = qs ? '?' + qs : ''; const href = u.href   // a glossary term stays the anchor, after the query
-    if (location.href !== href) history[replace ? 'replaceState' : 'pushState'](null, '', href)
+    /* from inside something open (search, a signal, a sheet), the new page takes that open thing's step in history, so Back
+       returns to the page it was opened over, not to the open thing (proposal 26) */
+    if (location.href !== href) {
+      if (replace) history.replaceState(history.state, '', href)
+      else if (overlayStack().length) history.replaceState(null, '', href)
+      else history.pushState(null, '', href)
+    }
     setRoute(r)
   }, [])
   /* followed theatres: a notification when fresh data shows a level rise or a new tripwire there (follow.ts); never from a replay */
@@ -135,14 +168,36 @@ function Shell({ brief }: { brief: Brief }) {
   }, [route, layers, day])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.startsWith('Link copied') ? 3000 : 9000); return () => clearTimeout(t) }, [toast])
   useEffect(() => { const f = () => copyLink(); addEventListener('ww-copy-link', f); return () => removeEventListener('ww-copy-link', f) }, [copyLink])
+  const [bad] = useState(() => badDay(brief))
+  useEffect(() => { const d = bad; if (d) setToast(`No record for ${realDay(d) ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : `“${d}”`}. Showing today.`) }, [bad])
+  /* Back closes search and settings before it leaves the page (proposal 26); the hooks live here, not in the sheets, so each opens once */
+  useBackCloses(cmd, () => { setCmd(false); early.current = '' })
+  useBackCloses(settings, () => setSettings(false))
+  useEffect(() => { const f = () => setCmd(true); addEventListener('ww-search', f); return () => removeEventListener('ww-search', f) }, [])
+  /* offline: a thin bar, and every query asks again when the connection returns (proposal 27) */
+  const online = useOnline(), qc = useQueryClient()
+  useEffect(() => { if (online) qc.invalidateQueries() }, [online, qc])
 
   /* the bell: World, What changed, only what is new since the last visit */
   const openChanges = useCallback(() => { setDay(null); setKind('key'); if (since?.fresh.size) setNewOnly(true); setSide('changes'); go({ v: 'brief' }) }, [since, go])
 
-  /* the tour: four steps, once, on the first visit; the Guide can start it again (ww-tour) */
-  const [tour, setTour] = useState<number | null>(() => { try { return localStorage.getItem('ww-toured') || localStorage.getItem('ww-hinted') ? null : 0 } catch { return null } })
-  useEffect(() => { const f = () => { setSide('theatres'); go({ v: 'brief' }); setTour(0) }; addEventListener('ww-tour', f); return () => removeEventListener('ww-tour', f) }, [go])
-  const endTour = useCallback(() => { try { localStorage.setItem('ww-toured', '1') } catch { /* private mode */ } setTour(null) }, [])
+  /* The tour: four steps, once, on the first visit; the Guide can start it again (ww-tour). It starts by itself only on World. A
+     first visit through a link to any other page keeps that page and offers the tour in a card (proposal 25). When the tour ends or
+     is skipped, the page it started from comes back. */
+  const firstVisit = useState(() => { try { return !(localStorage.getItem('ww-toured') || localStorage.getItem('ww-hinted')) } catch { return false } })[0]
+  const [tour, setTour] = useState<number | null>(() => firstVisit && route.v === 'brief' ? 0 : null)
+  const [offer, setOffer] = useState(() => firstVisit && route.v !== 'brief' && route.v !== 'wall')
+  const tourFrom = useRef<Route | null>(firstVisit && route.v === 'brief' ? route : null)
+  const routeNow = useRef(route); routeNow.current = route
+  const startTour = useCallback(() => { tourFrom.current = routeNow.current; setOffer(false); setSide('theatres'); setTour(0) }, [])
+  useEffect(() => { addEventListener('ww-tour', startTour); return () => removeEventListener('ww-tour', startTour) }, [startTour])
+  const endTour = useCallback(() => {
+    try { localStorage.setItem('ww-toured', '1') } catch { /* private mode */ }
+    setTour(null); setOffer(false)
+    const from = tourFrom.current; tourFrom.current = null
+    if (from && JSON.stringify(from) !== JSON.stringify(routeNow.current)) go(from)
+  }, [go])
+  const notNow = useCallback(() => { try { localStorage.setItem('ww-hinted', '1') } catch { /* private mode */ } setOffer(false) }, [])
 
   useEffect(() => {
     const f = () => setRoute(fromLocation())
@@ -171,21 +226,22 @@ function Shell({ brief }: { brief: Brief }) {
     }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [cmd, route, go, day, newOnly, live])
-  useEffect(() => { document.title = route.v === 'theatre' ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id} · WarWatch` : route.v === 'base' ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
-    : route.v === 'brief' ? 'WarWatch' : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Track record', map: 'Map', glossary: 'Guide', wall: 'Wall' }[route.v]} · WarWatch` }, [route, brief, live])
+  useEffect(() => { document.title = document.documentElement.dataset.nf ? 'Not found · WarWatch' : route.v === 'theatre' ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id} · WarWatch` : route.v === 'base' ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
+    : route.v === 'brief' ? 'WarWatch' : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Track record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · WarWatch` }, [route, brief, live])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
   const dossier = route.v === 'theatre' || route.v === 'base'
-  const page = route.v === 'signals' || route.v === 'signal' || route.v === 'record' || route.v === 'ground' || route.v === 'glossary'
+  const page = route.v === 'signals' || route.v === 'signal' || route.v === 'record' || route.v === 'ground' || route.v === 'glossary' || route.v === 'notfound'
   /* the board marks the open theatre, or the theatre of the open base */
   const sel = route.v === 'theatre' ? route.id : route.v === 'base' ? live?.bases.find(b => b.id === route.id)?.theatres[0] ?? null : null
   const navActive = (k: string) => route.v === k || (k === 'brief' && (route.v === 'map' || dossier)) || (k === 'signals' && route.v === 'signal')
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
   const viewKey = route.v === 'theatre' ? 'theatre/' + route.id : route.v === 'signals' || route.v === 'signal' ? 'signals' : route.v === 'glossary' ? 'glossary' : JSON.stringify(route)
+  useEffect(() => { if (!wide && scroller.current) scroller.current.scrollTop = 0 }, [viewKey, wide])
   const view = (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.div key={viewKey} className="h-full min-h-0" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE } }}>
+      <motion.div key={viewKey} className={wide ? 'h-full min-h-0' : ''} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE } }}>
         <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}><Suspense fallback={<Shape kind="page" />}>
           {route.v === 'theatre' && <TheatreView key={route.id} id={route.id} tab={route.tab} brief={brief} live={live} go={go} phone={!wide} />}
           {route.v === 'base' && <BaseView key={route.id} id={route.id} brief={brief} live={live} go={go} phone={!wide} />}
@@ -193,6 +249,7 @@ function Shell({ brief }: { brief: Brief }) {
           {route.v === 'ground' && <GroundView brief={brief} live={live} go={go} phone={!wide} />}
           {route.v === 'record' && <RecordView brief={brief} go={go} phone={!wide} />}
           {route.v === 'glossary' && <GlossaryView go={go} term={route.term} brief={brief} phone={!wide} />}
+          {route.v === 'notfound' && <NotFound kind={route.kind} id={route.id} go={go} phone={!wide} />}
         </Suspense></Boundary>
       </motion.div>
     </AnimatePresence>
@@ -200,16 +257,18 @@ function Shell({ brief }: { brief: Brief }) {
   const map = (padBottom: number) => mapOn && <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={null}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} /></Suspense></Boundary>
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = <Boundary what="the dispatch" at="m-3.5"><Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} /></Boundary>
-  /* the phone's drawer of all 17: the same board without the top-eight limit */
-  const boardAll = <Boundary what="the theatre board" at="m-3.5"><Board brief={brief} sel={sel} go={go} order={order} setOrder={setOrder} keys={false} /></Boundary>
-  const board = <Boundary what="the theatre board" at="m-3.5"><Board brief={brief} sel={sel} go={go} order={order} setOrder={setOrder} limit={wide ? undefined : 8} keys={!dossier && !page && (roomy || side === 'theatres')} /></Boundary>
+  /* the phone shows all 17 in the page (proposal 19), rows 48 px tall */
+  const board = <Boundary what="the theatre board" at="m-3.5"><Board brief={brief} sel={sel} go={go} order={order} setOrder={setOrder} flow={!wide} keys={wide && !dossier && !page && (roomy || side === 'theatres')} /></Boundary>
   const feedKeys = !dossier && !page && (roomy ? true : side === 'changes')
-  const feed = <Boundary what="What changed" at="m-3.5"><Feed brief={brief} day={day} setDay={setDay} kind={kind} setKind={setKind} go={go} since={day ? null : since} dismiss={dismiss} newOnly={newOnly} setNewOnly={setNewOnly} keys={feedKeys} /></Boundary>
+  const feed = <Boundary what="What changed" at="m-3.5"><Feed brief={brief} day={day} setDay={setDay} kind={kind} setKind={setKind} go={go} since={day ? null : since} dismiss={dismiss} newOnly={newOnly} setNewOnly={setNewOnly} keys={feedKeys && wide} flow={!wide} /></Boundary>
   const overlays = <>
     {cmdSeen && <Boundary what="the search" float><Suspense fallback={null}><CommandMenu open={cmd} setOpen={setCmd} early={early} go={go} toggleTheme={toggleTheme} openSettings={() => setSettings(true)} copyLink={copyLink} brief={brief} live={live} /></Suspense></Boundary>}
     <Boundary what="the settings" float><SettingsSheet open={settings} onClose={() => setSettings(false)} go={go} /></Boundary>
     <Boundary what="the follow prompt" quiet><FollowPrompt names={Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))} /></Boundary>
-    {tour != null && !page && <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />}
+    {tour != null && <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />}
+    {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={!wide} />}
+    {!online && <div role="status" className="fixed inset-x-0 top-0 z-[70] flex h-7 items-center justify-center gap-2 bg-s3 px-3 text-[12px] text-fg shadow-[var(--shadow)]">
+      <i className="h-1.5 w-1.5 rounded-full bg-z2" aria-hidden />Offline. Showing the run of {brief.generated.slice(11, 16)} UTC</div>}
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[84px] z-[60] flex justify-center px-4 min-[900px]:bottom-6">
       <AnimatePresence>{toast && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }}
         className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-[12.5px] text-fg shadow-[var(--shadow)]">{toast}</motion.p>}</AnimatePresence>
@@ -226,41 +285,90 @@ function Shell({ brief }: { brief: Brief }) {
 
   if (route.v === 'wall') return (
     <MotionConfig reducedMotion={mc}>
-      <div className="h-full bg-bg"><Boundary what="the wall"><Suspense fallback={<div className="grid h-full place-items-center text-fg3"><Mark size={40} /></div>}><Wall brief={brief} live={live} /></Suspense></Boundary></div>
+      <div className="h-full bg-bg"><Boundary what="the wall"><Suspense fallback={<div className="grid h-full place-items-center text-fg3"><Mark size={40} /></div>}><Wall brief={brief} live={live} go={go} /></Suspense></Boundary></div>
       {overlays}
     </MotionConfig>
   )
 
   /* ---------------------------------------------------------------- phone */
-  /* One screen: the header, a strip of map on World, a theatre and a base (the whole screen on the map address), the content in a
-     fixed column that never scrolls as a page, and the tab bar. Each page opens on its picture with a switch for the rest. */
+  /* The phone rule (proposal 18): one column that scrolls down, never sideways. The header sticks at the top, the tab bar at the
+     foot; a strip of map sits in the flow on World (128 px) and a theatre (96 px), and the whole strip opens the full map. A base
+     has no strip: its picture is the map. The full map keeps one fixed screen. */
   if (!wide) {
-    const STRIP = 164, mapped = onWatch(route)
-    const phoneBody = route.v === 'map' ? null : dossier || page ? view : <PhoneWorld side={side} setSide={setSide} dispatch={dispatch} board={board} boardAll={boardAll} feed={feed} brief={brief} day={day} setDay={setDay} sel={sel} go={go} order={order} setOrder={setOrder} since={since} dismiss={dismiss} newOnly={newOnly} setNewOnly={setNewOnly} />
+    /* the strip of map: World 128 px, a theatre 96 px (176 on a tablet, beside four other theatres), a base none */
+    const STRIP = route.v === 'brief' ? 128 : route.v === 'theatre' ? (tab ? 176 : 96) : 0
+    const phoneBody = dossier || page ? view : <PhoneWorld dispatch={dispatch} board={board} feed={feed} brief={brief} day={day} setDay={setDay} go={go} />
+    const header = (fixed: boolean) => (
+      <header className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-30 flex h-14 items-center gap-2.5 px-3 transition-colors duration-[120ms]`}
+        style={{ background: fixed || (STRIP && !scrolled && !land) ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))' : 'var(--bg)' }}>
+        <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World"><Wordmark size={16} compact /></button><div className="flex-1" />
+        <Boundary what="data health" float><HealthReadout brief={brief} go={go} phone /></Boundary>
+        <NotificationBell brief={brief} live={live} go={go} phone onOpen={openChanges} />
+        <button onClick={() => setCmd(true)} aria-label="Search" className={ROUND}><Search size={16} /></button>
+        <button onClick={() => setSettings(true)} aria-label="Settings" className={ROUND}><SlidersHorizontal size={16} /></button>
+      </header>
+    )
+    const navBtn = ([k, label, I]: Nav[number]) => (
+      <button key={k} onClick={() => navActive(k) && (route.v === k || (k === 'brief' && route.v === 'brief')) ? toTop() : go({ v: k } as Route)} aria-current={navActive(k) ? 'page' : undefined}
+        className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${navActive(k) ? 'text-fg' : 'text-fg2'}`}>
+        {navActive(k) && <motion.i layoutId="tabbar" className={`absolute rounded-full bg-sel ${land ? 'left-0 h-8 w-[2px]' : 'top-0 h-[2px] w-8'}`} transition={{ duration: T.leave, ease: EASE }} />}
+        <I size={19} strokeWidth={1.6} />{label}
+      </button>
+    )
+    /* a tablet: four other theatres beside a theatre's map strip, so switching does not need World */
+    const others = tab && route.v === 'theatre' ? [...brief.theatres].filter(t => t.id !== route.id).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, 4) : []
+    const strip = STRIP > 0 && <div className="relative -mt-14" style={{ height: 56 + STRIP }}>
+      {map(0)}
+      {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
+      <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className={`absolute bottom-0 left-0 z-20 ${others.length ? 'right-[240px]' : 'right-0'}`} style={{ top: 56 }}>
+        <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</span>
+      </button>
+      {others.length > 0 && <nav aria-label="Other theatres" className="absolute bottom-3 right-3 z-20 w-[228px] overflow-hidden rounded-r2 border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] backdrop-blur" style={{ top: 64 }}>
+        {others.map(t => <button key={t.id} onClick={() => go({ v: 'theatre', id: t.id, tab: route.v === 'theatre' ? route.tab : undefined })} className="flex h-[calc((100%)/4)] min-h-9 w-full items-center justify-between gap-2 border-b border-line px-3 text-left text-[13px] last:border-0 hover:bg-s2">
+          <span className="truncate">{brief.theatres.find(x => x.id === t.id)?.name.split(' (')[0]}</span><span className="num text-[12px] text-fg2">{t.score == null ? '–' : Math.round(t.score)}</span></button>)}
+      </nav>}
+    </div>
+    const body = <section className={`relative z-10 min-h-[calc(100%-56px)] border-t border-line bg-s1 ${STRIP && !land ? '-mt-3 rounded-t-2xl' : ''}`}>
+      {replaying && <div role="status" className="sticky top-[var(--ph,56px)] z-20 flex h-10 items-center gap-3 border-b border-line bg-s2 px-4 text-[12.5px] text-fg"><b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>{back}</div>}
+      {phoneBody}
+    </section>
+
+    /* a phone on its side: a 64 px rail, the map in a column with the header over it, the page scrolling beside it (proposal 31) */
+    if (land) {
+      const mapCol = route.v === 'map' || onWatch(route)
+      return (
+        <MotionConfig reducedMotion={mc}>
+        <ReplayProvider brief={brief} day={replaying ? day : null}>
+          <div className="grid h-full overflow-hidden bg-bg text-fg" style={{ gridTemplateColumns: route.v === 'map' ? '64px minmax(0,1fr)' : mapCol ? '64px minmax(300px,42%) minmax(0,1fr)' : '64px minmax(0,1fr)' }}>
+            <nav aria-label="Pages" className="z-30 flex flex-col border-r border-line bg-bg py-1" style={{ paddingLeft: 'env(safe-area-inset-left,0px)' }}>{NAV.map(navBtn)}</nav>
+            {mapCol && <div className="relative min-h-0 border-r border-line">{map(0)}{header(true)}
+              {route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute bottom-3 right-3 z-20 flex h-9 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</button>}</div>}
+            {route.v !== 'map' && <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="@container min-h-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}>
+              {!mapCol && header(false)}
+              {body}
+            </div>}
+            {overlays}
+          </div>
+        </ReplayProvider>
+        </MotionConfig>
+      )
+    }
     return (
       <MotionConfig reducedMotion={mc}>
       <ReplayProvider brief={brief} day={replaying ? day : null}>
         <div className="relative h-full overflow-hidden bg-bg text-fg">
-          {mapped && <div className="absolute inset-x-0 top-0" style={{ height: route.v === 'map' ? 'calc(100% - 64px)' : 56 + STRIP }}>{map(route.v === 'map' ? 0 : 0)}</div>}
-          <header className="absolute inset-x-0 top-0 z-30 flex h-14 items-center gap-2.5 px-3" style={{ background: mapped ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))' : 'var(--bg)' }}>
-            <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World"><Wordmark size={16} compact /></button><div className="flex-1" />
-            <Boundary what="data health" float><HealthReadout brief={brief} go={go} phone /></Boundary>
-            <NotificationBell brief={brief} live={live} go={go} phone onOpen={openChanges} />
-            <button onClick={() => setCmd(true)} aria-label="Search" className={ROUND}><Search size={16} /></button>
-            <button onClick={() => setSettings(true)} aria-label="Settings" className={ROUND}><SlidersHorizontal size={16} /></button>
-          </header>
-          {route.v !== 'map' && <section className="absolute inset-x-0 bottom-16 z-20 flex flex-col overflow-hidden border-t border-line bg-s1" style={{ top: mapped ? 56 + STRIP : 56, borderRadius: mapped ? '16px 16px 0 0' : 0 }}>
-            {replaying && <div role="status" className="flex h-10 shrink-0 items-center gap-3 border-b border-line bg-s2 px-4 text-[12.5px] text-fg"><b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>{back}</div>}
-            <div className="relative min-h-0 flex-1">{phoneBody}</div>
-          </section>}
-          {mapped && route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute right-3 z-20 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur" style={{ top: 56 + STRIP - 44 }}><MapIcon size={13} aria-hidden />Full map</button>}
+          {route.v === 'map' ? <>
+            <div className="absolute inset-x-0 top-0" style={{ height: 'calc(100% - 64px)' }}>{map(0)}</div>
+            {header(true)}
+          </> : (
+            <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="@container absolute inset-x-0 bottom-16 top-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: '56px' }}>
+              {header(false)}
+              {strip}
+              {body}
+            </div>
+          )}
           <nav aria-label="Pages" className="absolute inset-x-0 bottom-0 z-30 flex h-16 border-t border-line bg-bg px-2" style={{ paddingBottom: 'env(safe-area-inset-bottom,0px)' }}>
-            {NAV.map(([k, label, I]) => (
-              <button key={k} onClick={() => go({ v: k } as Route)} aria-current={navActive(k) ? 'page' : undefined} className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${navActive(k) ? 'text-fg' : 'text-fg2'}`}>
-                {navActive(k) && <motion.i layoutId="tabbar" className="absolute top-0 h-[2px] w-8 rounded-full bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
-                <I size={19} strokeWidth={1.6} />{label}
-              </button>
-            ))}
+            {NAV.map(navBtn)}
           </nav>
           {overlays}
         </div>
@@ -294,7 +402,7 @@ function Shell({ brief }: { brief: Brief }) {
           <i className="h-4 w-px shrink-0 bg-line2" aria-hidden />
           <p className="min-w-0 flex-1 truncate text-[12.5px] text-fg2"><Boundary what="the status line" quiet><Status brief={brief} /></Boundary></p>
           <button onClick={() => setCmd(true)} aria-keyshortcuts="Control+K Meta+K /" className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 text-[12.5px] text-fg2 transition-colors duration-[120ms] hover:border-line2">
-            <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-[3px] border border-line2 px-1 py-0.5 font-mono text-[10.5px] leading-none">⌘K</kbd>
+            <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-[3px] border border-line2 px-1 py-0.5 font-mono text-[11px] leading-none">⌘K</kbd>
           </button>
           <button onClick={copyLink} aria-label="Copy link to this view" title="Copy link to this view" className={icon}><Link2 size={15} /></button>
           <NotificationBell brief={brief} live={live} go={go} onOpen={openChanges} />
@@ -320,13 +428,29 @@ function Shell({ brief }: { brief: Brief }) {
               {(dossier || roomy) && <div className="h-full overflow-hidden">{dossier ? view : feed}</div>}
             </aside>
           </div>
-          {page && <main className="absolute inset-0 z-10 overflow-hidden bg-bg">{view}</main>}
+          {page && <main className="absolute inset-0 z-10 overflow-hidden bg-bg short:overflow-y-auto">{view}</main>}
         </div>
       </div>
       {overlays}
     </div>
     </ReplayProvider>
     </MotionConfig>
+  )
+}
+const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
+
+/* the tour, offered on a first visit that did not start on World: a card at the foot that takes nothing over (proposal 25) */
+function TourOffer({ start, later, phone }: { start: () => void; later: () => void; phone: boolean }) {
+  return (
+    <motion.aside role="dialog" aria-label="A tour of WarWatch" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.arrive, ease: EASE }}
+      className={`fixed z-[55] rounded-r3 border border-line2 bg-s2 p-3.5 text-fg shadow-[var(--shadow)] ${phone ? 'inset-x-3 bottom-[76px]' : 'bottom-5 right-5 w-[340px]'}`}>
+      <p className="text-[14px] font-semibold">New to WarWatch?</p>
+      <p className="mt-1 text-[13px] leading-[1.45] text-fg2">Four short steps show how to read the board, the map and a theatre. You come back here after.</p>
+      <div className="mt-3 flex gap-2">
+        <button onClick={start} className="tap h-9 rounded-r2 bg-sel px-3.5 text-[13px] font-medium text-selink">Take the tour</button>
+        <button onClick={later} className="tap h-9 rounded-r2 border border-line2 px-3.5 text-[13px] text-fg">Not now</button>
+      </div>
+    </motion.aside>
   )
 }
 const ROUND = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] text-fg2 backdrop-blur'
@@ -338,33 +462,28 @@ function RailButton({ label, hint, on, onClick, children }: { label: string; hin
       className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-[3px] rounded-r2 transition-colors duration-[120ms] ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>
       {on && <motion.i layoutId="rail" className="absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
       <span className="grid h-5 place-items-center" aria-hidden>{children}</span>
-      <span className="text-[10.5px] font-medium leading-none" aria-hidden>{label}</span>
+      <span className="text-[11px] font-medium leading-none" aria-hidden>{label}</span>
     </button>
   )
 }
 
 /* ---------------------------------------------------------------- phone: World */
-/* Under the map strip: the dispatch and its doors, then a switch for Theatres, Changes or 30 days. Theatres shows the top eight;
-   "All 17" opens the whole board in a sheet. */
-function PhoneWorld({ side, setSide, dispatch, board, boardAll, feed, brief, day, setDay }: {
-  side: Side; setSide: (s: Side) => void; dispatch: React.ReactNode; board: React.ReactNode; boardAll: React.ReactNode; feed: React.ReactNode; brief: Brief; day: string | null; setDay: (d: string | null) => void
-  sel: string | null; go: (r: Route) => void; order: Order; setOrder: (o: Order) => void; since: ReturnType<typeof useSinceLastVisit>['since']; dismiss: () => void; newOnly: boolean; setNewOnly: (b: boolean) => void
+/* One page (proposal 19): the dispatch and its doors, three pinned chips that jump down the page, all 17 theatres, What changed
+   for the day with a button for each earlier day, the 30 days, and a door to Signals. Nothing is behind a switch or a drawer. */
+function PhoneWorld({ dispatch, board, feed, brief, day, setDay, go }: {
+  dispatch: React.ReactNode; board: React.ReactNode; feed: React.ReactNode; brief: Brief; day: string | null; setDay: (d: string | null) => void; go: (r: Route) => void
 }) {
-  const [all, setAll] = useState(false)
-  const n = brief.theatres.length
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="pb-4">
       {dispatch}
-      <div className="shrink-0 px-3.5 pb-1.5"><Segs label="Show" value={side} onChange={setSide} items={[['theatres', 'Theatres'], ['changes', 'Changes'], ['days', '30 days']]} className="w-full" /></div>
-      <div className="relative flex min-h-0 flex-1 flex-col border-t border-line">
-        {side === 'theatres' && <div className="phone-top8 flex min-h-0 flex-1 flex-col">{board}<button onClick={() => setAll(true)} className="mx-4 my-1.5 h-8 shrink-0 rounded-r2 border border-line text-[12.5px] font-medium text-fg2">All {n} theatres</button></div>}
-        {side === 'changes' && feed}
-        {side === 'days' && <div className="p-3"><Timeline brief={brief} day={day} setDay={setDay} inline /></div>}
-        <Drawer open={all} onClose={() => setAll(false)} label={`All ${n} theatres`} width="100%" className="phone-all">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-line pl-4 pr-2"><b className="text-[14px] font-semibold">All {n} theatres</b><DrawerClose onClose={() => setAll(false)} /></div>
-          <div className="flex min-h-0 flex-1 flex-col" onClick={e => { if ((e.target as HTMLElement).closest('[data-row] > button:first-of-type')) setAll(false) }}>{boardAll}</div>
-        </Drawer>
+      <JumpChips label="Parts of World" items={[['pw-theatres', `Theatres ${brief.theatres.length}`], ['pw-changes', 'Changes'], ['pw-days', '30 days']]} />
+      {/* an upright tablet sets the board and What changed side by side (proposal 30) */}
+      <div className="@min-[600px]:grid @min-[600px]:grid-cols-2 @min-[600px]:items-start">
+        <div id="pw-theatres" className="@min-[600px]:border-r @min-[600px]:border-line">{board}</div>
+        <div id="pw-changes" className="border-t border-line @min-[600px]:border-t-0">{feed}</div>
       </div>
+      <div id="pw-days" className="px-3 pt-3"><Timeline brief={brief} day={day} setDay={setDay} inline /></div>
+      <div className="px-3"><Door to={{ v: 'signals' }} go={go} label="Signals" sub="Every public signal WarWatch reads: where it is unusual and what is building up" /></div>
     </div>
   )
 }
@@ -382,5 +501,5 @@ function Tour({ step, setStep, end, brief, go, phone, setSide }: { step: number;
   ]
   useEffect(() => { steps[step]?.[3]() }, [step])
   const s = steps[step]; if (!s) return null
-  return <CoachMark target={s[0]} step={step + 1} of={steps.length} title={s[1]} body={s[2]} onBack={step ? () => setStep(step - 1) : undefined} onNext={() => step === steps.length - 1 ? (end(), go({ v: 'brief' })) : setStep(step + 1)} onClose={end} last={step === steps.length - 1} />
+  return <CoachMark target={s[0]} step={step + 1} of={steps.length} title={s[1]} body={s[2]} onBack={step ? () => setStep(step - 1) : undefined} onNext={() => step === steps.length - 1 ? end() : setStep(step + 1)} onClose={end} last={step === steps.length - 1} />
 }

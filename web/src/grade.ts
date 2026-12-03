@@ -33,4 +33,4 @@ export function gradeAll(list: MapIncident[]): Map<MapIncident, Grade> {
 }
 
 /* the same chip everywhere a report appears: one outline weight, no fill, no warning colour, so it reads as a label and not an alarm */
-export const gradeClass = (g: Grade) => `inline-flex h-[18px] shrink-0 items-center rounded-[4px] border px-1.5 text-[10.5px] font-medium leading-none ${g === 'official' || g === 'corroborated' ? 'border-fg3 text-fg' : 'border-dashed border-line2 text-fg2'}`
+export const gradeClass = (g: Grade) => `inline-flex h-[18px] shrink-0 items-center rounded-[4px] border px-1.5 text-[11px] font-medium leading-none ${g === 'official' || g === 'corroborated' ? 'border-fg3 text-fg' : 'border-dashed border-line2 text-fg2'}`

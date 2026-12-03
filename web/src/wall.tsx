@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { GROUPS, short, levelWord, groupTone, wholeScore, shortDate, parseGen, type Brief, type BriefTheatre, type LiveMap } from './data'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { GROUPS, short, levelWord, groupTone, wholeScore, shortDate, parseGen, type Brief, type BriefTheatre, type LiveMap, type Route } from './data'
 import { usePrefs, fmtTime, reducedMotion } from './settings'
 import { DEFAULT_LAYERS } from './layers'
 import { useAge, ageWords, lateAfter } from './health'
@@ -7,8 +7,9 @@ import { sentence } from './watch'
 import { Mark, Boundary } from './ui'
 import { latestWires, isWave } from './replay'
 
-/* Wall: Watch on a spare screen, read from across a room (/wall/). No controls: a small hint says how to leave and fades after a few
-   seconds, coming back on a pointer move or a key. Escape returns to Watch (App), F switches the browser's full screen.
+/* Wall: Watch on a spare screen, read from across a room (/wall/). Any tap, key or remote button shows a bar for four seconds (proposal
+   29): Leave the wall, Full screen, and which theatre the globe shows. While it shows, a row opens its theatre. Escape returns to
+   World (App), F switches the browser's full screen. Under 900 px wide the address opens World instead (App).
    It shows the status sentence and the time of the data, the theatres closest to Watch, the week's tripwires and how old the data
    is, and a globe that moves slowly from one of the closest theatres to the next: the one approved loop. Under reduced motion it
    holds still and changes theatre with a cut, once a minute. The brief is fetched again every 10 minutes (data.ts), and the screen
@@ -25,7 +26,7 @@ const SMALL = 'text-[max(12px,.8em)]', LABEL = 'text-[max(12px,.85em)]'
 /* above Watch first, highest level first, then the highest readings: the board's "closest to Watch" */
 const closest = (b: Brief) => [...b.theatres].sort((x, y) => RANK[y.level] - RANK[x.level] || (y.score ?? -1) - (x.score ?? -1))
 
-export default function Wall({ brief, live }: { brief: Brief; live?: LiveMap }) {
+export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap; go: (r: Route) => void }) {
   const { prefs, theme } = usePrefs()
   const [wide, setWide] = useState(() => innerWidth >= 900)
   /* a short screen (under 800 px tall, as 1280 x 720) lists fewer rows, so nothing is cut off at the foot */
@@ -37,22 +38,28 @@ export default function Wall({ brief, live }: { brief: Brief; live?: LiveMap }) 
   const [k, setK] = useState(0)
   const still = prefs.motion === 'reduced' || reducedMotion()
   useEffect(() => { if (!tour.length) return; const i = setInterval(() => setK(n => (n + 1) % tour.length), still ? EVERY_STILL : EVERY); return () => clearInterval(i) }, [tour.length, still])
-  const now = tour[k % Math.max(1, tour.length)], nowT = brief.theatres.find(t => t.id === now)
+  /* a theatre picked in the bar holds the globe on it; "Closest, in turn" goes back to the slow tour */
+  const [pin, setPin] = useState<string>('')
+  const now = pin || tour[k % Math.max(1, tour.length)], nowT = brief.theatres.find(t => t.id === now)
 
-  /* the exit hint: shown on arrival, gone after 4 seconds, back on any pointer move or key */
-  const [hint, setHint] = useState(true)
+  /* the bar: shown on arrival, gone after 4 seconds, back on any tap, pointer move, key or remote button */
+  const [hint, setHint] = useState(true), hintRef = useRef(hint); hintRef.current = hint
+  const timer = useRef(0), armed = useRef(false)
+  const wake = () => { setHint(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => setHint(false), 4000) }
+  const full = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.() } catch { /* not allowed: nothing happens */ } }
   useEffect(() => {
-    let t = setTimeout(() => setHint(false), 4000)
-    const wake = () => { setHint(true); clearTimeout(t); t = setTimeout(() => setHint(false), 4000) }
+    timer.current = window.setTimeout(() => setHint(false), 4000)
+    const w = () => wake()
+    const down = () => { armed.current = hintRef.current; wake() }   // was the bar up when this touch began?
     const key = (e: KeyboardEvent) => {
-      wake()
-      if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.() } catch { /* not allowed: nothing happens */ }
-      }
+      w()
+      if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target as HTMLElement).closest?.('select')) full()
     }
-    addEventListener('pointermove', wake); addEventListener('keydown', key)
-    return () => { clearTimeout(t); removeEventListener('pointermove', wake); removeEventListener('keydown', key) }
+    addEventListener('pointermove', w); addEventListener('pointerdown', down, true); addEventListener('keydown', key)
+    return () => { clearTimeout(timer.current); removeEventListener('pointermove', w); removeEventListener('pointerdown', down, true); removeEventListener('keydown', key) }
   }, [])
+  /* a row opens its theatre only while the bar shows, so a stray touch on a stand does not leave the wall */
+  const openRow = (id: string) => { if (armed.current) go({ v: 'theatre', id }) }
 
   /* keep the screen awake while the wall is open; a browser without the API, or one that refuses, is left alone */
   useEffect(() => {
@@ -70,9 +77,19 @@ export default function Wall({ brief, live }: { brief: Brief; live?: LiveMap }) 
   const name = (id: string) => short(brief.theatres.find(t => t.id === id)?.name || id)
   const size = wide ? 'clamp(13px, min(0.9vw, 1.6vh), 40px)' : '15px'
 
-  /* how to leave: at the foot of the globe, right, clear of the map's credit on the left; at the foot of the screen on phones */
-  const hintEl = <p aria-hidden={!hint} className={`pointer-events-none ${wide ? 'absolute bottom-[1.4em] right-[1.6em]' : 'fixed bottom-4 left-1/2 -translate-x-1/2 shadow-sm'} z-20 rounded-full border border-line bg-s2 px-[1em] py-[.35em] ${SMALL} text-fg2 transition-opacity duration-200 ${hint ? 'opacity-100' : 'opacity-0'}`}>
-    {wide ? 'Esc to leave · F for full screen' : 'Esc or Back to leave'}</p>
+  /* the bar: at the foot of the globe, right, clear of the map's credit on the left */
+  const ctl = 'h-[2.6em] min-h-11 rounded-full border border-line2 bg-s1 px-[1.1em] font-medium text-fg hover:border-fg3'
+  const hintEl = <div role="toolbar" aria-label="Wall controls" inert={!hint} onFocus={wake}
+    className={`fixed bottom-[1.4em] right-[1.6em] z-20 flex max-w-[calc(100vw-2em)] flex-wrap items-center gap-[.5em] rounded-full border border-line bg-s2 p-[.35em] ${SMALL} shadow-[var(--shadow)] transition-opacity duration-200 ${hint ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+    <button onClick={() => go({ v: 'brief' })} className={ctl}>Leave the wall</button>
+    {document.fullscreenEnabled !== false && <button onClick={full} className={ctl}>Full screen</button>}
+    <label className="flex items-center gap-[.4em] pr-[.6em] text-fg2"><span>Globe shows</span>
+      <select value={pin} onChange={e => { setPin(e.target.value); wake() }} className={`${ctl} max-w-[14em] bg-s1 px-[.8em]`}>
+        <option value="">Closest, in turn</option>
+        {closest(brief).map(t => <option key={t.id} value={t.id}>{short(t.name)}</option>)}
+      </select></label>
+    <span className="hidden pr-[.6em] text-fg3 pointer-fine:inline">Esc leaves</span>
+  </div>
   return (
     <div className={`bg-bg text-fg ${wide ? 'grid h-full grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)] overflow-hidden' : 'h-full overflow-y-auto'}`} style={{ fontSize: size }}>
       <main className={`flex min-h-0 min-w-0 flex-col ${wide ? 'overflow-hidden px-[2.4em] py-[1.8em]' : 'px-4 py-5'}`}>
@@ -86,7 +103,7 @@ export default function Wall({ brief, live }: { brief: Brief; live?: LiveMap }) 
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
           <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-[.08em] text-fg2`}>Closest to Watch</h2>
-          <ol>{rows.map(t => <WallRow key={t.id} t={t} on={wide && t.id === now} />)}</ol>
+          <ol>{rows.map(t => <WallRow key={t.id} t={t} on={wide && t.id === now} open={() => openRow(t.id)} pick={() => go({ v: 'theatre', id: t.id })} />)}</ol>
           <p className={`mt-[.5em] ${SMALL} leading-[1.35] text-fg2`}>Reading, 0 to 100, grey: not a chance of war. Five cells: Logistics, Markets, People, News, Physical.</p>
         </section>
 
@@ -114,18 +131,17 @@ export default function Wall({ brief, live }: { brief: Brief; live?: LiveMap }) 
           <span className="num shrink-0 text-fg2">readings <b className="font-medium text-fg2">{nowT.score == null ? '–' : wholeScore(nowT.score)}</b> of 100</span>
         </div>}
         </Boundary>
-        {hintEl}
       </div>}
-
-      {!wide && hintEl}
+      {hintEl}
     </div>
   )
 }
 
-function WallRow({ t, on }: { t: BriefTheatre; on: boolean }) {
+function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: () => void; pick: () => void }) {
   const s = t.score == null ? null : Math.max(0, Math.min(100, t.score))
   return (
-    <li className={`grid grid-cols-[minmax(0,1fr)_5.2em_7em_2em] items-center gap-[.8em] border-t border-line py-[.42em] ${on ? 'bg-s2' : ''}`}
+    /* a key or a remote's OK button is deliberate, so it opens the theatre at once */
+    <li onClick={open} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } }} className={`grid cursor-pointer outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sel grid-cols-[minmax(0,1fr)_5.2em_7em_2em] items-center gap-[.8em] border-t border-line py-[.42em] ${on ? 'bg-s2' : ''}`}
       aria-label={`${t.name}, ${levelWord(t.level).toLowerCase()}, reading ${s == null ? 'not available' : wholeScore(s)}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} this week` : ''}`}>
       <span className="flex min-w-0 items-baseline gap-[.5em]" aria-hidden>
         <b className="truncate text-[1.15em] font-medium">{short(t.name)}</b>

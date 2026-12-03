@@ -94,8 +94,8 @@ export function useArrowKeys(on: boolean, prev: () => void, next: () => void, ax
 /* the hint line at the foot of a pane: the same five keys work on every page, and each pane names the ones it answers */
 export function Keys({ items, className = '' }: { items: [string[], string][]; className?: string }) {
   return (
-    <span className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-fg3 max-[899px]:hidden ${className}`} aria-hidden>
-      {items.map(([ks, what]) => <span key={what} className="inline-flex items-center gap-1">{ks.map(k => <kbd key={k} className="grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-line2 px-1 font-mono text-[10px] leading-none text-fg2">{k}</kbd>)}<span className="ml-0.5">{what}</span></span>)}
+    <span className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-fg3 max-[899px]:hidden pointer-coarse:hidden ${className}`} aria-hidden>
+      {items.map(([ks, what]) => <span key={what} className="inline-flex items-center gap-1">{ks.map(k => <kbd key={k} className="grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-line2 px-1 font-mono text-[11px] leading-none text-fg2">{k}</kbd>)}<span className="ml-0.5">{what}</span></span>)}
     </span>
   )
 }
@@ -162,7 +162,7 @@ export function ScoreTile({ q, figure, unit, scale, meaning, mark, className = '
       {unit && <p className="mt-1 text-[11.5px] leading-[1.35] text-fg3">{unit}</p>}
       {scale && <div className="mt-2">{scale}</div>}
       <span className="flex-1" />
-      {meaning && <p className="mt-2 text-[12px] leading-[1.4] text-fg2">{meaning}</p>}
+      {meaning && <p data-meaning className="mt-2 text-[12px] leading-[1.4] text-fg2">{meaning}</p>}
     </div>
   )
 }
@@ -246,10 +246,15 @@ export function CoachMark({ target, step, of, title, body, onBack, onNext, onClo
   const measure = useCallback(() => { const el = document.querySelector(target); setR(el ? el.getBoundingClientRect() : null) }, [target])
   useEffect(() => {
     let n = 0, id = 0
-    const tick = () => { measure(); if (n++ < 30) id = requestAnimationFrame(tick) }
-    tick(); addEventListener('resize', measure)
-    return () => { cancelAnimationFrame(id); removeEventListener('resize', measure) }
-  }, [measure])
+    /* on a page that scrolls (a phone), the step's target is brought into view first */
+    let shown = false
+    const tick = () => {
+      if (!shown) { const el = document.querySelector(target); if (el) { shown = true; el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }) } }
+      measure(); if (n++ < 30) id = requestAnimationFrame(tick)
+    }
+    tick(); addEventListener('resize', measure); addEventListener('scroll', measure, true)
+    return () => { cancelAnimationFrame(id); removeEventListener('resize', measure); removeEventListener('scroll', measure, true) }
+  }, [measure, target])
   useEffect(() => { card.current?.querySelector<HTMLElement>('[data-next]')?.focus() }, [step])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose() } else if (e.key === 'ArrowRight') { e.preventDefault(); onNext() } else if (e.key === 'ArrowLeft' && onBack) { e.preventDefault(); onBack() } }
@@ -291,24 +296,73 @@ const intents: Record<string, string> = {}
 export const leaveIntent = (k: string, v: string) => { intents[k] = v }
 export const takeIntent = (k: string): string | undefined => { const v = intents[k]; delete intents[k]; return v }
 
-/* ---------------------------------------------------------------- swipe pages (phone) */
-/* A phone pane's content as pages side by side: swipe or tap a dot. Each page keeps the pane's height; a page that holds more than
-   fits scrolls inside itself, never the screen. */
-export function Swipe({ pages, label, className = '' }: { pages: [string, ReactNode][]; label: string; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null), [at, setAt] = useState(0)
-  const to = (i: number) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
+/* ---------------------------------------------------------------- Back closes what is open (proposal 26) */
+/* Anything that covers the page (settings, search, a signal, a map card, the notifications, a sheet) takes one step in the
+   browser's history while it is open, so Back, the Android back gesture and the iPhone edge swipe close it instead of leaving the
+   page. The entry carries the open ones' ids (history.state.wwo); closing it any other way (its button, Esc) takes the step back.
+   A page opened from inside it replaces the step (App's go), so Back from there returns to the page under it, not to it again.
+   base: the address to leave under it (the signal's list without ?s=); href: the address while it is open. */
+let overlayN = 0
+export const overlayStack = (): string[] => { const s = history.state as { wwo?: unknown } | null; return Array.isArray(s?.wwo) ? s!.wwo as string[] : [] }
+export function useBackCloses(open: boolean, close: () => void, opts?: { href?: () => string; base?: () => string }) {
+  const [id] = useState(() => `o${++overlayN}`)
+  const c = useRef(close); c.current = close
+  const o = useRef(opts); o.current = opts
+  useEffect(() => {
+    if (!open) return
+    const b = o.current?.base?.()
+    if (b && b !== location.href) history.replaceState(history.state, '', b)
+    history.pushState({ ...(history.state || {}), wwo: [...overlayStack(), id] }, '', o.current?.href?.() ?? location.href)
+    const pop = () => { if (!overlayStack().includes(id)) c.current() }
+    addEventListener('popstate', pop)
+    return () => { removeEventListener('popstate', pop); const st = overlayStack(); if (st[st.length - 1] === id) history.back() }
+  }, [open, id])
+}
+
+/* ---------------------------------------------------------------- the phone page (proposal 18) */
+/* Lists grow, they do not page: the first rows, then "Show 20 more" */
+export function useGrow<T>(items: T[], first = 8, step = 20, reset?: unknown) {
+  const [n, setN] = useState(first)
+  useEffect(() => { setN(first) }, [reset, first])
+  return { shown: items.slice(0, n), more: Math.max(0, items.length - n), grow: () => setN(x => x + step), total: items.length, step }
+}
+export function More({ more, step = 20, onClick, label = 'more', className = '' }: { more: number; step?: number; onClick: () => void; label?: string; className?: string }) {
+  if (more <= 0) return null
+  return <button type="button" onClick={onClick} className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-line text-[13px] font-medium text-fg hover:border-line2 ${className}`}>
+    Show {Math.min(step, more)} {label}<span className="num font-normal text-fg3">· {more} left</span></button>
+}
+/* The pinned chips of a phone page: each jumps down to its section (sections carry the id and a scroll margin), and the chip of
+   the section under the chips is marked as you scroll. They wrap; they never slide sideways. top: where they pin (under the header). */
+/* where things pin in the phone's scroller: under its 56 px header, or at its top when the header sits over the map column (a phone
+   on its side); the scroller carries it as --ph */
+export const pinTop = (sc: Element | null) => { if (!sc) return 56; const v = parseFloat(getComputedStyle(sc).getPropertyValue('--ph')); return Number.isFinite(v) ? v : 56 }
+export function JumpChips({ items, label }: { items: [string, ReactNode][]; label: string }) {
+  const [at, setAt] = useState(items[0]?.[0])
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const sc = ref.current?.closest('[data-phone-scroll]') as HTMLElement | null
+    if (!sc) return
+    const f = () => {
+      const line = sc.getBoundingClientRect().top + pinTop(sc) + (ref.current?.offsetHeight || 44) + 24
+      let cur = items[0]?.[0]
+      for (const [id] of items) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) cur = id }
+      if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = items[items.length - 1]?.[0]
+      setAt(cur)
+    }
+    f(); sc.addEventListener('scroll', f, { passive: true }); return () => sc.removeEventListener('scroll', f)
+  }, [items.map(i => i[0]).join('|')])
+  const jump = (id: string) => {
+    const el = document.getElementById(id), sc = ref.current?.closest('[data-phone-scroll]') as HTMLElement | null
+    if (!el || !sc) return
+    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc) - (ref.current?.offsetHeight || 44) - 4
+    sc.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced' ? 'auto' : 'smooth' })
+    setAt(id)
+  }
   return (
-    <div className={`flex h-full min-h-0 flex-col ${className}`} role="region" aria-label={label}>
-      <div ref={ref} onScroll={e => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))) }}
-        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {pages.map(([k, node], i) => <section key={k} aria-label={k} aria-hidden={i !== at || undefined} className="scroll-thin h-full w-full shrink-0 snap-start overflow-y-auto px-3 pb-2 pt-2.5">{node}</section>)}
-      </div>
-      {pages.length > 1 && <div className="flex h-8 shrink-0 items-center justify-center gap-1.5 border-t border-line" role="tablist" aria-label={`${label} pages`}>
-        {pages.map(([k], i) => <button key={k} type="button" role="tab" aria-selected={i === at} aria-label={k} onClick={() => to(i)} className="grid h-8 w-5 place-items-center">
-          <i className={`block h-1.5 rounded-full transition-all duration-[180ms] ${i === at ? 'w-4 bg-fg' : 'w-1.5 bg-line2'}`} /></button>)}
-        <span className="ml-1.5 text-[11.5px] text-fg3">{pages[at]?.[0]}</span>
-      </div>}
-    </div>
+    <nav ref={ref} aria-label={label} className="sticky top-[var(--ph,56px)] z-[15] -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2">
+      {items.map(([id, l]) => <button key={id} type="button" onClick={() => jump(id)} aria-current={at === id ? 'true' : undefined}
+        className={`tap h-8 rounded-full border px-2.5 text-[12.5px] transition-colors duration-[120ms] ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`}>{l}</button>)}
+    </nav>
   )
 }
 

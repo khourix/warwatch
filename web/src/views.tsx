@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { ArrowLeft, ChevronRight, Info, Pin } from 'lucide-react'
 import { useFollow } from './follow'
@@ -6,8 +6,8 @@ import { useReplay } from './replay'
 import { GROUPS, useTheatre, useSignals, summary, countWord, gatesSentence, wireName, figName, levelWord, wholeAt, lineWhole, groupTone, stepFixed, fmtZ, fmtChange, NOW_WORD, shortDate,
   type Brief, type BriefTheatre, type LiveMap, type Route, type Signal, type FeedItem, type Theatre, type Tell, type Group } from './data'
 import { GroundTab } from './ground'
-import { Spark, Tabs, tabPanel, Lnk, Failed, useWidth, CopyLink, Explain, NowMark, Shape } from './ui'
-import { LightPanel, Pager, Slide, Swipe, useDirection, usePager, useFit, useTravel, leaveIntent, takeIntent } from './pane'
+import { Spark, Tabs, tabPanel, Lnk, Failed, useWidth, CopyLink, Explain, NowMark, Shape, Door } from './ui'
+import { LightPanel, Pager, Slide, useDirection, usePager, useFit, useTravel, leaveIntent, takeIntent, useGrow, More, pinTop } from './pane'
 import { reducedMotion } from './settings'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -42,10 +42,12 @@ export function Crumbs({ back, items, go, aside }: { back: Route; items: [string
 export const modelOn = (b: Brief, t: Theatre) => b.model.active && t.chance.p != null
 const held = (b: Brief, t: Theatre) => b.model.active && t.chance.p == null
 const TABS = ['now', 'ground', 'signals', 'history']
+const NEXT_SAYS: Record<string, string> = { ground: 'Bases on satellite radar, reports on the ground and the air picture', signals: 'Its most unusual signals now', history: 'Standing risk and every event since 2018' }
 
 /* One screen (proposal 3): a header of about 160 px (crumbs, the name with its two answers as chips, the question in the serif
    voice), the tabs pinned right under it, and the tab's pane below at a fixed height. Changing tab slides the pane 24 px the way
-   of the tab picked. On a phone the tabs pin under the title and the Overview's tiles become swipe pages with dots. */
+   of the tab picked. On a phone (proposal 20) the page scrolls down: the tabs pin under the header, each tab is one page that
+   grows down, and each ends with a door to the next tab. */
 export function TheatreView({ id, tab, brief, live, go, phone = false }: { id: string; tab?: string; brief: Brief; live?: LiveMap; go: Go; phone?: boolean }) {
   const q = useTheatre(id)
   const rp = useReplay(), day = rp?.theatres[id] ?? null
@@ -55,13 +57,48 @@ export function TheatreView({ id, tab, brief, live, go, phone = false }: { id: s
   const regionName = brief.regions.find(r => r.theatres.includes(id))?.name || bt?.region || ''
   const crumbs: [string, Route?][] = [['World', { v: 'brief' }], [regionName], [bt?.name || id]]
   const title = useTravel<HTMLHeadingElement>(id, reducedMotion())
+  /* a tab picked further down the page brings its first line up under the pinned tabs */
+  const tabsRef = useRef<HTMLDivElement>(null), firstTab = useRef(true)
+  useEffect(() => {
+    if (firstTab.current) { firstTab.current = false; return }
+    const el = tabsRef.current, sc = el?.closest('[data-phone-scroll]') as HTMLElement | null
+    if (!el || !sc || !phone) return
+    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc)
+    if (sc.scrollTop > y) sc.scrollTop = y
+  }, [sub, phone])
   if (q.isPending) return <div className="flex h-full min-h-0 flex-col"><Crumbs back={{ v: 'brief' }} items={crumbs} go={go} /><h1 className="px-5 pt-2 text-[26px] font-semibold tracking-[-0.028em]">{bt?.name || id}</h1><div className="min-h-0 flex-1"><Shape kind="theatre" /></div></div>
-  if (q.isError && !q.data) return <><Crumbs back={{ v: 'brief' }} items={crumbs} go={go} /><h1 className="px-5 pt-2 text-[26px] font-semibold tracking-[-0.028em]">{bt?.name || id}</h1><Failed what={bt?.name || id} error={q.error} /></>
+  if (q.isError && !q.data) return <><Crumbs back={{ v: 'brief' }} items={crumbs} go={go} /><h1 className="px-5 pt-2 text-[26px] font-semibold tracking-[-0.028em]">{bt?.name || id}</h1><Failed what={bt?.name || id} error={q.error} retry={() => q.refetch()} back={['Back to World', () => go({ v: 'brief' })]} /></>
   const t = q.data
   const nBases = live ? live.bases.filter(b => b.theatres.includes(id)).length : undefined
   const setTab = (s: string) => go({ v: 'theatre', id, tab: s }, true)
   const on = modelOn(brief, t)
   const dayLit = day ? wiresOn(t, day.wires) : null
+  const tabs: [string, string, number?][] = [['now', 'Overview'], ['ground', 'Ground', nBases], ['signals', 'Signals', t.signals.total], ['history', 'History', t.events.length]]
+  const next = TABS[TABS.indexOf(sub) + 1], nextName = tabs.find(x => x[0] === next)?.[1]
+  if (phone) return (
+    <div className="pb-4">
+      <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} aside={<FollowButton id={id} name={t.name} />} />
+      <header className="px-4 pb-2 pt-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <h1 ref={title} className="text-[23px] font-semibold leading-[1.1] tracking-[-0.028em]">{t.name}</h1>
+          <AnswerChips t={t} brief={brief} day={rp && day ? day.level : undefined} />
+        </div>
+        {rp && day ? <p className="mt-2 font-serif text-[15px] leading-[1.38] text-fg [text-wrap:pretty]">{daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)))}</p>
+          : t.question ? <QuestionLine q={t.question} phone /> : <p className="mt-2 font-serif text-[15px] leading-[1.38] text-fg [text-wrap:pretty]">{summary(t, on)}</p>}
+      </header>
+      <div ref={tabsRef} data-tour="tabs" className="sticky top-[var(--ph,56px)] z-20 border-b border-line bg-s1 [&_[role=tablist]]:justify-between [&_[role=tablist]]:px-2">
+        <Tabs id="th" label={`${t.name} dossier`} value={sub} onChange={setTab} panel tabs={tabs} />
+      </div>
+      <div {...tabPanel('th', sub)} className="px-3 pt-3 outline-none">
+        {sub === 'now' && <Overview t={t} bt={bt} brief={brief} on={on} go={go} setTab={setTab} phone />}
+        {sub === 'ground' && <GroundTab id={id} t={t} live={live} brief={brief} go={go} phone />}
+        {sub === 'signals' && <SignalsTab t={t} go={go} phone />}
+        {sub === 'history' && <HistoryTab t={t} brief={brief} on={on} phone />}
+        {next ? <Door to={{ v: 'theatre', id, tab: next }} go={go} label={`${t.name}: ${nextName}`} sub={NEXT_SAYS[next]} />
+          : <Door to={{ v: 'brief' }} go={go} label="Back to World" sub="All theatres on the board" />}
+      </div>
+    </div>
+  )
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} aside={<FollowButton id={id} name={t.name} />} />
@@ -100,11 +137,11 @@ function AnswerChips({ t, brief, day }: { t: Theatre; brief: Brief; day?: string
   return (
     <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Two answers">
       <span className={chip} title={t.now ? `Set by hand${t.contextChecked ? `, checked ${shortDate(t.contextChecked)}` : ''}. It never changes the build-up.` : 'Nothing under way is set by hand.'}>
-        <span className="eyebrow !text-[10px]"><Explain k="now">Now</Explain></span>
+        <span className="eyebrow !text-[11px]"><Explain k="now">Now</Explain></span>
         {t.now && !replay ? <><NowMark now={t.now} word={false} /><span className="text-happened">{t.context || NOW_WORD[t.now]}</span></> : <span className="text-fg2">{replay ? 'not kept' : 'nothing set'}</span>}
       </span>
       <span className={chip}>
-        <span className="eyebrow !text-[10px]"><Explain k="buildup">Build-up</Explain></span>
+        <span className="eyebrow !text-[11px]"><Explain k="buildup">Build-up</Explain></span>
         <b className="font-medium" style={{ color: levelInk(lv) }}>{lv ? levelWord(lv) : 'not kept'}</b>
         {!replay && s != null && !modelOn(brief, t) && <span className="num text-fg3">{s} of 100</span>}
       </span>
@@ -139,22 +176,13 @@ function Overview({ t, bt, brief, on, go, setTab, phone }: { t: Theatre; bt?: Br
     : 'The build-up level comes from the reading alone, which measures how unusual today is and is not a chance of war. A 30-day chance model runs in shadow: its figures are on the History tab.'}</>
   const tiles: [string, ReactNode][] = [
     ['Reading', <Reading t={t} active={on} today={!!rp} sure={sure} />],
-    ['Tripwires', <WireTile t={t} bt={bt} />],
+    ['Tripwires', <WireTile t={t} bt={bt} phone={phone} />],
     ['What makes up the reading', <MakeUp t={t} brief={brief} go={go} setTab={setTab} />],
-    ...((t.situation?.length ?? 0) > 0 ? [['Situation', <Situation t={t} per={phone ? 4 : 4} phone={phone} />] as [string, ReactNode]] : []),
+    ...((t.situation?.length ?? 0) > 0 ? [['Situation', <Situation t={t} per={phone || innerHeight >= 1000 ? Math.max(1, t.situation!.length) : 4} phone={phone} />] as [string, ReactNode]] : []),
     ...(t.official.length > 0 ? [['Official word', <Official t={t} phone={phone} />] as [string, ReactNode]] : []),
   ]
-  if (phone) {
-    /* the phone's first page answers both questions at once: the reading and the twelve tripwires */
-    const lit = t.tells.filter(x => x.on).length
-    const first = <div className="flex flex-col gap-2.5">
-      <div className="flex items-baseline justify-between gap-3 rounded-r3 border border-line bg-s2 px-3.5 py-2.5"><span className="flex items-baseline gap-1.5"><b className="num text-[28px] font-medium leading-none tracking-[-0.02em]">{t.score == null ? '–' : wholeAt(t.score, [])}</b><span className="text-[12px] text-fg3">of 100, the reading</span></span>
-        <span className="text-[12px] text-fg2">{levelWord(t.level)}</span></div>
-      <div className="flex items-baseline justify-between text-[11.5px] text-fg3"><span className="eyebrow">Tripwires</span><span><b className="font-medium text-fg">{lit} of {t.tells.length}</b> lit</span></div>
-      <LightPanel tells={t.tells} small cols={4} />
-    </div>
-    return <Swipe label="Overview" pages={[['Now', first], ...tiles]} />
-  }
+  /* the phone: the reading, the 12 tripwires once, what makes it up, all the situation figures and the official word, down the page */
+  if (phone) return <div className="grid gap-2.5 @min-[600px]:grid-cols-2">{tiles.map(([k, n], i) => <div key={k} className={i > 1 ? '@min-[600px]:col-span-2' : ''}>{n}</div>)}</div>
   return (
     <div className="scroll-thin grid h-full content-start gap-2 overflow-y-auto px-3 py-2.5">
       <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-2.5">{tiles[0][1]}{tiles[1][1]}</div>
@@ -199,7 +227,7 @@ function Reading({ t, active, today = false, sure }: { t: Theatre; active: boole
       </div>
       <div className={`relative ${line ? 'mb-5' : 'mb-2'} ${line && E != null ? 'mt-6' : 'mt-3'} h-2 rounded-[4px] bg-z0`} aria-hidden>
         {s != null && <motion.i className="absolute inset-y-0 left-0 rounded-[4px] bg-fg2" initial={{ width: 0 }} animate={{ width: `${Math.max(s, 1.2)}%` }} transition={{ duration: .4, ease: [.2, .8, .2, 1] }} />}
-        {line && ticks.map(([x, l], i) => <i key={l} className="absolute -bottom-[3px] -top-[3px] w-px bg-fg3" style={{ left: `${x}%` }}><em className={`absolute left-0 ${i === 1 && E != null ? '-top-[14px]' : 'top-[15px]'} -translate-x-1/2 whitespace-nowrap text-[10px] not-italic leading-none text-fg3`}>{l}</em></i>)}
+        {line && ticks.map(([x, l], i) => <i key={l} className="absolute -bottom-[3px] -top-[3px] w-px bg-fg3" style={{ left: `${x}%` }}><em className={`absolute left-0 ${i === 1 && E != null ? '-top-[14px]' : 'top-[15px]'} -translate-x-1/2 whitespace-nowrap text-[11px] not-italic leading-none text-fg3`}>{l}</em></i>)}
       </div>
       {line && <p className="sr-only">{ticks.map(x => x[1]).join(', ')}.</p>}
       {!today && <TrendLine t={t} W={W} />}
@@ -227,14 +255,14 @@ function TrendLine({ t, W }: { t: Theatre; W: number }) {
           {last != null && <circle cx={X(v.length - 1)} cy={Y(last)} r={2.6} fill="var(--fg)" />}
         </svg>}
       </span>
-      <div className="mt-0.5 flex justify-between font-mono text-[9.5px] text-fg3" aria-hidden><span>{shortDate(tr[0][0])}</span><span>today</span></div>
+      <div className="mt-0.5 flex justify-between font-mono text-[11px] text-fg3" aria-hidden><span>{shortDate(tr[0][0])}</span><span>today</span></div>
     </div>
   )
 }
 
 /* The 12 tripwires as a light panel. "2 of 12 lit" is said here, once. Picking a light shows its record in the line below; the
    first lit one is shown to begin with. */
-function WireTile({ t: today, bt }: { t: Theatre; bt?: BriefTheatre }) {
+function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheatre; phone?: boolean }) {
   const rp = useReplay(), day = rp?.theatres[today.id], unknown = !!day && !day.wires
   const t = useMemo(() => { if (!day) return today; const m = new Set((wiresOn(today, day.wires) || []).map(x => x.id)); return { ...today, tells: today.tells.map(x => ({ ...x, on: m.has(x.id), date: null })) } }, [today, day])
   const lit = t.tells.filter(x => x.on)
@@ -245,7 +273,7 @@ function WireTile({ t: today, bt }: { t: Theatre; bt?: BriefTheatre }) {
   return (
     <Tile title={<Explain k="tripwire">Tripwires</Explain>} aside={rp ? (unknown ? `not kept for ${shortDate(rp.day)}` : <><b className="font-medium text-fg">{lit.length} of {t.tells.length}</b> lit at the run of {shortDate(rp.day)}</>)
       : <><b className="font-medium text-fg">{lit.length} of {t.tells.length}</b> lit{usual ? ` · usual ${usual[0]} to ${usual[1]}` : ''}</>}>
-      <LightPanel tells={t.tells} unknown={unknown} cols={4} small onPick={id => setPick(pick === id ? null : id)} picked={pick} />
+      <LightPanel tells={t.tells} unknown={unknown} cols={phone ? 3 : 4} small className={phone ? 'auto-rows-[46px]' : ''} onPick={id => setPick(pick === id ? null : id)} picked={pick} />
       <p className="mt-1.5 min-h-[2.8em] text-[12px] leading-[1.35] text-fg2" aria-live="polite">{x ? <><b className="font-medium text-fg">{wireName(x)}</b>{x.on ? (rp ? ` lit at the run of ${shortDate(rp.day)}. ` : x.date ? ` fired ${shortDate(x.date)}. ` : ' fired this week. ') : ' is not lit. '}{x.record?.episodes ? <>An event followed <b className="font-medium text-fg">{x.record.hits ?? 0} of {x.record.episodes}</b> past firings.</> : recordLine(x) + '.'}</>
         : 'No tripwire is lit. Pick one to see its record.'}</p>
     </Tile>
@@ -263,7 +291,7 @@ function MakeUp({ t, setTab }: { t: Theatre; brief: Brief; go: Go; setTab: (s: s
     <Tile title={<Explain k="group">What makes up the reading</Explain>} aside={`share · last ${n || 60} days, darker is more unusual · SD`}>
       <ul>{rows.map(([g, p]) => { const d = t.groups[g], h = (d?.history || []).slice(-60); return (
         <li key={g}><button onClick={() => { leaveIntent('thGroup', g); setTab('signals') }} title={`Open ${g} on the Signals tab`}
-          className={`${cols} -mx-1.5 min-h-[20px] w-[calc(100%+12px)] rounded-r1 px-1.5 text-left text-[12.5px] transition-colors duration-[120ms] hover:bg-s3`}>
+          className={`${cols} -mx-1.5 min-h-[20px] pointer-coarse:min-h-11 w-[calc(100%+12px)] rounded-r1 px-1.5 text-left text-[12.5px] transition-colors duration-[120ms] hover:bg-s3`}>
           <span className="text-fg">{g}</span>
           <span className="relative h-1.5 rounded-[2px] bg-z0" aria-hidden><i className="absolute inset-y-0 left-0 rounded-[2px] bg-fg2" style={{ width: `${Math.max(p, p > 0 ? 2 : 0)}%` }} /></span>
           <span className="num text-right text-fg">{Math.round(p)}%</span>
@@ -284,12 +312,12 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
   const L = t.situation || []
   const p = usePager(L, per, t.id)
   return (
-    <Tile title="Situation" aside={phone ? p.pages > 1 && <Pager {...p} label="figures" /> : <span className="flex items-center justify-end gap-3"><span><Explain k="context">context</Explain>, not in the reading</span><Pager {...p} label="figures" dots /></span>}>
-      <ul className={`grid gap-2 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>
+    <Tile title="Situation" aside={phone ? <><Explain k="context">context</Explain>, not in the reading</> : <span className="flex items-center justify-end gap-3"><span><Explain k="context">context</Explain>, not in the reading</span><Pager {...p} label="figures" dots /></span>}>
+      <ul className={`grid gap-2 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>
         {p.slice.map(c => { const u = c.usual, hi = u ? Math.max(u.high, c.value) * 1.1 || 1 : 1; return (
           <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-2.5 py-1.5">
             <span className="flex items-baseline gap-1.5"><b className="num text-[19px] font-medium leading-none tracking-[-0.02em]">{fmtN(c.value)}</b>
-              {c.change7 != null && c.change7 !== 0 && <span className="num text-[11px] text-fg3">{(c.change7 > 0 ? '+' : '−') + fmtN(Math.abs(c.change7))} in 7 d</span>}</span>
+              {c.change7 != null && c.change7 !== 0 && <span className="num text-[12px] text-fg3">{(c.change7 > 0 ? '+' : '−') + fmtN(Math.abs(c.change7))} in 7 d</span>}</span>
             <span className="text-[12px] leading-[1.3] text-fg2" title={c.label}>{figName(c)}</span>
             <span className="flex-1" />
             {u ? <span className="relative mt-1 block h-1 rounded-full bg-z0" aria-hidden><i className="absolute inset-y-0 rounded-full bg-line2" style={{ left: `${u.low / hi * 100}%`, right: `${100 - u.high / hi * 100}%` }} /><i className="absolute -inset-y-1 w-[2px] bg-fg" style={{ left: `${Math.min(99, c.value / hi * 100)}%` }} /></span>
@@ -302,10 +330,10 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
 }
 /* the official word in one row: each government step, its value and its date */
 function Official({ t, phone }: { t: Theatre; phone: boolean }) {
-  const p = usePager(t.official, 4, t.id)
+  const p = usePager(t.official, phone ? Math.max(1, t.official.length) : 4, t.id)
   return (
     <section aria-label="Official word" className="flex items-center gap-3 rounded-r3 border border-line px-3.5 py-2">
-      <dl className={`grid min-w-0 flex-1 gap-x-3 gap-y-1.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{p.slice.map((o, i) => (
+      <dl className={`grid min-w-0 flex-1 gap-x-3 gap-y-1.5 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>{p.slice.map((o, i) => (
         <div key={i} className="min-w-0 border-l border-line pl-2.5 first:border-0 first:pl-0">
           <dt className="text-[11px] leading-[1.3] text-fg3">{o.name}</dt>
           <dd className="text-[12.5px] font-medium leading-[1.3] text-fg" title={shortDate(o.date)}>{o.value.split(';')[0]}</dd>
@@ -356,15 +384,32 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
   const [box, fit] = useFit<HTMLUListElement>(phone ? 52 : 54, 4)
   const p = usePager(shown, fit, g)
   const counts = useMemo(() => Object.fromEntries(GROUPS.map(k => [k, all.filter(s => s.group === k).length])), [all])
-  return (
-    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-2' : 'px-3 pt-3'}`}>
-      <div role="group" aria-label="Filter by group" className="flex shrink-0 gap-1.5 overflow-x-auto pb-2 [scrollbar-width:none]">
+  const gr = useGrow(shown, 8, 20, g)
+  const chips = (wrap: boolean) => (
+      <div role="group" aria-label="Filter by group" className={`flex shrink-0 gap-1.5 pb-2 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}>
         {([['all', 'All', all.length], ...GROUPS.map(k => [k, k, counts[k]]).sort((a, b) => (b[2] as number) - (a[2] as number))] as [Group | 'all', string, number][]).map(([k, l, n]) =>
           <button key={k} type="button" aria-pressed={g === k} disabled={!n} onClick={() => setG(k)} className={`tap h-7 shrink-0 rounded-full border px-2.5 text-[12px] transition-colors duration-[120ms] disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:border-line2 hover:text-fg'}`}>{l} <span className="num opacity-70">{n}</span></button>)}
-      </div>
+      </div>)
+  /* the phone: the chips wrap, the list starts with the eight most unusual and grows by 20 (proposal 18) */
+  if (phone) return (
+    <div>
+      {chips(true)}
+      <section aria-label="Most unusual signals" className="rounded-r3 border border-line bg-s2 px-3.5 pt-2">
+        <div className="flex justify-between gap-3 pb-1 text-[11.5px] text-fg3"><span>Most unusual now</span><span>SD from usual</span></div>
+        {q.isPending ? <Shape kind="rows" n={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="my-3" />
+          : <ul>{gr.shown.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No signal for this theatre is scoring today.</li>
+            : gr.shown.map(s => <li key={s.id} className="border-t border-line first:border-0"><SignalRow s={s} go={go} /></li>)}</ul>}
+      </section>
+      <More more={gr.more} step={gr.step} onClick={gr.grow} label="signals" />
+      <Lnk to={{ v: 'signals', th: t.id }} go={go} className="mt-2 flex h-11 items-center justify-center gap-1 rounded-r2 border border-line text-[13px] text-fg hover:border-line2">Open all {all.length} in Signals<ChevronRight size={13} aria-hidden /></Lnk>
+    </div>
+  )
+  return (
+    <div className="flex h-full min-h-0 flex-col px-3 pt-3">
+      {chips(true)}
       <div className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2">
         <div className="flex shrink-0 justify-between gap-3 px-3.5 pb-1 pt-2 text-[11.5px] text-fg3"><span>Most unusual now, against each signal's own history</span><span>SD from usual</span></div>
-        {q.isPending ? <Shape kind="rows" n={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} />
+        {q.isPending ? <Shape kind="rows" n={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="m-3" />
           : <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-3.5">{p.slice.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No signal for this theatre is scoring today.</li>
             : p.slice.map(s => <li key={s.id} className="border-t border-line first:border-0"><SignalRow s={s} go={go} /></li>)}</ul>}
       </div>
@@ -396,6 +441,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
   const events = useMemo(() => [...t.events].sort((a, b) => b.date.localeCompare(a.date)), [t.events])
   const [box, fit] = useFit<HTMLOListElement>(30, 3)
   const p = usePager(events, fit, t.id)
+  const evs = useGrow(events, 8, 20, t.id)
   const c = t.chance, pct = (x: number) => `${Math.round(x * 100)}%`
   const model = held(brief, t) ? 'The 30-day model has passed its checks overall but not yet for this theatre.'
     : c.p != null ? `${on ? 'Model' : 'Shadow model'}: ${pct(c.p)} chance in 30 days${c.usual != null ? `, against a usual ${pct(c.usual)}` : ''}.` : 'The model gives no chance here today.'
@@ -408,14 +454,29 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
   const list = <section className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2 px-3.5 pt-2">
     <ol ref={box} className="min-h-0 flex-1 overflow-hidden">
       {p.slice.map((e, i) => <li key={i} className="grid min-h-[30px] grid-cols-[86px_64px_minmax(0,1fr)] items-baseline gap-2.5 border-t border-line py-1.5 first:border-0 max-[899px]:grid-cols-[76px_minmax(0,1fr)]">
-        <span className="num font-mono text-[11px] text-fg3">{new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
+        <span className="num font-mono text-[12px] text-fg3">{new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
         <span className="text-[11.5px] text-fg3 max-[899px]:hidden">{e.kind}</span>
         <span className="text-[12.5px] leading-[1.3] text-fg max-[899px]:truncate" title={e.text}>{e.text}</span></li>)}
       {events.length === 0 && <li className="py-2 text-[12.5px] text-fg3">No labelled event in this theatre since 2018.</li>}
     </ol>
   </section>
   const foot = <div className="flex h-10 shrink-0 items-center justify-between gap-3"><Pager {...p} label="events" keys /><span className="line-clamp-2 min-w-0 text-right text-[11.5px] leading-[1.35] text-fg3" title={`${model} ${gatesSentence(brief.model.gates, on)}`}>{model} {gatesSentence(brief.model.gates, on).split('. ')[0]}.</span></div>
-  if (phone) return <Swipe label="History" pages={[['Standing risk', risk || <p className="text-[12.5px] text-fg3">Too few days to draw.</p>], ['Every event', <>{track}</>], ['Latest events', <div className="flex h-full flex-col">{list}{foot}</div>]]} />
+  /* the phone: the risk line, the track, then the newest events growing by 20 (proposal 20) */
+  if (phone) return (
+    <div className="grid gap-2.5">
+      {risk}
+      {track}
+      <section aria-label="Latest events" className="rounded-r3 border border-line bg-s2 px-3.5 pt-2">
+        <h2 className="eyebrow pb-1.5">Latest events</h2>
+        <ol>{evs.shown.map((e, i) => <li key={i} className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-2.5 border-t border-line py-2">
+          <span className="num font-mono text-[12px] text-fg3">{new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
+          <span className="text-[13px] leading-[1.35] text-fg">{e.text} <span className="text-[11.5px] text-fg3">{e.kind}</span></span></li>)}
+          {events.length === 0 && <li className="py-2 text-[12.5px] text-fg3">No labelled event in this theatre since 2018.</li>}</ol>
+      </section>
+      {evs.more > 0 && <More more={evs.more} step={evs.step} onClick={evs.grow} label="events" className="!mt-0" />}
+      <p className="text-[12px] leading-[1.4] text-fg3">{model} {gatesSentence(brief.model.gates, on)}</p>
+    </div>
+  )
   return (
     <div className="flex h-full min-h-0 flex-col gap-2.5 px-3 pt-3">
       {risk}
@@ -438,7 +499,7 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
       <div ref={ref} className="relative h-[54px]" role="img" aria-label={`${events.length} events since 2018`}>
         {w > 0 && <>
           <i className="absolute inset-x-0 top-[30px] h-px bg-line2" />
-          {years.map(y => <span key={y} className="absolute top-[38px] -translate-x-1/2 font-mono text-[10px] text-fg3" style={{ left: X(`${y}-01-01`) }}>{y}</span>)}
+          {years.map(y => <span key={y} className="absolute top-[38px] -translate-x-1/2 font-mono text-[11px] text-fg3" style={{ left: X(`${y}-01-01`) }}>{y}</span>)}
           {events.map((e, i) => <i key={i} title={`${shortDate(e.date)} ${e.date.slice(0, 4)}: ${e.text}`} className="absolute h-[9px] w-[9px] -translate-x-1/2 rounded-full border-[1.5px] border-happened"
             style={{ left: X(e.date), top: big(e.kind) ? 26 : 12, background: big(e.kind) ? 'var(--happened)' : 'var(--s2)' }} />)}
         </>}

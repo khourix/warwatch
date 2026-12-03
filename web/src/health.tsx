@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useBackCloses } from './pane'
 import { motion, AnimatePresence } from 'motion/react'
 import { useRecord, parseGen, type Brief, type Route } from './data'
 import { usePrefs, fmtTime } from './settings'
@@ -29,6 +30,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
   const age = useAge(brief), late = age > lateAfter(brief)
   const sources = brief.health?.sources || []
   const [open, setOpen] = useState(false)
+  useBackCloses(open, () => setOpen(false))   // Back closes the readout first (proposal 26)
   const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null)
   const rec = useRecord(open)
   useEffect(() => {
@@ -51,7 +53,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
         className={phone ? 'relative flex h-9 items-center gap-1.5 rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] px-2.5 text-[11.5px] text-fg2 backdrop-blur'
           : 'flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-r2 px-2 text-[12px] text-fg2 transition-colors duration-[120ms] hover:bg-s2 hover:text-fg'}>
         <span className={`relative h-[7px] w-[7px] shrink-0 rounded-full ${trouble ? 'border-[1.5px] border-fg' : 'bg-ok'}`} aria-hidden />
-        {phone ? <span className="num">{ageShort(age)}</span>
+        {phone ? <span className="num whitespace-nowrap">{ageShort(age)}</span>
           : <span className="num">Updated {fmtTime(at, prefs.tz)}{late && <b className="font-medium text-fg">, {ageShort(age)} old</b>}{sources.length ? <span className="text-fg2"> · {sources.length} <span className="max-[1279px]:hidden">{sources.length === 1 ? 'source' : 'sources'} reported a problem</span><span className="min-[1280px]:hidden">{sources.length === 1 ? 'problem' : 'problems'}</span></span> : null}</span>}
       </button>
       <AnimatePresence>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useBackCloses } from './pane'
 import { motion, AnimatePresence } from 'motion/react'
 import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp } from 'lucide-react'
 import { ago, daysBetween, parseGen, feedDetail, isKey, type Brief, type FeedItem, type LiveMap, type Route } from './data'
@@ -37,6 +38,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
   const all = useMemo(() => notes(brief, live), [brief, live])
   const [read, setRead] = useState(load)
   const [open, setOpen] = useState(false)
+  useBackCloses(open, () => setOpen(false))   // Back closes the list first (proposal 26)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Key')
   const box = useRef<HTMLDivElement>(null)
   const fresh = (n: Note) => n.live || daysBetween(now, n.date) <= 1
@@ -58,7 +60,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
     <div ref={box} className={phone ? '' : 'pointer-events-auto relative'}>
       <button onClick={() => { if (onOpen) { markAll(); onOpen() } else setOpen(o => !o) }} aria-expanded={onOpen ? undefined : open} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} className={`${btn} relative`}>
         <Bell size={phone ? 16 : 15} />
-        {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-[10px] font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-[12px] font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
       </button>
       <AnimatePresence>
         {open && (
@@ -85,7 +87,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
                           <span className="block text-[13px] leading-snug text-fg">{isNew && <i className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" aria-label="new" />}{name(n.theatre) && <b className="font-medium">{name(n.theatre)} · </b>}{n.title}</span>
                           <span className="block text-[11.5px] text-fg3">{n.detail}</span>
                         </span>
-                        <span className="num shrink-0 pt-0.5 text-[11px] text-fg3">{n.live ? 'Now' : ago(now, n.date)}</span>
+                        <span className="num shrink-0 pt-0.5 text-[12px] text-fg3">{n.live ? 'Now' : ago(now, n.date)}</span>
                       </button>
                     </li>) })}
                 </ul>

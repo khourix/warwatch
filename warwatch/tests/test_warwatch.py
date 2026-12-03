@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import os
+import re
 import statistics
 import sys
 import tempfile
@@ -2638,7 +2639,15 @@ class Pages(unittest.TestCase):
         self.assertIn('<base href="../">', old)
         self.assertIn("It stays here until 7 Dec 2026", old)
         self.assertEqual(old.count("__DATA__"), 0)
-        self.assertEqual(n, len(C.THEATRES) - 1 + len(bases) + 7 + 3)
+        # added December 2026 (proposal 28): each theatre's three tabs and its signals page, and each signal, answer 200
+        iran_ground = self._read(site, "iran", "ground", "index.html")
+        self.assertIn("<title>Iran, Ground · WarWatch</title>", iran_ground)
+        self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/iran/ground/">', iran_ground)
+        self.assertIn("<title>Signals in Iran · WarWatch</title>", self._read(site, "signals", "iran", "index.html"))
+        sigs = [x for x in self.files.get("signals/index.json", {}).get("signals", []) if re.fullmatch(r"[\w.-]+", x.get("id", ""))]
+        if sigs:
+            self.assertIn('<base href="/warwatch/">', self._read(site, "signal", sigs[0]["id"], "index.html"))
+        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + len(bases) + len(sigs) + 7 + 3)
         with self.assertRaises(ValueError):     # a second run on the same site/ would move the app to classic/
             pages.build(site, dist)
 

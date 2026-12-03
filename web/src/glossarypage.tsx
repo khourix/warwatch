@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Search, Play, ArrowLeft } from 'lucide-react'
 import { TERMS, ORDER, type TermKey } from './glossary'
 import { BoardRow } from './watch'
-import { Lnk, NowMark } from './ui'
+import { Lnk, NowMark, Door } from './ui'
 import { LightPanel, Keys } from './pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from './grade'
 import { useTheatre, useLiveMap, short, shortDate, NOW_WORD, type Brief, type Route, type Now } from './data'
@@ -17,6 +17,8 @@ export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?
   const at = term && (term in TERMS || term === 'keys' || term === 'sources') ? term : 'read'
   const [index, setIndex] = useState(!term || term === 'read')
   useEffect(() => { if (term) setIndex(false) }, [term])
+  /* the phone's page starts at the top for each part it opens */
+  useEffect(() => { if (phone) document.querySelector('[data-phone-scroll]')?.scrollTo({ top: 0 }) }, [at, index, phone])
   const terms = useMemo(() => ORDER.filter(k => !q || `${TERMS[k].term} ${TERMS[k].says}`.toLowerCase().includes(q.toLowerCase().trim())), [q])
   const pick = (k: string) => go({ v: 'glossary', term: k })
   const item = (k: string, label: ReactNode, aside?: ReactNode) => <li key={k}><a href={`#${k}`} onClick={e => { e.preventDefault(); pick(k); setIndex(false) }} aria-current={at === k ? 'true' : undefined}
@@ -38,9 +40,13 @@ export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?
     </nav>
   )
   const page = at === 'read' ? <Read brief={brief} go={go} phone={phone} /> : at === 'keys' ? <KeysPart /> : at === 'sources' ? <Sources /> : <Term k={at as TermKey} go={go} />
+  /* the phone: the page reads down and ends with a door to the next part of the Guide (proposal 24) */
+  const seq = ['read', ...ORDER, 'sources'], nx = seq[seq.indexOf(at) + 1]
+  const nxName = nx === 'sources' ? 'Every source and its licence' : nx ? TERMS[nx as TermKey]?.term : null
   if (phone) return (
-    <div className="flex h-full min-h-0 flex-col px-3 pt-3">
-      {index ? nav : <><button onClick={() => setIndex(true)} className="mb-2 inline-flex h-8 shrink-0 items-center gap-1.5 self-start text-[13px] text-fg2"><ArrowLeft size={14} aria-hidden />Guide index</button><div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-3">{page}</div></>}
+    <div className="flex flex-col px-3 pb-4 pt-3">
+      {index ? nav : <><button onClick={() => setIndex(true)} className="tap mb-2 inline-flex h-9 shrink-0 items-center gap-1.5 self-start text-[13px] text-fg2"><ArrowLeft size={14} aria-hidden />Guide index</button><div className="pb-1">{page}</div>
+        {nx && nxName ? <Door to={{ v: 'glossary', term: nx }} go={go} label={nxName} sub="Next in the Guide" /> : <Door to={{ v: 'brief' }} go={go} label="World" sub="Back to the board" />}</>}
     </div>
   )
   return (

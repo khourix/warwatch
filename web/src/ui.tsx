@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type ErrorInfo } from 'react'
 import { createPortal } from 'react-dom'
-import { Link2 } from 'lucide-react'
+import { Link2, ArrowRight } from 'lucide-react'
 import { levelVar, levelWord, zColor, routeHref, shortDate, parseGen, NOW_WORD, type Now, type Level, type Route } from './data'
 import { term, type TermKey } from './glossary'
 import { usePrefs, fmtTime } from './settings'
@@ -93,7 +93,7 @@ export function Tabs({ tabs, value, onChange, id, panel, sticky, label }: { tabs
         <button key={k} ref={el => { refs.current[i] = el }} role="tab" id={`${id}-tab-${k}`} aria-selected={value === k} aria-controls={panel ? `${id}-panel` : undefined} tabIndex={value === k ? 0 : -1}
           onClick={() => onChange(k)} onKeyDown={e => key(e, i)}
           className={`relative shrink-0 px-2.5 pb-2.5 pt-2 text-[13.5px] max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}>
-          {label}{n != null && <span className="num ml-1.5 font-mono text-[11px] text-fg3">{n}</span>}
+          {label}{n != null && <span className="num ml-1.5 font-mono text-[12px] text-fg3">{n}</span>}
           {value === k && <motion.i layoutId={'tab-' + id} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" transition={{ duration: .18, ease: [.2, .8, .2, 1] }} />}
         </button>
       ))}
@@ -115,8 +115,8 @@ export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, n
 }
 
 /* A link to a page of the app: a real address (open in a new tab, copy), and a plain click moves within the app */
-export function Lnk({ to, go, className, children, label }: { to: Route; go: (r: Route) => void; className?: string; children: ReactNode; label?: string }) {
-  return <a href={routeHref(to)} aria-label={label} className={className} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(to) }}>{children}</a>
+export function Lnk({ to, go, className, children, label, style }: { to: Route; go: (r: Route) => void; className?: string; children: ReactNode; label?: string; style?: React.CSSProperties }) {
+  return <a href={routeHref(to)} aria-label={label} className={className} style={style} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(to) }}>{children}</a>
 }
 
 /* A tag under a dossier's name: ink text; a data mark (a level, a lit tripwire, a base change) shows as a small dot before it */
@@ -192,9 +192,11 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
   const [hover, setHover] = useState(false), [pinned, setPinned] = useState(false)
   const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null)
   const open = hover || pinned
+  /* on touch a tapped term opens as a sheet at the foot of the screen, with a close button (proposal 33) */
+  const sheet = pinned && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
   const when = asOf ? fmtAsOf(asOf, prefs.tz) : ''
   useLayoutEffect(() => {
-    if (!open || !btn.current) { setPos(null); return }
+    if (!open || !btn.current || sheet) { setPos(null); return }
     const place = () => {
       const r = btn.current!.getBoundingClientRect(), w = Math.min(300, innerWidth - 32), h = tip.current?.offsetHeight || 120
       const up = r.bottom + 8 + h > innerHeight - 8 && r.top - 8 - h > 8
@@ -219,7 +221,18 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
       {children ?? t.term}
     </button>
     <span id={id} hidden>{t.says} {t.from}{when ? ` Updated ${when}.` : ''}</span>
-    {open && createPortal(
+    {open && sheet && createPortal(
+      <motion.div role="dialog" aria-label={t.term} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: .2, ease: [.2, .8, .2, 1] }}
+        onPointerDown={e => e.preventDefault()} ref={tip as unknown as React.Ref<HTMLDivElement>}
+        className="fixed inset-x-0 bottom-0 z-[70] rounded-t-2xl border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-[14px] leading-[1.5] text-fg2 shadow-[var(--shadow)]">
+        <div className="flex items-start justify-between gap-3"><b className="pt-2 text-[16px] font-semibold text-fg">{t.term}</b>
+          <button type="button" onClick={() => { setPinned(false); setHover(false) }} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line2 text-fg" aria-label="Close">✕</button></div>
+        <p className="mt-1">{t.says}</p><p className="mt-1.5">{t.from}</p>
+        {when && <p className="num mt-1.5 text-[12.5px]">Updated {when}</p>}
+        <a href={routeHref({ v: 'glossary', term: k })} onClick={e => { e.preventDefault(); setPinned(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
+          className="lnk mt-2.5 inline-flex min-h-11 items-center text-[14px]">In the glossary</a>
+      </motion.div>, document.body)}
+    {open && !sheet && createPortal(
       <motion.span ref={tip} aria-hidden initial={{ opacity: 0, y: pos?.up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .14, ease: [.2, .8, .2, 1] }}
         onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
         className="fixed z-[70] block w-[min(300px,calc(100vw-32px))] rounded-r2 border border-line2 bg-s2 px-3 py-2.5 text-left text-[12.5px] font-normal not-italic leading-[1.45] tracking-normal text-fg2 shadow-[var(--shadow)]"
@@ -267,8 +280,47 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
   }
 }
 
-export function Failed({ what, error }: { what: string; error: unknown }) {
-  return <div className="m-5 rounded-xl border border-line bg-raised px-3.5 py-3 text-[13px] text-fg2">Could not load {what}. {error instanceof Error ? error.message : ''} The next run rebuilds it within 30 minutes.</div>
+/* When loading fails, say why and offer a way on (proposal 27): what did not load, the likely reason (offline, a file missing
+   from this run, a server error), Try again, and a way back when there is somewhere to go back to. */
+export function failReason(error: unknown): string {
+  const m = error instanceof Error ? error.message : String(error ?? '')
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You are offline. It loads again when the connection returns.'
+  const http = m.match(/HTTP (\d{3})/)
+  if (http && http[1] === '404') return 'The file is missing from this run. The next run, within 30 minutes, usually brings it back.'
+  if (http) return `The server answered with an error (HTTP ${http[1]}). That usually passes within a few minutes.`
+  if (/Failed to fetch|NetworkError|Load failed|network|aborted|timed? ?out/i.test(m)) return 'The connection dropped before it arrived, or you are offline.'
+  if (/JSON|Unexpected (token|end)|not an object/i.test(m)) return 'The file arrived incomplete. Trying again usually fixes it.'
+  return 'Something went wrong while loading it.'
+}
+export function Failed({ what, error, retry, back, className = 'm-5' }: { what: string; error: unknown; retry?: () => void; back?: [string, () => void]; className?: string }) {
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (!busy) return; const t = setTimeout(() => setBusy(false), 4000); return () => clearTimeout(t) }, [busy])
+  return (
+    <div role="alert" className={`${className} rounded-r3 border border-line bg-s2 px-4 py-3`}>
+      <p className="text-[13.5px] font-medium leading-[1.4] text-fg">Could not load {what}.</p>
+      <p className="mt-0.5 text-[12.5px] leading-[1.45] text-fg2">{failReason(error)}</p>
+      {(retry || back) && <div className="mt-2.5 flex flex-wrap gap-2">
+        {retry && <button type="button" disabled={busy} onClick={() => { setBusy(true); retry() }} className="tap min-h-9 rounded-r2 bg-sel px-3 text-[12.5px] font-medium text-selink disabled:opacity-60">{busy ? 'Trying again…' : 'Try again'}</button>}
+        {back && <button type="button" onClick={back[1]} className="tap min-h-9 rounded-r2 border border-line2 px-3 text-[12.5px] text-fg hover:border-fg3">{back[0]}</button>}
+      </div>}
+    </div>
+  )
+}
+/* the connection as the browser reports it */
+export function useOnline() {
+  const [on, setOn] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
+  useEffect(() => { const up = () => setOn(true), down = () => setOn(false); addEventListener('online', up); addEventListener('offline', down); return () => { removeEventListener('online', up); removeEventListener('offline', down) } }, [])
+  return on
+}
+
+/* The door at the end of a page (proposal 18, rule 5): reaching the bottom is never a stop */
+export function Door({ to, go, label, sub, className = '' }: { to: Route; go: (r: Route) => void; label: ReactNode; sub?: ReactNode; className?: string }) {
+  return (
+    <Lnk to={to} go={go} className={`group mt-4 flex min-h-14 items-center gap-3 rounded-r3 border border-line2 bg-s2 px-4 py-3 text-left transition-colors duration-[120ms] hover:border-fg3 ${className}`}>
+      <span className="min-w-0 flex-1"><span className="eyebrow block">Next</span><span className="mt-1 block text-[15px] font-medium leading-[1.25] text-fg">{label}</span>{sub && <span className="mt-0.5 block text-[12px] leading-[1.35] text-fg2">{sub}</span>}</span>
+      <ArrowRight size={18} aria-hidden className="shrink-0 text-fg2 transition-transform duration-[120ms] group-hover:translate-x-0.5" />
+    </Lnk>
+  )
 }
 
 /* the Now answer as a mark and a word, in the ivory kept for things that happened; the mark reads without colour */
