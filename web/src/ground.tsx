@@ -44,10 +44,10 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
     <div className="grid gap-2.5">
       <Tile title="Watched bases" aside="changed first">
         {bases.length === 0 ? <p className="text-[12.5px] text-fg3">No base in this theatre is watched yet.</p>
-          : <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5 min-[600px]:grid-cols-5">{bg.shown.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
+          : <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5 @min-[600px]:grid-cols-5">{bg.shown.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
         {bg.more > 0 && <button type="button" onClick={bg.grow} className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-line text-[13px] font-medium text-fg hover:border-line2">Show the other {bg.more} bases</button>}
       </Tile>
-      <div className="grid gap-2.5 min-[600px]:grid-cols-2 min-[600px]:items-start">
+      <div className="grid gap-2.5 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
       <Tile title="Reported on the ground" aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
         {news.length === 0 ? <p className="text-[12.5px] text-fg3">No report from this theatre in the last week.</p> : <ol>{ng.shown.map(({ x, more }, i) => <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />)}</ol>}
         <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
@@ -295,12 +295,12 @@ function BaseFull({ b, mb, crumbs, th, thName, go, phone, next }: { b: BaseFile;
     <div className="pb-4">
       {crumbs}
       <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone />
-      <div className="grid gap-2.5 px-4 min-[600px]:grid-cols-2 min-[600px]:items-start">
+      <div className="grid gap-2.5 px-4 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
         {picture}
         {pass}
         {parts}
         {why}
-        {next && <Door to={{ v: 'base', id: next.id }} go={go} label={next.name.split(',')[0]} sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`} className="!mt-1.5 min-[600px]:col-span-2" />}
+        {next && <Door to={{ v: 'base', id: next.id }} go={go} label={next.name.split(',')[0]} sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`} className="!mt-1.5 @min-[600px]:col-span-2" />}
       </div>
     </div>
   )

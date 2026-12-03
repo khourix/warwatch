@@ -39,7 +39,10 @@ export function Status({ brief }: { brief: Brief }) {
   const up = above(brief), near = closest(brief), n = brief.theatres.length
   const sep = <i className="mx-2 inline-block h-3.5 w-px translate-y-[2px] bg-line2" aria-hidden />
   if (up.length) return <><b className="font-medium text-fg">{up.length} of {n} theatres at Watch or above</b>{sep}<span>{up.slice(0, 3).map((t, i) => <span key={t.id}>{i > 0 && ' · '}<span className="whitespace-nowrap">{short(t.name)}, {t.level}</span></span>)}{up.length > 3 ? ' …' : ''}</span></>
-  return <><b className="font-medium text-fg">{n} of {n} theatres steady</b>{near && <span className="max-[1199px]:hidden">{sep}<span>{underLine(brief, near) ? `Closest to Watch: ${short(near.name)}, ${wholeScore(near.score!)} against 50` : `Highest reading: ${short(near.name)}, ${wholeScore(near.score!)}`}</span></span>}</>
+  return <><b className="font-medium text-fg">{n} of {n} theatres steady</b>{near && <span>{sep}{/* shortened, never cut, as the bar narrows (proposal 32) */}
+    <span className="max-[1439px]:hidden">{underLine(brief, near) ? `Closest to Watch: ${short(near.name)}, ${wholeScore(near.score!)} against 50` : `Highest reading: ${short(near.name)}, ${wholeScore(near.score!)}`}</span>
+    <span className="max-[1199px]:hidden min-[1440px]:hidden">{underLine(brief, near) ? 'Closest to Watch' : 'Highest'}: {short(near.name)}, {wholeScore(near.score!)}</span>
+    <span className="min-[1200px]:hidden">{underLine(brief, near) ? 'Closest' : 'Highest'}: {short(near.name)} {wholeScore(near.score!)}</span></span>}</>
 }
 
 /* ---------------------------------------------------------------- the dispatch card */
@@ -303,7 +306,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
       </button>
       {/* the follow pin sits over the start of the bars on hover or focus; it takes no column, so no name is shortened for it */}
       <button onClick={() => toggle(t.id)} data-follow={t.id} aria-pressed={pin} aria-label={pin ? `Following ${short(t.name)}, press to stop` : `Follow ${short(t.name)}`} title={pin ? `Following ${short(t.name)}. Press to stop.` : `Follow ${short(t.name)}: keep it at the top of the board`}
-        className={`absolute left-0 top-0 grid h-[28px] w-4 place-items-center transition-opacity duration-[120ms] ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}>
+        className={`absolute left-0 top-0 grid h-[28px] w-4 place-items-center pointer-coarse:hidden transition-opacity duration-[120ms] ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}>
         <Pin size={10} strokeWidth={pin ? 2.2 : 1.7} fill={pin ? 'currentColor' : 'none'} aria-hidden />
       </button>
     </motion.div>
@@ -323,11 +326,12 @@ export function Switcher({ brief, sel, go, keys = true }: { brief: Brief; sel: s
         <button onClick={() => go({ v: 'brief' })} className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-1.5 text-[13px] text-fg2 hover:bg-s2 hover:text-fg"><ArrowLeft size={14} aria-hidden />World</button>
         <span className="ml-auto text-[11.5px] text-fg3">{brief.theatres.length} theatres</span>
       </div>
-      <ul className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+      {/* rows give up height before a name is cut: all 17 fit down to a 720 px screen (proposal 32) */}
+      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(32px,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[45px]">
         {sorted.map(t => { const on = sel === t.id, s = rp ? null : t.score, wires = rp ? rp.theatres[t.id]?.wires?.length ?? 0 : t.tellsOn, lv = rp ? rp.theatres[t.id]?.level : t.level; return (
           <li key={t.id} data-row={t.id} className="border-b border-line">
             <button onClick={e => { markTravel(t.id, e.currentTarget.querySelector('[data-name]')); go({ v: 'theatre', id: t.id }) }} aria-current={on ? 'true' : undefined} onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}
-              className={`relative grid h-[42px] w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-[120ms] ${on ? 'bg-s3' : 'hover:bg-s2'}`}>
+              className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-[120ms] ${on ? 'bg-s3' : 'hover:bg-s2'}`}>
               {on && <motion.i layoutId="switcher" className="absolute inset-y-0 left-0 w-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} aria-hidden />}
               <span className="grid place-items-center"><NowMark now={rp ? null : t.now} word={false} /></span>
               <span className="flex min-w-0 items-center gap-1.5"><span className={`text-[13px] leading-[1.15] [overflow-wrap:anywhere] ${on ? 'font-medium text-fg' : 'text-fg'}`}>{short(t.name)}</span>
@@ -415,7 +419,7 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
           {week.map(d => { const i = days.indexOf(d), n = perDay.get(d) || 0, on = d === shown; return (
             <button key={d} role="option" aria-selected={on} onClick={() => pick(i)} aria-label={`${dayLabel(d, today)}: ${n} ${kind === 'key' ? 'key ' : ''}${n === 1 ? 'change' : 'changes'}`}
               className="group flex flex-col items-center gap-1">
-              <span className={`num text-[11px] leading-none ${on ? 'text-fg' : 'text-fg3'}`}>{n}</span>
+              <span className={`num text-[12px] leading-none ${on ? 'text-fg' : 'text-fg3'}`}>{n}</span>
               <span className="flex h-7 w-full items-end"><motion.i className={`block w-full rounded-[3px] ${on ? 'bg-sel' : 'bg-line2 group-hover:bg-fg3'}`} initial={false} animate={{ height: Math.max(3, (n / mx) * 28) }} transition={{ duration: T.arrive, ease: EASE }} /></span>
               <span className={`whitespace-nowrap text-[11px] leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
             </button>) })}

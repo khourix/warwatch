@@ -103,7 +103,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
           <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-[.08em] text-fg2`}>Closest to Watch</h2>
-          <ol>{rows.map(t => <WallRow key={t.id} t={t} on={wide && t.id === now} open={() => openRow(t.id)} />)}</ol>
+          <ol>{rows.map(t => <WallRow key={t.id} t={t} on={wide && t.id === now} open={() => openRow(t.id)} pick={() => go({ v: 'theatre', id: t.id })} />)}</ol>
           <p className={`mt-[.5em] ${SMALL} leading-[1.35] text-fg2`}>Reading, 0 to 100, grey: not a chance of war. Five cells: Logistics, Markets, People, News, Physical.</p>
         </section>
 
@@ -137,10 +137,11 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   )
 }
 
-function WallRow({ t, on, open }: { t: BriefTheatre; on: boolean; open: () => void }) {
+function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: () => void; pick: () => void }) {
   const s = t.score == null ? null : Math.max(0, Math.min(100, t.score))
   return (
-    <li onClick={open} className={`grid cursor-pointer grid-cols-[minmax(0,1fr)_5.2em_7em_2em] items-center gap-[.8em] border-t border-line py-[.42em] ${on ? 'bg-s2' : ''}`}
+    /* a key or a remote's OK button is deliberate, so it opens the theatre at once */
+    <li onClick={open} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } }} className={`grid cursor-pointer outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sel grid-cols-[minmax(0,1fr)_5.2em_7em_2em] items-center gap-[.8em] border-t border-line py-[.42em] ${on ? 'bg-s2' : ''}`}
       aria-label={`${t.name}, ${levelWord(t.level).toLowerCase()}, reading ${s == null ? 'not available' : wholeScore(s)}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} this week` : ''}`}>
       <span className="flex min-w-0 items-baseline gap-[.5em]" aria-hidden>
         <b className="truncate text-[1.15em] font-medium">{short(t.name)}</b>

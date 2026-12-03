@@ -421,14 +421,14 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
               style={!on && !lit && t.level !== 'Normal' ? { borderColor: levelVar(t.level) } : undefined}>
               {t.tellsOn > 0 && <i className="h-[5px] w-[5px] rounded-full bg-z2 shadow-[0_0_6px_var(--z2)]" />}
               {short(t.name)}
-              {t.score != null && <span className={`num font-mono text-[calc(10.5px*var(--lbl))] font-normal ${on ? 'opacity-70' : 'text-fg3'}`}>{wholeScore(t.score)}</span>}
+              {t.score != null && <span className={`num font-mono text-[calc(11px*var(--lbl))] font-normal ${on ? 'opacity-70' : 'text-fg3'}`}>{wholeScore(t.score)}</span>}
             </span>
           </button>) })}
         {(live?.chokepoints || []).map((c, i) => (
           <span key={'c' + i} data-kind="choke" data-prio={30} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-serif text-[calc(11px*var(--lbl))] italic text-fg3 transition-opacity" style={{ opacity: 0 }}>{c.name}</span>
         ))}
         {(live?.cities || []).map((c, i) => (
-          <span key={'ct' + i} data-kind="city" data-prio={10} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[calc(10.5px*var(--lbl))] text-fg3 transition-opacity" style={{ opacity: 0 }}>
+          <span key={'ct' + i} data-kind="city" data-prio={10} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[calc(11px*var(--lbl))] text-fg3 transition-opacity" style={{ opacity: 0 }}>
             <i className="h-[2px] w-[2px] bg-fg3" />{c.name}
           </span>
         ))}
@@ -454,7 +454,7 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
         <ImageIcon size={14} className="mx-1.5 shrink-0 text-fg3" />
         {imgs.map(i => <button key={i.key} aria-pressed={shown?.key === i.key} onClick={() => setImgKey(i.key)} title={i.caption} className={`shrink-0 whitespace-nowrap rounded-[6px] px-2 py-1 ${shown?.key === i.key ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{i.label}</button>)}
         <button aria-pressed={!shown} onClick={() => setImgKey('off')} className={`shrink-0 rounded-[6px] px-2 py-1 ${!shown ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>Off</button>
-        {shown && <span className="num shrink-0 whitespace-nowrap px-1.5 font-mono text-[11px] text-fg3">{shortDate(shown.date)}</span>}
+        {shown && <span className="num shrink-0 whitespace-nowrap px-1.5 font-mono text-[12px] text-fg3">{shortDate(shown.date)}</span>}
       </div>}
       {peek && <PeekCard p={peek} live={live} cardRef={card} onClose={() => setPeek(null)} onPick={r => { setPeek(null); onPick(r) }} brief={brief} shown={shown} onShow={setImgKey} onEnlarge={setBig}
         style={{ left: wide ? 14 : 8, bottom: cardBottom, maxWidth: wide ? 'min(360px, calc(100% - 72px))' : 'calc(100% - 16px)', maxHeight: `calc(100% - ${cardBottom + (wide ? top + 12 : 116)}px)` }} />}

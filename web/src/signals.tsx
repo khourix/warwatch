@@ -132,9 +132,9 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
         <dl className="mt-2 grid grid-cols-4 gap-2">{counts.map(([n, l]) => <div key={l}><dd className="num text-[17px] font-medium leading-none">{n}</dd><dt className="mt-1 text-[11px] leading-[1.2] text-fg3">{l}</dt></div>)}</dl>
       </div>
       <div className="mt-2"><JumpChips label="Parts of Signals" items={[['sg-where', 'Where'], ['sg-wall', 'Build-up'], ['sg-list', `All ${all.length || ''}`.trim()]]} /></div>
-      <div className="min-[600px]:grid min-[600px]:grid-cols-[300px_minmax(0,1fr)] min-[600px]:items-start">
+      <div className="@min-[600px]:grid @min-[600px]:grid-cols-[300px_minmax(0,1fr)] @min-[600px]:items-start">
         <div id="sg-where" className="px-3 pt-2">{matrix}</div>
-        <div id="sg-wall" className="px-3 pt-3 min-[600px]:pt-2"><Wall go={go} /></div>
+        <div id="sg-wall" className="px-3 pt-3 @min-[600px]:pt-2"><Wall go={go} /></div>
       </div>
       <div id="sg-list" className="scroll-mt-[112px] px-3 pt-3">
         <div className="mb-2 flex gap-2 [&_[data-filter]]:h-11">{filter}</div>
@@ -189,7 +189,7 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
         {p.slice.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No tripwire fired in the last 7 days{t ? ' here' : ''}.</li>
           : p.slice.map(f => <li key={f.theatre + f.id} className="border-t border-line first:border-0">
             <Lnk to={{ v: 'theatre', id: f.theatre }} go={go} className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 py-2 hover:bg-s2">
-              <span className="num font-mono text-[11px] text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
+              <span className="num font-mono text-[12px] text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
               <span className="min-w-0"><span className="flex items-baseline gap-2 text-[13px]"><i aria-hidden className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full bg-z2" /><b className="font-medium">{where(brief, f.theatre)}</b><span className="text-fg2">{f.name}</span></span>
                 <span className="block text-[11.5px] text-fg3">{f.detail}</span></span>
             </Lnk></li>)}

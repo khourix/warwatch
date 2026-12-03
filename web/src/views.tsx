@@ -182,7 +182,7 @@ function Overview({ t, bt, brief, on, go, setTab, phone }: { t: Theatre; bt?: Br
     ...(t.official.length > 0 ? [['Official word', <Official t={t} phone={phone} />] as [string, ReactNode]] : []),
   ]
   /* the phone: the reading, the 12 tripwires once, what makes it up, all the situation figures and the official word, down the page */
-  if (phone) return <div className="grid gap-2.5 min-[600px]:grid-cols-2">{tiles.map(([k, n], i) => <div key={k} className={i > 1 ? 'min-[600px]:col-span-2' : ''}>{n}</div>)}</div>
+  if (phone) return <div className="grid gap-2.5 @min-[600px]:grid-cols-2">{tiles.map(([k, n], i) => <div key={k} className={i > 1 ? '@min-[600px]:col-span-2' : ''}>{n}</div>)}</div>
   return (
     <div className="scroll-thin grid h-full content-start gap-2 overflow-y-auto px-3 py-2.5">
       <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-2.5">{tiles[0][1]}{tiles[1][1]}</div>
@@ -313,11 +313,11 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
   const p = usePager(L, per, t.id)
   return (
     <Tile title="Situation" aside={phone ? <><Explain k="context">context</Explain>, not in the reading</> : <span className="flex items-center justify-end gap-3"><span><Explain k="context">context</Explain>, not in the reading</span><Pager {...p} label="figures" dots /></span>}>
-      <ul className={`grid gap-2 ${phone ? 'grid-cols-2 min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>
+      <ul className={`grid gap-2 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>
         {p.slice.map(c => { const u = c.usual, hi = u ? Math.max(u.high, c.value) * 1.1 || 1 : 1; return (
           <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-2.5 py-1.5">
             <span className="flex items-baseline gap-1.5"><b className="num text-[19px] font-medium leading-none tracking-[-0.02em]">{fmtN(c.value)}</b>
-              {c.change7 != null && c.change7 !== 0 && <span className="num text-[11px] text-fg3">{(c.change7 > 0 ? '+' : '−') + fmtN(Math.abs(c.change7))} in 7 d</span>}</span>
+              {c.change7 != null && c.change7 !== 0 && <span className="num text-[12px] text-fg3">{(c.change7 > 0 ? '+' : '−') + fmtN(Math.abs(c.change7))} in 7 d</span>}</span>
             <span className="text-[12px] leading-[1.3] text-fg2" title={c.label}>{figName(c)}</span>
             <span className="flex-1" />
             {u ? <span className="relative mt-1 block h-1 rounded-full bg-z0" aria-hidden><i className="absolute inset-y-0 rounded-full bg-line2" style={{ left: `${u.low / hi * 100}%`, right: `${100 - u.high / hi * 100}%` }} /><i className="absolute -inset-y-1 w-[2px] bg-fg" style={{ left: `${Math.min(99, c.value / hi * 100)}%` }} /></span>
@@ -333,7 +333,7 @@ function Official({ t, phone }: { t: Theatre; phone: boolean }) {
   const p = usePager(t.official, phone ? Math.max(1, t.official.length) : 4, t.id)
   return (
     <section aria-label="Official word" className="flex items-center gap-3 rounded-r3 border border-line px-3.5 py-2">
-      <dl className={`grid min-w-0 flex-1 gap-x-3 gap-y-1.5 ${phone ? 'grid-cols-2 min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>{p.slice.map((o, i) => (
+      <dl className={`grid min-w-0 flex-1 gap-x-3 gap-y-1.5 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>{p.slice.map((o, i) => (
         <div key={i} className="min-w-0 border-l border-line pl-2.5 first:border-0 first:pl-0">
           <dt className="text-[11px] leading-[1.3] text-fg3">{o.name}</dt>
           <dd className="text-[12.5px] font-medium leading-[1.3] text-fg" title={shortDate(o.date)}>{o.value.split(';')[0]}</dd>
@@ -406,7 +406,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
   )
   return (
     <div className="flex h-full min-h-0 flex-col px-3 pt-3">
-      {chips(false)}
+      {chips(true)}
       <div className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2">
         <div className="flex shrink-0 justify-between gap-3 px-3.5 pb-1 pt-2 text-[11.5px] text-fg3"><span>Most unusual now, against each signal's own history</span><span>SD from usual</span></div>
         {q.isPending ? <Shape kind="rows" n={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="m-3" />
@@ -454,7 +454,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
   const list = <section className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2 px-3.5 pt-2">
     <ol ref={box} className="min-h-0 flex-1 overflow-hidden">
       {p.slice.map((e, i) => <li key={i} className="grid min-h-[30px] grid-cols-[86px_64px_minmax(0,1fr)] items-baseline gap-2.5 border-t border-line py-1.5 first:border-0 max-[899px]:grid-cols-[76px_minmax(0,1fr)]">
-        <span className="num font-mono text-[11px] text-fg3">{new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
+        <span className="num font-mono text-[12px] text-fg3">{new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
         <span className="text-[11.5px] text-fg3 max-[899px]:hidden">{e.kind}</span>
         <span className="text-[12.5px] leading-[1.3] text-fg max-[899px]:truncate" title={e.text}>{e.text}</span></li>)}
       {events.length === 0 && <li className="py-2 text-[12.5px] text-fg3">No labelled event in this theatre since 2018.</li>}
@@ -469,7 +469,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
       <section aria-label="Latest events" className="rounded-r3 border border-line bg-s2 px-3.5 pt-2">
         <h2 className="eyebrow pb-1.5">Latest events</h2>
         <ol>{evs.shown.map((e, i) => <li key={i} className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-2.5 border-t border-line py-2">
-          <span className="num font-mono text-[11px] text-fg3">{new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
+          <span className="num font-mono text-[12px] text-fg3">{new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
           <span className="text-[13px] leading-[1.35] text-fg">{e.text} <span className="text-[11.5px] text-fg3">{e.kind}</span></span></li>)}
           {events.length === 0 && <li className="py-2 text-[12.5px] text-fg3">No labelled event in this theatre since 2018.</li>}</ol>
       </section>

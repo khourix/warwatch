@@ -93,7 +93,7 @@ export function Tabs({ tabs, value, onChange, id, panel, sticky, label }: { tabs
         <button key={k} ref={el => { refs.current[i] = el }} role="tab" id={`${id}-tab-${k}`} aria-selected={value === k} aria-controls={panel ? `${id}-panel` : undefined} tabIndex={value === k ? 0 : -1}
           onClick={() => onChange(k)} onKeyDown={e => key(e, i)}
           className={`relative shrink-0 px-2.5 pb-2.5 pt-2 text-[13.5px] max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}>
-          {label}{n != null && <span className="num ml-1.5 font-mono text-[11px] text-fg3">{n}</span>}
+          {label}{n != null && <span className="num ml-1.5 font-mono text-[12px] text-fg3">{n}</span>}
           {value === k && <motion.i layoutId={'tab-' + id} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" transition={{ duration: .18, ease: [.2, .8, .2, 1] }} />}
         </button>
       ))}

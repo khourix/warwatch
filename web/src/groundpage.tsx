@@ -108,12 +108,12 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
    with a count that opens that theatre's Ground tab. A picture opens its base as a page. Nothing slides sideways. */
 type Group = { id: string; label: string; tiles: MapBase[] }
 function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group[]; go: Go }) {
-  const PER = 24   // two rows: of eight on a phone (the rest hidden), of twelve on a tablet
+  const PER = 24   // one row of seven, each square over 44 px, on a phone (the rest hidden, the count links on), two rows of twelve on a tablet
   return (
     <div className="grid gap-4">
       {changed.length > 0 && <section aria-label="Changed on radar">
         <h2 className="eyebrow mb-2">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2>
-        <ul className="grid grid-cols-3 gap-x-2 gap-y-3 min-[600px]:grid-cols-5">{changed.map(b => <li key={b.id}>
+        <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[600px]:grid-cols-5">{changed.map(b => <li key={b.id}>
           <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
             <span className="block aspect-[4/3] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
             <span className="mt-1.5 block text-[12px] leading-[1.25] text-fg">{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
@@ -125,7 +125,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
           <div key={g.id}>
             <Lnk to={{ v: 'theatre', id: g.id, tab: 'ground' }} go={go} className="flex min-h-11 items-center justify-between gap-3 text-[13px] text-fg">
               <b className="font-medium">{g.label}</b><span className="text-fg2">{g.tiles.length} {g.tiles.length === 1 ? 'base' : 'bases'} ›</span></Lnk>
-            <ul className="grid grid-cols-8 gap-1.5 min-[600px]:grid-cols-12 max-[599px]:[&>li:nth-child(n+17)]:hidden">{g.tiles.slice(0, PER).map(b => <li key={b.id}>
+            <ul className="grid grid-cols-7 gap-1.5 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">{g.tiles.slice(0, PER).map(b => <li key={b.id}>
               <Lnk to={{ v: 'base', id: b.id }} go={go} label={b.name} className={`block aspect-square overflow-hidden rounded-[4px] ${b.state === 'nodata' || !b.thumb ? 'border border-dashed border-line2' : 'bg-s3'}`}
                 style={{ boxShadow: RING[b.state] ? `0 0 0 2px ${RING[b.state]}` : undefined }}>
                 {b.thumb && b.state !== 'nodata' && <img src={asset(b.thumb)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}

@@ -60,10 +60,11 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       <div className="pb-4">
         <div className="px-3 pt-3"><h1 className="text-[22px] font-semibold leading-none tracking-[-0.028em]">Record</h1>
           <p className="mt-1.5 font-serif text-[15px] leading-[1.35] text-fg2">How WarWatch knows what it shows, and how it has done.</p></div>
-        <div className="mt-2"><JumpChips label="Parts of Record" items={[['rp-card', 'Scorecard'], ['rp-past', 'Past events'], ['rp-wires', 'Tripwires'], ['rp-unseen', 'Cannot see']]} /></div>
+        <div className="mt-2"><JumpChips label="Parts of Record" items={[['rp-card', 'Scorecard'], ['rp-past', 'Events'], ['rp-wires', 'Tripwires'], ['rp-unseen', 'Cannot see']]} /></div>
         <div className="px-3">
           <section id="rp-card" aria-label="Scorecard" className="pt-3" onClickCapture={e => { const b = (e.target as HTMLElement).closest('button'); if (!b || !b.parentElement?.hasAttribute('data-tiles')) return; e.stopPropagation(); const i = [...b.parentElement.children].indexOf(b); jumpTo(['rp-model', 'rp-wires', 'rp-model', 'rp-unseen'][i]) }}>
-            <div data-tiles className="grid grid-cols-2 gap-2.5 min-[600px]:grid-cols-4">{tiles}</div>
+            {/* on a phone each tile is its question and figure; the part it opens explains it */}
+            <div data-tiles className="grid grid-cols-2 gap-2.5 @min-[600px]:grid-cols-4 @max-[599px]:[&_[data-meaning]]:hidden">{tiles}</div>
           </section>
           {rq.isPending ? <Shape kind="rows" n={6} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} retry={() => rq.refetch()} className="my-3" /> : <>
             <div id="rp-past"><Past brief={brief} past={rq.data.past} go={go} /></div>
@@ -246,7 +247,7 @@ function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go })
         : !list.length ? <p className={`${card} px-4 py-3 text-[13px] text-fg2`}>No labelled event is in this data run.</p>
         : <ol ref={flow ? undefined : box} className={`${card} px-4 ${flow ? '' : 'min-h-0 flex-1 overflow-hidden'}`}>{(flow ? gr.shown : p.slice).map((e, i) => <PastRow key={i} e={e} name={name(e.theatre)} site={(e.site || '').split(';').filter(x => x && x !== e.theatre).map(name)} go={go} />)}</ol>}
       {flow && <More more={gr.more} step={gr.step} onClick={gr.grow} label="events" />}
-      {list.length > 0 && <p className="mt-2 shrink-0 text-[11px] leading-[1.45] text-fg3">Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p>}
+      {list.length > 0 && (flow ? <details className="mt-2 text-[11px] leading-[1.45] text-fg3"><summary className="flex min-h-11 cursor-pointer items-center text-[12px] text-fg2">How this list is built</summary><p>Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p></details> : <p className="mt-2 shrink-0 text-[11px] leading-[1.45] text-fg3">Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p>)}
     </Part>
   )
 }
@@ -283,10 +284,10 @@ function TripwireRecord({ brief }: { brief: Brief }) {
   return (
     <Part id="rec-wires" title="The tripwire record" lede={<>Each <Explain k="tripwire">tripwire</Explain> replayed on the stored history of every theatre it watches. Most firings were not followed by an event: a lit tripwire is a reason to look closer, not a forecast.</>}>
       {q.isPending ? <Shape kind="rows" n={6} /> : q.isError && !q.data ? <Failed what="the tripwire record" error={q.error} retry={() => q.refetch()} className="my-3" /> : (
-        flow ? <ul className="grid grid-cols-2 gap-2 min-[600px]:grid-cols-3">{tells.map(x => { const r = x.record; return (
-          <li key={x.id} className={`${card} px-3 py-2`}><b className="block text-[13px] font-medium leading-[1.25] text-fg">{wireName(x)}</b>
-            <span className="mt-0.5 block text-[12px] leading-[1.35] text-fg2">{!r || r.episodes == null ? 'New, no record yet' : !r.episodes ? 'Has not fired' : <><span className="num text-fg">{r.hits ?? 0}</span> of <span className="num">{r.episodes}</span> firings followed by an event</>}</span></li>) })}
-          {eps > 0 && <li className="col-span-2 text-[12px] text-fg2"><span className="num text-fg">{hits}</span> of <span className="num">{eps}</span> firings, across all of them, were followed by an event within 7 days.</li>}</ul> :
+        flow ? <ul className="grid grid-cols-2 gap-2 @min-[600px]:grid-cols-3"><li className="col-span-2 text-[12px] text-fg3 @min-[600px]:col-span-3">Firings followed by an event within 7 days, of all firings</li>{tells.map(x => { const r = x.record; return (
+          <li key={x.id} className={`${card} flex min-h-11 items-center justify-between gap-2 px-3 py-1.5`}><b className="min-w-0 text-[13px] font-medium leading-[1.2] text-fg">{wireName(x)}</b>
+            <span className="num shrink-0 text-[12px] text-fg2" aria-label={!r || r.episodes == null ? 'new, no record yet' : `${r.hits ?? 0} of ${r.episodes} firings followed by an event`}>{!r || r.episodes == null ? 'new' : <><span className="text-fg">{r.hits ?? 0}</span>/{r.episodes}</>}</span></li>) })}
+</ul> :
         <div className={`${card} px-4`}>
           <ul className="grid gap-x-6 min-[900px]:grid-cols-2">{tells.map(x => (
             <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2 max-[520px]:grid-cols-1 min-[900px]:[&:nth-child(-n+2)]:border-0 first:border-0">
@@ -327,8 +328,8 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
   return (
     <Part id="rec-health" title="What WarWatch cannot see, and data health" lede="What the data does not reach, then how the sources held up at the last run." aside={<>As of the run at <span className="num">{fmtTime(parseGen(brief.generated), prefs.tz)}</span></>}>
       {rec.health.unavailable.length > 0 && <div className={`${card} mb-3 px-4 py-2`}>
-        <ul className="grid gap-x-6 lg:grid-cols-2">{rec.health.unavailable.map((u, i) => <li key={i} className="border-t border-line py-2 lg:[&:nth-child(-n+2)]:border-0 first:border-0">{flow
-          ? <details><summary className="flex min-h-9 cursor-pointer items-center text-[13px] font-medium text-fg">{u.n}</summary><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-fg2">{u.w}</span></details>
+        <ul className="grid gap-x-6 lg:grid-cols-2">{rec.health.unavailable.map((u, i) => <li key={i} className={`border-t border-line lg:[&:nth-child(-n+2)]:border-0 first:border-0 ${flow ? '' : 'py-2'}`}>{flow
+          ? <details><summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium text-fg">{u.n}</summary><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-fg2">{u.w}</span></details>
           : <><b className="block text-[13px] font-medium text-fg">{u.n}</b><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-fg2">{u.w}</span></>}</li>)}</ul>
       </div>}
       {(() => { const health = <div className="grid gap-3 lg:grid-cols-2">

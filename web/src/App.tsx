@@ -53,6 +53,8 @@ const NAV: Nav = [['brief', 'World', Globe], ['signals', 'Signals', Activity], [
 const onWatch = (r: Route) => r.v === 'brief' || r.v === 'map' || r.v === 'theatre' || r.v === 'base'
 const query = () => { try { return new URLSearchParams(location.search) } catch { return new URLSearchParams() } }
 /* a ?d= the timeline does not keep (outside the 30 days, or not a date) is said in a toast, not dropped in silence (proposal 28) */
+/* a real calendar day: 2020-02-30 is not one, though Date would roll it into March */
+const realDay = (d: string) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const t = new Date(d + 'T00:00:00Z'); return !isNaN(+t) && t.toISOString().slice(0, 10) === d }
 const badDay = (brief: Brief): string | null => { const d = query().get('d'); return d && !dayFromAddress(brief) ? d : null }
 function dayFromAddress(brief: Brief): string | null {
   const d = query().get('d'); if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null
@@ -167,7 +169,7 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.startsWith('Link copied') ? 3000 : 9000); return () => clearTimeout(t) }, [toast])
   useEffect(() => { const f = () => copyLink(); addEventListener('ww-copy-link', f); return () => removeEventListener('ww-copy-link', f) }, [copyLink])
   const [bad] = useState(() => badDay(brief))
-  useEffect(() => { const d = bad; if (d) setToast(`No record for ${/^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)) ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : `“${d}”`}. Showing today.`) }, [bad])
+  useEffect(() => { const d = bad; if (d) setToast(`No record for ${realDay(d) ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : `“${d}”`}. Showing today.`) }, [bad])
   /* Back closes search and settings before it leaves the page (proposal 26); the hooks live here, not in the sheets, so each opens once */
   useBackCloses(cmd, () => { setCmd(false); early.current = '' })
   useBackCloses(settings, () => setSettings(false))
@@ -341,7 +343,7 @@ function Shell({ brief }: { brief: Brief }) {
             <nav aria-label="Pages" className="z-30 flex flex-col border-r border-line bg-bg py-1" style={{ paddingLeft: 'env(safe-area-inset-left,0px)' }}>{NAV.map(navBtn)}</nav>
             {mapCol && <div className="relative min-h-0 border-r border-line">{map(0)}{header(true)}
               {route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute bottom-3 right-3 z-20 flex h-9 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</button>}</div>}
-            {route.v !== 'map' && <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="min-h-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}>
+            {route.v !== 'map' && <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="@container min-h-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}>
               {!mapCol && header(false)}
               {body}
             </div>}
@@ -359,7 +361,7 @@ function Shell({ brief }: { brief: Brief }) {
             <div className="absolute inset-x-0 top-0" style={{ height: 'calc(100% - 64px)' }}>{map(0)}</div>
             {header(true)}
           </> : (
-            <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="absolute inset-x-0 bottom-16 top-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: '56px' }}>
+            <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="@container absolute inset-x-0 bottom-16 top-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: '56px' }}>
               {header(false)}
               {strip}
               {body}
@@ -476,9 +478,9 @@ function PhoneWorld({ dispatch, board, feed, brief, day, setDay, go }: {
       {dispatch}
       <JumpChips label="Parts of World" items={[['pw-theatres', `Theatres ${brief.theatres.length}`], ['pw-changes', 'Changes'], ['pw-days', '30 days']]} />
       {/* an upright tablet sets the board and What changed side by side (proposal 30) */}
-      <div className="min-[600px]:grid min-[600px]:grid-cols-2 min-[600px]:items-start">
-        <div id="pw-theatres" className="min-[600px]:border-r min-[600px]:border-line">{board}</div>
-        <div id="pw-changes" className="border-t border-line min-[600px]:border-t-0">{feed}</div>
+      <div className="@min-[600px]:grid @min-[600px]:grid-cols-2 @min-[600px]:items-start">
+        <div id="pw-theatres" className="@min-[600px]:border-r @min-[600px]:border-line">{board}</div>
+        <div id="pw-changes" className="border-t border-line @min-[600px]:border-t-0">{feed}</div>
       </div>
       <div id="pw-days" className="px-3 pt-3"><Timeline brief={brief} day={day} setDay={setDay} inline /></div>
       <div className="px-3"><Door to={{ v: 'signals' }} go={go} label="Signals" sub="Every public signal WarWatch reads: where it is unusual and what is building up" /></div>

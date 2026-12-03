@@ -162,7 +162,7 @@ export function ScoreTile({ q, figure, unit, scale, meaning, mark, className = '
       {unit && <p className="mt-1 text-[11.5px] leading-[1.35] text-fg3">{unit}</p>}
       {scale && <div className="mt-2">{scale}</div>}
       <span className="flex-1" />
-      {meaning && <p className="mt-2 text-[12px] leading-[1.4] text-fg2">{meaning}</p>}
+      {meaning && <p data-meaning className="mt-2 text-[12px] leading-[1.4] text-fg2">{meaning}</p>}
     </div>
   )
 }
@@ -361,7 +361,7 @@ export function JumpChips({ items, label }: { items: [string, ReactNode][]; labe
   return (
     <nav ref={ref} aria-label={label} className="sticky top-[var(--ph,56px)] z-[15] -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2">
       {items.map(([id, l]) => <button key={id} type="button" onClick={() => jump(id)} aria-current={at === id ? 'true' : undefined}
-        className={`tap h-8 rounded-full border px-3 text-[12.5px] transition-colors duration-[120ms] ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`}>{l}</button>)}
+        className={`tap h-8 rounded-full border px-2.5 text-[12.5px] transition-colors duration-[120ms] ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`}>{l}</button>)}
     </nav>
   )
 }
