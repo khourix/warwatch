@@ -25,7 +25,7 @@ ain_al_asad,nodata,,2026-11-12,2026-12-01,-0.50,apron,,apron:nodata:-0.50::9:10:
 hmeimim,nodata,,2026-11-22,2026-11-30,-0.67,apron,,apron:nodata:-0.67::3:4:3:7;ground:nodata:0.78::67:65:59:70
 hodeidah,nodata,,2026-11-16,2026-11-30,0.00,harbour,,harbour:nodata:0.00::0:0:0:1;ground:nodata:-0.27::20:21:17:26
 engels,normal,2026-11-25,2026-11-25,2026-11-22,0.34,apron,,apron:normal:0.34:2026-11-25:14:13:10:19;ground:changed:4.95:2026-11-25:88:44:37:93
-olenya,nodata,,2026-11-12,2026-10-23,0.00,apron,,apron:nodata:0.00::0:0:0:1;ground:nodata:-2.70::14:31:23:38
+olenya,nodata,,2026-11-13,2026-10-23,1.00,apron,,apron:nodata:1.00::1:0:0:1;ground:nodata:-1.78::17:32:25:52
 shaykovka,nodata,,2026-11-04,2026-10-28,-0.67,apron,Burn scars seen on 2026-10-28 (114.8 ha).,apron:nodata:-0.67::1:2:1:38;ground:nodata:-0.37::12:15:10:174
 mozdok,normal,2026-11-25,2026-11-25,2026-11-11,0.67,apron,,apron:normal:0.67:2026-11-25:2:1:0:3;ground:changed:10.00:2026-11-25:110:66:58:83
 novorossiysk,nodata,,2026-11-23,,0.00,harbour,,harbour:nodata:0.00::25:25:19:30;ground:nodata:0.00::0:0:0:1
@@ -134,7 +134,7 @@ israel_sdot_micha,nodata,,2026-11-22,2026-11-30,-1.20,ground,,ground:nodata:-1.2
 ru_luga_26_missile_brigade,nodata,,2026-11-22,2026-11-26,-0.16,ground,,ground:nodata:-0.16::161:171:128:277
 by_asipovichy_465_missile_brigade,nodata,,2026-11-22,2026-11-30,-0.22,ground,,ground:nodata:-0.22::157:160:147:178
 ru_yelnya_camp,changed,2026-11-24,2026-11-24,2026-10-28,-2.88,ground,Burn scars seen on 2026-10-28 (761.8 ha).,ground:changed:-2.88:2026-11-24:0:170:118:1956
-crimea_kurhanne_s400,nodata,,2026-11-07,2026-11-08,1.79,ground,,ground:nodata:1.79::140:129:122:144
+crimea_kurhanne_s400,nodata,,2026-11-08,2026-11-08,-0.38,ground,,ground:nodata:-0.38::25:70:0:115
 crimea_cape_zyuk_airdef,nodata,,2026-11-22,2026-11-26,7.42,ground,Burn scars seen on 2026-11-06 (3.8 ha).,ground:nodata:7.42::31:20:19:23
 ru_gelendzhik_s400,nodata,,2026-11-23,2026-12-03,1.57,ground,,ground:nodata:1.57::117:109:102:114
 kp_sino_ri,nodata,,2026-11-16,2026-11-20,-0.33,ground,,ground:nodata:-0.33::27:37:14:214
