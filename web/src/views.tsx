@@ -183,10 +183,30 @@ function Overview({ t, bt, brief, on, go, setTab, phone }: { t: Theatre; bt?: Br
   ]
   /* the phone: the reading, the 12 tripwires once, what makes it up, all the situation figures and the official word, down the page */
   if (phone) return <div className="grid gap-2.5 @min-[600px]:grid-cols-2">{tiles.map(([k, n], i) => <div key={k} className={i > 1 ? '@min-[600px]:col-span-2' : ''}>{n}</div>)}</div>
+  return <MoreBelow className="grid content-start gap-2 px-3 py-2.5" what="more below">
+    <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-2.5">{tiles[0][1]}{tiles[1][1]}</div>
+    {tiles.slice(2).map(([k, n]) => <div key={k}>{n}</div>)}
+  </MoreBelow>
+}
+
+/* A pane that scrolls and says so (audit U5): rows snap so a scroll stops on whole tiles, and while tiles sit below the fold a fade
+   at the foot names how many, as a button that brings the next one into view. Nothing is cut without a cue. */
+export function MoreBelow({ children, className = '', what }: { children: ReactNode; className?: string; what: string }) {
+  const box = useRef<HTMLDivElement>(null), [hidden, setHidden] = useState(0)
+  useEffect(() => {
+    const el = box.current; if (!el) return
+    const count = () => { const bottom = el.getBoundingClientRect().bottom - 1; setHidden([...el.children].filter(c => !(c as HTMLElement).dataset.more && c.getBoundingClientRect().bottom > bottom).length) }
+    count(); el.addEventListener('scroll', count, { passive: true }); const ro = new ResizeObserver(count); ro.observe(el); for (const c of el.children) ro.observe(c)
+    return () => { el.removeEventListener('scroll', count); ro.disconnect() }
+  }, [children])
+  const next = () => { const el = box.current; if (!el) return; const bottom = el.getBoundingClientRect().bottom - 1
+    const c = [...el.children].find(c => !(c as HTMLElement).dataset.more && c.getBoundingClientRect().bottom > bottom); c?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
   return (
-    <div className="scroll-thin grid h-full content-start gap-2 overflow-y-auto px-3 py-2.5">
-      <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-2.5">{tiles[0][1]}{tiles[1][1]}</div>
-      {tiles.slice(2).map(([k, n]) => <div key={k}>{n}</div>)}
+    <div className="relative h-full min-h-0">
+      <div ref={box} className={`scroll-thin h-full snap-y snap-proximity overflow-y-auto [&>*]:snap-start ${className}`}>{children}</div>
+      {hidden > 0 && <div data-more className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-end justify-center bg-gradient-to-t from-s1 via-[color-mix(in_oklab,var(--s1)_70%,transparent)] to-transparent pb-2">
+        <button type="button" onClick={next} className="tap pointer-events-auto h-7 rounded-full border border-line2 bg-s2 px-3 text-[12px] text-fg2 shadow-[var(--shadow)] hover:text-fg">{hidden} {what}</button>
+      </div>}
     </div>
   )
 }
@@ -219,7 +239,7 @@ function Reading({ t, active, today = false, sure }: { t: Theatre; active: boole
   return (
     <Tile title={<><Explain k="unusual">Reading</Explain>, 0 to 100{today && ', live'}</>} className="relative"
       aside={<button type="button" onClick={() => setTip(!tip)} onBlur={() => setTip(false)} aria-expanded={tip} aria-label="How sure is this?" className="tap -my-1 grid h-6 w-6 place-items-center rounded-full text-fg3 hover:text-fg"><Info size={14} /></button>}
-      foot={<><span><b className="font-medium text-fg">{t.confidence || 'n/a'}</b> confidence</span><span><b className="num font-medium text-fg">{t.signals.strong}</b> <Explain k="strong">strong</Explain> of {t.signals.scored} scoring</span></>}>
+      foot={<><span><b className="font-medium text-fg">{t.confidence || 'n/a'}</b> confidence</span><span><b className="num font-medium text-fg">{t.signals.strong}</b> <Explain k="strong">strong</Explain> of {t.signals.scored} scored</span></>}>
       {tip && <p role="note" className="absolute inset-x-3 top-9 z-10 rounded-r2 border border-line2 bg-s1 p-3 text-[12px] leading-[1.45] text-fg2 shadow-[var(--shadow)]"><b className="text-fg">How sure is this?</b> {sure}</p>}
       <div className="flex items-end justify-between gap-3">
         <p className="num whitespace-nowrap text-[42px] font-medium leading-[.9] tracking-[-0.045em] text-fg2">{w ?? '–'}<span className="ml-1.5 text-[13px] font-normal tracking-normal text-fg3">of 100</span></p>
@@ -322,7 +342,9 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
             <span className="flex-1" />
             {u ? <span className="relative mt-1 block h-1 rounded-full bg-z0" aria-hidden><i className="absolute inset-y-0 rounded-full bg-line2" style={{ left: `${u.low / hi * 100}%`, right: `${100 - u.high / hi * 100}%` }} /><i className="absolute -inset-y-1 w-[2px] bg-fg" style={{ left: `${Math.min(99, c.value / hi * 100)}%` }} /></span>
               : <span className="mt-1 block border-t border-dashed border-line2" aria-hidden />}
-            <span className="truncate text-[11px] leading-[1.35] text-fg3" title={`${c.source}, ${shortDate(c.last.slice(0, 10))}`}>{u ? `usual ${fmtN(u.median)} (${fmtN(u.low)}–${fmtN(u.high)})` : 'no usual level yet'} · {c.url ? <a href={c.url} target="_blank" rel="noreferrer" className="lnk !text-fg3">source</a> : 'source'}</span>
+            {/* nothing here is cut (audit U5): the usual range and the source's own name wrap to a second line when they must */}
+            <span className="text-[11px] leading-[1.35] text-fg3 [overflow-wrap:anywhere]">{u ? <span className="num whitespace-nowrap">usual {fmtN(u.median)} ({fmtN(u.low)}–{fmtN(u.high)})</span> : 'no usual level yet'}</span>
+            <span className="text-[11px] leading-[1.35] text-fg3 [overflow-wrap:anywhere]" title={shortDate(c.last.slice(0, 10))}>{c.url ? <a href={c.url} target="_blank" rel="noreferrer" className="lnk !text-fg3">{c.source || 'source'}</a> : c.source || 'source'}</span>
           </li>) })}
       </ul>
     </Tile>

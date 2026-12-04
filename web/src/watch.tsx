@@ -36,13 +36,9 @@ const still = (m: string) => m === 'reduced' || matchMedia('(prefers-reduced-mot
 export function Status({ brief }: { brief: Brief }) {
   const rp = useReplay()
   if (rp) return <ReplayStatus brief={brief} rp={rp} />
-  const up = above(brief), near = closest(brief), n = brief.theatres.length
-  const sep = <i className="mx-2 inline-block h-3.5 w-px translate-y-[2px] bg-line2" aria-hidden />
-  if (up.length) return <><b className="font-medium text-fg">{up.length} of {n} theatres at Watch or above</b>{sep}<span>{up.slice(0, 3).map((t, i) => <span key={t.id}>{i > 0 && ' · '}<span className="whitespace-nowrap">{short(t.name)}, {t.level}</span></span>)}{up.length > 3 ? ' …' : ''}</span></>
-  return <><b className="font-medium text-fg">{n} of {n} theatres steady</b>{near && <span>{sep}{/* shortened, never cut, as the bar narrows (proposal 32) */}
-    <span className="max-[1439px]:hidden">{underLine(brief, near) ? `Closest to Watch: ${short(near.name)}, ${wholeScore(near.score!)} against 50` : `Highest reading: ${short(near.name)}, ${wholeScore(near.score!)}`}</span>
-    <span className="max-[1199px]:hidden min-[1440px]:hidden">{underLine(brief, near) ? 'Closest to Watch' : 'Highest'}: {short(near.name)}, {wholeScore(near.score!)}</span>
-    <span className="min-[1200px]:hidden">{underLine(brief, near) ? 'Closest' : 'Highest'}: {short(near.name)} {wholeScore(near.score!)}</span></span>}</>
+  /* World says the state of the theatres once, in the dispatch headline (audit U2): the header strip carries only the time and
+     freshness (the data-health readout beside it), and the board's title only "Theatres" */
+  return null
 }
 
 /* ---------------------------------------------------------------- the dispatch card */
@@ -84,7 +80,7 @@ export function Dispatch({ brief, heading, go, compact = false }: { brief: Brief
   return (
     <section aria-label="Dispatch" data-tour="dispatch" className={`shrink-0 px-4 ${compact ? 'pb-2 pt-3' : 'pb-3 pt-4'}`}>
       <div className="eyebrow flex flex-wrap items-center gap-x-2">{rp ? <><span>Replay</span><span>{shortDate(rp.day)}</span></> : <><span>Dispatch</span><span>·</span><span>{date}</span><span>{fmtTime(at, prefs.tz)}</span></>}{brief.demo && <span className="text-crit">demo data</span>}</div>
-      <H className={`mt-2 font-serif font-normal leading-[1.25] tracking-[-0.012em] text-fg [text-wrap:pretty] ${compact ? 'text-[16px] !leading-[1.28]' : 'text-[20px]'}`}>{rp ? daySentence(brief, rp) : sentence(brief, false)}</H>
+      <H className={`mt-2 font-serif font-normal leading-[1.25] tracking-[-0.012em] text-fg [text-wrap:balance] ${compact ? 'text-[16px] !leading-[1.28]' : 'text-[20px]'}`}>{rp ? daySentence(brief, rp) : sentence(brief, false)}</H>
       <ul className={`grid grid-cols-3 gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
         {facts.map(([v, label, sub, open], i) => {
           const body = <>
@@ -194,13 +190,12 @@ export function Board({ brief, sel, go, order, setOrder, keys = true, limit, flo
   const rest = (L: BriefTheatre[]) => L.filter(t => !follow.includes(t.id)).slice(0, limit ? Math.max(0, limit - pinned.length) : undefined)
   const flat = order === 'closest' ? [...pinned, ...rest(sorted)] : [...pinned, ...brief.regions.flatMap(r => rest(r.theatres.map(id => byId[id]).filter(Boolean)))]
   const at = useRowKeys(flat.map(t => t.id), keys, id => go({ v: 'theatre', id }), sel)
-  const up = above(brief).length, n = brief.theatres.length
   const row = (t: BriefTheatre, i: number) => <BoardRow key={t.id} t={t} i={i} rise={first.current} on={sel === t.id} at={at === t.id} line={lineSets(brief, t)} go={go} day={rp ? rp.theatres[t.id] : null} />
   return (
     /* flow (the phone): every theatre in the page's own scroll, rows 48 px tall (styles.css .ww-tall), nothing scrolls inside */
     <section aria-label="Theatres" data-tour="board" className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1.5 pt-2.5">
-        <h2 className="text-[14px] font-semibold tracking-[-0.005em]">Theatres <span className="font-normal text-fg2">{rp ? shortDate(rp.day) : up ? `${n}, ${up} at Watch or above` : `${n}, all steady`}</span></h2>
+        <h2 className="text-[14px] font-semibold tracking-[-0.005em]">Theatres{rp && <span className="font-normal text-fg2"> {shortDate(rp.day)}</span>}</h2>
         <Segs size="sm" label="Order of the board" value={order} onChange={setOrder} items={[['closest', rp ? 'By level' : 'Closest to Watch'], ['region', 'By region']]} />
       </div>
       {/* the column heads, on the row's own grid (BOARD_COLS), so each head sits over its column */}
