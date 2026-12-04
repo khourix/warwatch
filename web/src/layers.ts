@@ -6,7 +6,7 @@ export type Layer = 'bases' | 'fires' | 'aircraft' | 'ships' | 'incidents' | 'da
 /* key, name, the map layers it switches, what it shows. Aircraft carry the diverted and turned-back flights, and dark ships the
    loitering carrier vessels (both from Global Fishing Watch). Airports and sea warnings start hidden, as approved. */
 export const LAYERS: [Layer, string, string[], string][] = [
-  ['bases', 'Bases', ['bases', 'bases-halo'], 'Bases watched on satellite radar'],
+  ['bases', 'Bases', ['bases', 'bases-halo', 'bases-q', 'bases-q-cluster'], 'Bases watched on satellite radar'],
   ['fires', 'Heat', ['fires'], 'Fires and heat from NASA VIIRS: orange when unusual, faint when somewhat unusual, grey otherwise'],
   ['aircraft', 'Aircraft', ['aircraft', 'aircraft-cluster', 'diversions'], 'Military aircraft broadcasting their position, pointing along their track, and flights diverted or turned back'],
   ['ships', 'Warships', ['ships', 'ship-trails'], 'Warships, from the weekly fleet tracker'],

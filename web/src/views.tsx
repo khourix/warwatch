@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { ArrowLeft, ChevronRight, Info, Pin } from 'lucide-react'
 import { useFollow } from './follow'
 import { useReplay } from './replay'
-import { GROUPS, useTheatre, useSignals, summary, countWord, gatesSentence, wireName, figName, levelWord, wholeAt, lineWhole, groupTone, stepFixed, fmtZ, fmtChange, NOW_WORD, shortDate,
+import { parseGen, GROUPS, useTheatre, useSignals, summary, countWord, gatesSentence, wireName, figName, levelWord, wholeAt, lineWhole, groupTone, stepFixed, fmtZ, fmtChange, NOW_WORD, shortDate,
   type Brief, type BriefTheatre, type LiveMap, type Route, type Signal, type FeedItem, type Theatre, type Tell, type Group } from './data'
 import { GroundTab } from './ground'
 import { Spark, Tabs, tabPanel, Lnk, Failed, useWidth, CopyLink, Explain, NowMark, Shape, Door } from './ui'
@@ -184,7 +184,7 @@ function Overview({ t, bt, brief, on, go, setTab, phone }: { t: Theatre; bt?: Br
   const tiles: [string, ReactNode][] = [
     ['Reading', <Reading t={t} active={on} today={!!rp} sure={sure} />],
     ['Tripwires', <WireTile t={t} bt={bt} phone={phone} />],
-    ['What makes up the reading', <MakeUp t={t} brief={brief} go={go} setTab={setTab} />],
+    ['What makes up the reading', <MakeUp t={t} brief={brief} go={go} setTab={setTab} phone={phone} />],
     ...((t.situation?.length ?? 0) > 0 ? [['Situation', <Situation t={t} per={phone || innerHeight >= 1000 ? Math.max(1, t.situation!.length) : 4} phone={phone} />] as [string, ReactNode]] : []),
     ...(t.official.length > 0 ? [['Official word', <Official t={t} phone={phone} />] as [string, ReactNode]] : []),
   ]
@@ -308,25 +308,43 @@ function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheat
 }
 
 /* What makes up the reading: each group's share today, its last 60 days as cells (the board's own steps) and its SD today.
-   A row opens that group on the Signals tab; nothing here changes height. */
-function MakeUp({ t, setTab }: { t: Theatre; brief: Brief; go: Go; setTab: (s: string) => void }) {
+   The groups keep the app's one order (GROUPS, audit U6). A row opens that group on the Signals tab; nothing here changes height.
+   On a phone (audit V8) the 60 days sit under the rows in one strip that shows the last 30, dated at both ends, and scrolls
+   sideways for the 30 before. */
+function MakeUp({ t, brief, setTab, phone = false }: { t: Theatre; brief: Brief; go: Go; setTab: (s: string) => void; phone?: boolean }) {
   const sh = t.shares || {}
-  const rows = GROUPS.map(g => [g, sh[g] ?? 0] as const).sort((a, b) => b[1] - a[1])
+  const rows = GROUPS.map(g => [g, sh[g] ?? 0] as const)
   const n = Math.max(0, ...GROUPS.map(g => (t.groups[g]?.history || []).slice(-60).length))
-  const cols = 'grid grid-cols-[72px_minmax(40px,96px)_36px_minmax(0,1fr)_30px] items-center gap-x-2.5'
+  const cols = phone ? 'grid grid-cols-[72px_minmax(40px,1fr)_36px_30px] items-center gap-x-2.5' : 'grid grid-cols-[72px_minmax(40px,96px)_36px_minmax(0,1fr)_30px] items-center gap-x-2.5'
+  const strip = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { const el = strip.current; if (el) el.scrollLeft = el.scrollWidth }, [n, phone])
+  const end = parseGen(brief.generated).getTime(), dayAt = (i: number) => new Date(end - (n - 1 - i) * 864e5).toISOString().slice(0, 10)
+  const cells = (h: (number | null)[]) => <span className="grid h-3.5 gap-px" aria-hidden style={{ gridTemplateColumns: `repeat(${Math.max(h.length, 1)}, minmax(0,1fr))` }}>{h.map((z, i) => <i key={i} className="rounded-r1" style={{ background: groupTone(z) }} />)}</span>
   return (
-    <Tile title={<Explain k="group">What makes up the reading</Explain>} aside={`share · last ${n || 60} days, darker is more unusual · SD`}>
+    <Tile title={<Explain k="group">What makes up the reading</Explain>} aside={phone ? 'share · SD today' : `share · last ${n || 60} days, darker is more unusual · SD`}>
       <ul>{rows.map(([g, p]) => { const d = t.groups[g], h = (d?.history || []).slice(-60); return (
         <li key={g}><button onClick={() => { leaveIntent('thGroup', g); setTab('signals') }} title={`Open ${g} on the Signals tab`}
           className={`${cols} -mx-1.5 min-h-6 pointer-coarse:min-h-11 w-[calc(100%+12px)] rounded-r1 px-1.5 text-left text-xs transition-colors duration-hover hover:bg-s3`}>
           <span className="text-fg">{g}</span>
           <span className="relative h-1.5 rounded-r1 bg-z0" aria-hidden><i className="absolute inset-y-0 left-0 rounded-r1 bg-fg2" style={{ width: `${Math.max(p, p > 0 ? 2 : 0)}%` }} /></span>
           <span className="num text-right text-fg">{Math.round(p)}%</span>
-          <span className="grid h-3.5 gap-px" aria-hidden style={{ gridTemplateColumns: `repeat(${Math.max(h.length, 1)}, minmax(0,1fr))` }}>{h.map((z, i) => <i key={i} className="rounded-r1" style={{ background: groupTone(z) }} />)}</span>
+          {!phone && cells(h)}
           <span className="num text-right text-fg2">{d?.z == null ? '–' : stepFixed(d.z)}</span>
           <span className="sr-only">{`: ${Math.round(p)}% of the reading, ${d?.z == null ? 'no reading today' : `${stepFixed(d.z)} standard deviations from usual today`}. Open its signals.`}</span>
         </button></li>) })}
       </ul>
+      {phone && n > 0 && <div className="mt-2.5 border-t border-line pt-2">
+        <p className="mb-1.5 text-2xs text-fg3">Last {n} days, darker is more unusual{n > 30 ? '; scroll back for the earlier days' : ''}</p>
+        <div ref={strip} className="scroll-thin overflow-x-auto pb-1" aria-hidden>
+          <div style={{ width: n > 30 ? `${n / 30 * 100}%` : '100%' }}>
+            <div className="grid gap-1">{rows.map(([g]) => <div key={g}>{cells((t.groups[g]?.history || []).slice(-60))}</div>)}</div>
+            <div className="mt-1 flex font-mono text-2xs text-fg3">
+              {n > 30 && <><span className="flex-1">{shortDate(dayAt(0))}</span><span className="flex-1 text-right">{shortDate(dayAt(n - 31))}</span></>}
+              <span className="flex-1 pl-1">{shortDate(dayAt(Math.max(0, n - 30)))}</span><span className="flex-1 text-right">{shortDate(dayAt(n - 1))}</span>
+            </div>
+          </div>
+        </div>
+      </div>}
     </Tile>
   )
 }
@@ -417,7 +435,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
   const gr = useGrow(shown, 8, 20, g)
   const chips = (wrap: boolean) => (
       <div role="group" aria-label="Filter by group" className={`flex shrink-0 gap-1.5 pb-2 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}>
-        {([['all', 'All', all.length], ...GROUPS.map(k => [k, k, counts[k]]).sort((a, b) => (b[2] as number) - (a[2] as number))] as [Group | 'all', string, number][]).map(([k, l, n]) =>
+        {([['all', 'All', all.length], ...GROUPS.map(k => [k, k, counts[k]])]   /* the app's one group order (audit U6) */ as [Group | 'all', string, number][]).map(([k, l, n]) =>
           <button key={k} type="button" aria-pressed={g === k} disabled={!n} onClick={() => setG(k)} className={`tap h-7 shrink-0 rounded-full border px-2.5 text-2xs transition-colors duration-hover disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:border-line2 hover:text-fg'}`}>{l} <span className="num font-normal">{n}</span></button>)}
       </div>)
   /* the phone: the chips wrap, the list starts with the eight most unusual and grows by 20 (proposal 18) */

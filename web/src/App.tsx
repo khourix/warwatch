@@ -265,7 +265,7 @@ function Shell({ brief }: { brief: Brief }) {
       </motion.div>
     </AnimatePresence>
   )
-  const map = (padBottom: number) => !mapOn ? <MapHold /> : <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={<MapHold />}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} /></Suspense></Boundary>
+  const map = (padBottom: number, strip = false) => !mapOn ? <MapHold /> : <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={<MapHold />}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} strip={strip} /></Suspense></Boundary>
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = <Boundary what="the dispatch" at="m-3.5"><Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} /></Boundary>
   /* the phone shows all 17 in the page (proposal 19), rows 48 px tall */
@@ -329,7 +329,7 @@ function Shell({ brief }: { brief: Brief }) {
     /* a tablet: four other theatres beside a theatre's map strip, so switching does not need World */
     const others = tab && route.v === 'theatre' ? [...brief.theatres].filter(t => t.id !== route.id).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, 4) : []
     const strip = STRIP > 0 && <div className="relative -mt-14" style={{ height: 56 + STRIP }}>
-      {map(0)}
+      {map(0, true)}
       {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
       <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className={`absolute bottom-0 left-0 z-sticky ${others.length ? 'right-[240px]' : 'right-0'}`} style={{ top: 56 }}>
         <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</span>

@@ -76,12 +76,15 @@ const dist = (a: LonLat, b: LonLat) => {   // great-circle angle in degrees
 
 type Props = { brief: Brief; live?: LiveMap; route: Route; theme: string; wide: boolean; padBottom: number; onPick: (r: Route) => void; flat?: boolean; onFlat?: (flat: boolean) => void; day?: string | null; labels?: number; layers: Layers; onToggle: (k: Layer) => void
   /* wall: the wall screen's map, with no controls, moving slowly between theatres (a long camera flight; a cut under reduced motion) */
-  wall?: boolean }
+  wall?: boolean
+  /* strip: the phone's strip of map above World or a theatre (audit V1): no controls, the theatre's name and two or three reference
+     places on it, and the whole strip opens the full map (App lays a button over it) */
+  strip?: boolean }
 type Peek = { kind: 'base'; x: MapBase } | { kind: 'fire'; x: MapFire } | { kind: 'air'; x: MapAircraft } | { kind: 'ship'; x: MapShip } | { kind: 'warn'; x: MapWarning }
   | { kind: 'airport'; x: MapAirport } | { kind: 'divert'; x: MapDiversion } | { kind: 'dark'; x: MapDark } | { kind: 'loiter'; x: MapLoiter } | { kind: 'news'; x: MapIncident }
-const PICKABLE = ['aircraft-cluster', 'bases', 'fires', 'aircraft', 'ships', 'warnings', 'incidents', 'diversions', 'airports', 'loitering', 'dark'] as const
+const PICKABLE = ['aircraft-cluster', 'bases-q-cluster', 'bases', 'bases-q', 'fires', 'aircraft', 'ships', 'warnings', 'incidents', 'diversions', 'airports', 'loitering', 'dark'] as const
 const PEEK_KIND: Record<string, Peek['kind']> = { bases: 'base', fires: 'fire', aircraft: 'air', ships: 'ship', warnings: 'warn', incidents: 'news', airports: 'airport', diversions: 'divert', dark: 'dark', loitering: 'loiter' }
-const BONUS: Record<string, number> = { bases: 4, fires: 3, incidents: 3, diversions: 3, 'aircraft-cluster': 0, dark: -2 }   // px: on a tie, a base or a fire wins over a passing aircraft; a radar cell loses to anything
+const BONUS: Record<string, number> = { bases: 4, 'bases-q': 3, 'bases-q-cluster': 0, fires: 3, incidents: 3, diversions: 3, 'aircraft-cluster': 0, dark: -2 }   // px: on a tie, a base or a fire wins over a passing aircraft; a radar cell loses to anything
 /* what each class of military aircraft does, in a line a reader without aviation knowledge can follow */
 const ROLE: Record<string, [string, string]> = {
   tanker: ['Air-to-air refuelling', 'A tanker: it refuels other aircraft in flight, so fighters and bombers can reach further. Tankers moving forward often come before air operations.'],
@@ -100,7 +103,7 @@ const utcTime = (t: number) => new Date(t * 1000).toISOString().slice(11, 16) + 
 const coarsePointer = () => matchMedia('(pointer: coarse)').matches
 const glass = 'border border-line bg-[color-mix(in_oklab,var(--bg)_86%,transparent)] backdrop-blur-[10px]'
 
-export function MapView({ brief, live, route, theme, wide, padBottom, onPick, flat = false, onFlat, day = null, labels = 1, layers, onToggle: toggle, wall = false }: Props) {
+export function MapView({ brief, live, route, theme, wide, padBottom, onPick, flat = false, onFlat, day = null, labels = 1, layers, onToggle: toggle, wall = false, strip = false }: Props) {
   const box = useRef<HTMLDivElement>(null), ov = useRef<HTMLDivElement>(null), dock = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const [ready, setReady] = useState(false)
@@ -130,7 +133,7 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
   }, [wide, live])
   /* what the camera keeps clear at the top: the chips on wide screens, the header on a phone. Read through a ref, so a chip
      switched on or off (and the chips rewrapping) never moves the camera. */
-  const top = wide ? dockH + 28 : 60
+  const top = wide ? dockH + 28 : strip ? 56 : 60
   const topRef = useRef(top); topRef.current = top
   const padRef = useRef(padBottom); padRef.current = padBottom
 
@@ -168,6 +171,8 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
       },
     })
     m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Natural Earth' }), 'bottom-left')
+    /* the strip keeps the credit folded to its button, so it does not cover the strip */
+    if (strip) m.once('load', () => m.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     m.on('load', () => {
       addIcons(m)
       addLiveLayers(m)
@@ -203,12 +208,12 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
       const f = near(e.point)
       if (f) {
         const id = f.layer.id, c = (f.geometry as GeoJSON.Point).coordinates as [number, number]
-        if (id === 'aircraft-cluster') {
-          (m.getSource('aircraft') as maplibregl.GeoJSONSource).getClusterExpansionZoom(f.properties!.cluster_id).then(z => m.easeTo({ center: c, zoom: z + .2, duration: reduced() ? 0 : 500 }))
+        if (id === 'aircraft-cluster' || id === 'bases-q-cluster') {
+          (m.getSource(id === 'aircraft-cluster' ? 'aircraft' : 'bases-q') as maplibregl.GeoJSONSource).getClusterExpansionZoom(f.properties!.cluster_id).then(z => m.easeTo({ center: c, zoom: z + .2, duration: reduced() ? 0 : 500 }))
           return
         }
         const x = JSON.parse(f.properties!.json)
-        if (id === 'bases') { setPeek(null); pick.current({ v: 'base', id: x.id }); return }
+        if (id === 'bases' || id === 'bases-q') { setPeek(null); pick.current({ v: 'base', id: x.id }); return }
         setPeek({ kind: PEEK_KIND[id], x } as Peek)
         return
       }
@@ -227,7 +232,8 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
         if (f) {
           const id = f.layer.id
           if (id === 'aircraft-cluster') text = `${f.properties!.point_count} aircraft · click to zoom in`
-          else { const x = JSON.parse(f.properties!.json); text = id === 'bases' ? `${x.name.split(',')[0]} · ${baseWord(x.state, x.part)}` : id === 'fires' ? `${x.site ? 'Heat near ' + x.site : fireWord(x.class)} · ${Math.round(x.mw)} MW · ${shortDate(x.date)}`
+          else if (id === 'bases-q-cluster') text = `${f.properties!.point_count} bases, none changed · click to zoom in`
+          else { const x = JSON.parse(f.properties!.json); text = id === 'bases' || id === 'bases-q' ? `${x.name.split(',')[0]} · ${baseWord(x.state, x.part)}` : id === 'fires' ? `${x.site ? 'Heat near ' + x.site : fireWord(x.class)} · ${Math.round(x.mw)} MW · ${shortDate(x.date)}`
             : id === 'aircraft' ? [x.call || x.hex || 'Military aircraft', (x.d || '').replace(/\s*\(.*\)$/, '') || x.t].filter(Boolean).join(' · ') : id === 'ships' ? x.name
             : id === 'airports' ? `${x.name} · ${x.departures} departures, usually ${Math.round(x.usual)}` : id === 'diversions' ? `${x.call} ${x.kind === 'turnback' ? 'turned back' : 'diverted to ' + x.landed} · ${shortDate(x.date)}`
             : id === 'dark' ? `${x.count} ${x.count === 1 ? 'ship' : 'ships'} with no AIS on radar · ${shortDate(x.date)}` : id === 'loitering' ? `${x.name || 'A carrier vessel'} loitering · ${x.hours} h`
@@ -281,7 +287,10 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
     const fc = (f: any[]) => ({ type: 'FeatureCollection' as const, features: f })
     const set = (id: string, d: any) => (m.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(d)
     set('fires', fc(live.fires.filter(f => !day || f.date === day).map(f => pt(f.ll, f, { mw: f.mw, s: NATURAL.has(f.class) ? 0 : f.score }))))
-    set('bases', fc(live.bases.filter(b => !day || b.last === day).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: ['out', 'in', 'changed'].includes(b.state) ? 1 : 0 }))))
+    /* changed bases stand alone; the quiet ones cluster into a count where they overlap (audit V6) */
+    const bs = live.bases.filter(b => !day || b.last === day), hi = (b: MapBase) => ['out', 'in', 'changed'].includes(b.state)
+    set('bases', fc(bs.filter(hi).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: 1 }))))
+    set('bases-q', fc(bs.filter(b => !hi(b)).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: 0 }))))
     set('aircraft', fc(day ? [] : [...live.aircraft, ...live.squawks].map(a => pt(a.ll, a, { trk: a.trk ?? 0, em: emergency(a) ? 1 : 0, key: ['tanker', 'isr', 'lift'].includes(a.class) ? 1 : 0 }))))
     set('ships', fc(day ? [] : live.ships.map(x => pt(x.ll, x, { big: x.k && x.k !== 'navy' ? 1 : 0 }))))
     set('ship-trails', fc(day ? [] : live.ships.filter(x => (x.trail?.length || 0) > 1).map(x => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: x.trail }, properties: {} }))))
@@ -296,7 +305,8 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
   /* the open base is drawn larger */
   useEffect(() => {
     const m = map.current; if (!m || !ready) return
-    m.setLayoutProperty('bases', 'icon-size', ['case', ['==', ['get', 'id'], selBase || ''], 1.5, ['==', ['get', 'hi'], 1], 1, .8])
+    m.setLayoutProperty('bases', 'icon-size', ['case', ['==', ['get', 'id'], selBase || ''], 1.5, 1])
+    m.setLayoutProperty('bases-q', 'icon-size', ['case', ['==', ['get', 'id'], selBase || ''], 1.5, .8])
     if (selBase) setPeek(null)
   }, [selBase, ready])
 
@@ -363,7 +373,8 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
   }
   useEffect(() => {
     const m = map.current; if (!m || !ready) return
-    const padding = { top: topRef.current + 40, bottom: padBottom + 40, left: 40, right: 40 }
+    const pad = strip ? 8 : 40   // the strip is short: the theatre fills it, under the header and above the sheet's lip
+    const padding = { top: topRef.current + pad, bottom: padBottom + pad + (strip ? 12 : 0), left: pad, right: pad }
     const duration = reduced() ? 0 : wall ? 3000 : undefined     // the wall: a short move, then still (wall.tsx)
     const focus = route.v === 'theatre' ? route.id : route.v === 'signals' ? route.th : undefined   // Signals filtered to a theatre shows that theatre
     const b = route.v === 'base' ? live?.bases.find(x => x.id === route.id) : undefined
@@ -382,17 +393,20 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
     const place = () => {
       const els = Array.from(ov.current?.children || []) as HTMLElement[]
       const c = m.getCenter(), center: LonLat = [c.lng, c.lat], z = m.getZoom(), globe = !flat
-      const placed: number[][] = [], W = m.getContainer().clientWidth, Ht = wide ? dockH + 20 : 64, Hb = m.getContainer().clientHeight - padBottom
+      const placed: number[][] = [], W = m.getContainer().clientWidth, Ht = wide ? dockH + 20 : strip ? 58 : 64, Hb = m.getContainer().clientHeight - padBottom - (strip ? 14 : 0)
+      /* the strip names its theatre's first three listed places, whatever the zoom */
+      const refs = strip && sel ? new Set((live?.cities || []).filter(c => c.theatre === sel).slice(0, 3).map(c => c.name)) : null
       els.map(el => ({ el, pr: el.dataset.id === sel ? 1e3 : +(el.dataset.prio || 0) })).sort((a, b) => b.pr - a.pr).forEach(({ el }) => {
         const ll: LonLat = [+el.dataset.lon!, +el.dataset.lat!], kind = el.dataset.kind!
-        const minZ = kind === 'city' ? 4.2 : kind === 'choke' ? 3.2 : 0
-        const show = (!globe || dist(ll, center) < 78) && z >= minZ && (kind !== 'theatre' || z < 6.5 || el.dataset.id === sel)
+        const minZ = refs ? 0 : kind === 'city' ? 4.2 : kind === 'choke' || kind === 'base' ? 3.2 : 0
+        const inStrip = !refs || (kind === 'city' ? refs.has(el.dataset.name || '') : kind === 'theatre' ? el.dataset.id === sel : false)
+        const show = inStrip && (!globe || dist(ll, center) < 78) && z >= minZ && (kind !== 'theatre' || z < 6.5 || el.dataset.id === sel)
         /* a hidden label leaves the tab order too */
         const hide = () => { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.inert = true }
         if (!show) return hide()
         const p = m.project(ll)
         const w = el.offsetWidth || 60, h = el.offsetHeight || 18
-        const x0 = kind === 'city' ? p.x : p.x - w / 2, y0 = p.y - h / 2, r = [x0 - 3, y0 - 2, x0 + w + 3, y0 + h + 2]
+        const x0 = kind === 'city' || kind === 'base' ? p.x : p.x - w / 2, y0 = p.y - h / 2, r = [x0 - 3, y0 - 2, x0 + w + 3, y0 + h + 2]
         const cut = (r[0] < 0 || r[2] > W || r[1] < Ht || r[3] > Hb) && el.dataset.id !== sel      // a label running off the edge or under the chips reads as broken; the board lists it anyway
         if (cut || placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return hide()
         placed.push(r); el.inert = false
@@ -404,8 +418,19 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
     place()
     m.on('move', place); m.on('resize', place)
     return () => { m.off('move', place); m.off('resize', place) }
-  }, [ready, sel, brief, live, flat, padBottom, dockH, wide, labels])
+  }, [ready, sel, brief, live, flat, padBottom, dockH, wide, labels, strip])
 
+  /* the count on each cluster of quiet bases, laid over the map (the map has no font of its own); redrawn when the camera rests */
+  const [counts, setCounts] = useState<{ k: number; x: number; y: number; n: number }[]>([])
+  useEffect(() => {
+    const m = map.current; if (!m || !ready) return
+    const draw = () => setCounts(m.getLayer('bases-q-cluster') && m.getLayoutProperty('bases-q-cluster', 'visibility') !== 'none'
+      ? m.queryRenderedFeatures({ layers: ['bases-q-cluster'] }).map(f => { const p = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]); return { k: f.properties!.cluster_id, x: p.x, y: p.y, n: f.properties!.point_count } }) : [])
+    const clear = () => setCounts([])
+    m.on('moveend', draw); m.on('movestart', clear); m.on('sourcedata', e => { if (e.sourceId === 'bases-q' && e.isSourceLoaded) draw() })
+    draw()
+    return () => { m.off('moveend', draw); m.off('movestart', clear) }
+  }, [ready, layers.bases])
   const zoom = (d: number) => map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: reduced() ? 0 : 320 })
   const count: Record<Layer, number> = { bases: live?.bases.length || 0, fires: live?.fires.length || 0, aircraft: (live?.aircraft.length || 0) + (live?.squawks.length || 0) + (live?.diversions || []).length, ships: live?.ships.length || 0,
     incidents: live?.incidents.length || 0, dark: (live?.darkShips || []).length, airports: (live?.airports || []).length, warnings: live?.warnings.length || 0 }
@@ -432,12 +457,19 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
         {(live?.chokepoints || []).map((c, i) => (
           <span key={'c' + i} data-kind="choke" data-prio={30} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-serif text-[calc(var(--text-2xs)*var(--lbl))] italic text-fg3 transition-opacity" style={{ opacity: 0 }}>{c.name}</span>
         ))}
+        {/* only a base that changed carries its name (audit V6); the quiet ones are named on hover and in their cards */}
+        {(live?.bases || []).filter(b => ['out', 'in', 'changed'].includes(b.state)).map(b => (
+          <span key={'b' + b.id} data-kind="base" data-prio={40} data-lon={b.ll[0]} data-lat={b.ll[1]} className="absolute left-0 top-0 ml-2.5 -translate-y-1/2 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] font-medium text-fg2 transition-opacity [text-shadow:0_0_3px_var(--bg)]" style={{ opacity: 0 }}>
+            {b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}
+          </span>
+        ))}
         {(live?.cities || []).map((c, i) => (
-          <span key={'ct' + i} data-kind="city" data-prio={10} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] text-fg3 transition-opacity" style={{ opacity: 0 }}>
+          <span key={'ct' + i} data-kind="city" data-name={c.name} data-prio={10} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] text-fg3 transition-opacity" style={{ opacity: 0 }}>
             <i className="h-[2px] w-[2px] bg-fg3" />{c.name}
           </span>
         ))}
       </div>
+      <div aria-hidden className="pointer-events-none absolute inset-0">{counts.map(c => <span key={c.k} className="num absolute -translate-x-1/2 -translate-y-1/2 text-2xs font-medium leading-none text-fg2" style={{ left: c.x, top: c.y }}>{c.n}</span>)}</div>
       {tip && <div className="pointer-events-none absolute z-raised max-w-[280px] truncate rounded-r1 border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)] px-2 py-1 text-2xs text-fg shadow-[var(--shadow)]" style={{ left: tip.x + 14, top: tip.y + 14 }}>{tip.text}</div>}
       {wide && live && !wall && <div ref={dock} role="group" aria-label="Map layers and legend" className="absolute inset-x-3.5 top-3.5 z-raised flex flex-wrap content-start gap-1">
         <LayerPanel layers={layers} toggle={toggle} count={count} />
@@ -447,15 +479,15 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
           {LAYERS.filter(([k]) => count[k] > 0 && layers[k]).map(([k, name]) => <span key={k} className="inline-flex items-center gap-1"><Swatch k={k} off={false} />{name}</span>)}
           {/* the two base keys wrap together, so neither is left alone on a line */}
           {layers.bases && count.bases > 0 && <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
-            <span className="inline-flex items-center gap-1.5"><i className="h-[7px] w-[7px] rotate-45 bg-z2 ring-1 ring-black/70" aria-hidden />one pass differed</span>
-            <span className="inline-flex items-center gap-1.5"><i className="h-[7px] w-[7px] rotate-45 bg-z3 ring-1 ring-black/70" aria-hidden />emptier or fuller</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-[7px] w-[7px] rotate-45 bg-z2 ring-1 ring-black/70" aria-hidden />Changed since the last image</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-[7px] w-[7px] rotate-45 bg-z3 ring-1 ring-black/70" aria-hidden />Fewer or more aircraft than usual</span>
           </span>}
         </span>
       </div>}
-      {!wide && live && !wall && <button onClick={() => setSheet(true)} aria-label={`Map layers, ${LAYERS.filter(([k]) => layers[k] && count[k] > 0).length} of ${LAYERS.filter(([k]) => count[k] > 0).length} shown`} aria-haspopup="dialog"
+      {!wide && live && !wall && !strip && <button onClick={() => setSheet(true)} aria-label={`Map layers, ${LAYERS.filter(([k]) => layers[k] && count[k] > 0).length} of ${LAYERS.filter(([k]) => count[k] > 0).length} shown`} aria-haspopup="dialog"
         className={`absolute right-4 top-[66px] z-raised grid h-11 w-11 place-items-center rounded-full text-fg2 shadow-[var(--shadow)] ${glass}`}><LayersIcon size={18} /></button>}
       {!wide && <LayerSheet open={sheet} onClose={() => setSheet(false)} layers={layers} toggle={toggle} count={count} />}
-      {imgs.length > 0 && <div role="group" aria-label="Satellite picture on the map" className={`absolute z-raised flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-2xs shadow-[var(--shadow)] ${glass}`} style={{ left: wide ? 14 : 16, top: wide ? dockH + 22 : 66, maxWidth: 'calc(100% - 72px)' }}>
+      {imgs.length > 0 && !strip && <div role="group" aria-label="Satellite picture on the map" className={`absolute z-raised flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-2xs shadow-[var(--shadow)] ${glass}`} style={{ left: wide ? 14 : 16, top: wide ? dockH + 22 : 66, maxWidth: 'calc(100% - 72px)' }}>
         <ImageIcon size={14} className="mx-1.5 shrink-0 text-fg3" />
         {imgs.map(i => <button key={i.key} aria-pressed={shown?.key === i.key} onClick={() => setImgKey(i.key)} title={i.caption} className={`shrink-0 whitespace-nowrap rounded-r2 px-2 py-1 ${shown?.key === i.key ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{i.label}</button>)}
         <button aria-pressed={!shown} onClick={() => setImgKey('off')} className={`shrink-0 rounded-r2 px-2 py-1 ${!shown ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>Off</button>
@@ -465,7 +497,7 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
         style={{ left: wide ? 14 : 8, bottom: cardBottom, maxWidth: wide ? 'min(360px, calc(100% - 72px))' : 'calc(100% - 16px)', maxHeight: `calc(100% - ${cardBottom + (wide ? top + 12 : 116)}px)` }} />}
       {big && <Lightbox img={big} onClose={() => setBig(null)} />}
       {/* bottom right, above the timeline, so the legend chips can take the map's full width */}
-      {(wide || !peek) && !wall && <div className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace("border-line", "border-edge")}`} style={{ right: wide ? 14 : 16, bottom: padBottom + (wide ? 12 : 16) }}>
+      {(wide || !peek) && !wall && !strip && <div className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace("border-line", "border-edge")}`} style={{ right: wide ? 14 : 16, bottom: padBottom + (wide ? 12 : 16) }}>
         <button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1)} className={ctl}><Plus size={14} /></button>
         <button aria-label="Zoom out" title="Zoom out" onClick={() => zoom(-1)} className={`${ctl} border-t border-line`}><Minus size={14} /></button>
         {wide && <button aria-label="Whole world" title="Whole world" onClick={home} className={`${ctl} border-t border-line`}><Scan size={14} /></button>}
@@ -603,9 +635,12 @@ function addLiveLayers(m: maplibregl.Map) {
   m.addLayer({ id: 'incidents', type: 'circle', source: 'incidents', paint: {} })
   // a base that changed carries a soft halo under its diamond
   m.addLayer({ id: 'bases-halo', type: 'circle', source: 'bases', filter: ['==', ['get', 'hi'], 1], paint: {} })
-  // changed bases show from the world view, filled; the other 150 from zoom 3.5, hollow, so the globe is not a field of diamonds
-  m.addLayer({ id: 'bases', type: 'symbol', source: 'bases', filter: ['any', ['==', ['get', 'hi'], 1], ['>=', ['zoom'], 3.5]],
-    layout: { 'icon-image': ['case', ['==', ['get', 'hi'], 1], 'diamond-fill', 'diamond'], 'icon-size': ['case', ['==', ['get', 'hi'], 1], 1, .8], 'icon-allow-overlap': true, 'symbol-sort-key': ['-', 0, ['get', 'hi']] }, paint: {} })
+  // the other 150 from zoom 3.5, hollow, and where they overlap a ring with a count (audit V6), so the globe is not a field of diamonds
+  m.addSource('bases-q', { type: 'geojson', data: EMPTY, cluster: true, clusterMaxZoom: 6, clusterRadius: 18 })
+  m.addLayer({ id: 'bases-q-cluster', type: 'circle', source: 'bases-q', minzoom: 3.5, filter: ['has', 'point_count'], paint: {} })
+  m.addLayer({ id: 'bases-q', type: 'symbol', source: 'bases-q', minzoom: 3.5, filter: ['!', ['has', 'point_count']], layout: { 'icon-image': 'diamond', 'icon-size': .8, 'icon-allow-overlap': true }, paint: {} })
+  // changed bases show from the world view, filled, over everything
+  m.addLayer({ id: 'bases', type: 'symbol', source: 'bases', layout: { 'icon-image': 'diamond-fill', 'icon-size': 1, 'icon-allow-overlap': true }, paint: {} })
   paintLive(m)
 }
 function paintLive(m: maplibregl.Map) {
@@ -619,6 +654,12 @@ function paintLive(m: maplibregl.Map) {
   m.setPaintProperty('bases', 'icon-color', ['match', ['get', 'st'], ['out', 'in'], z3, 'changed', z2, fg3])
   m.setPaintProperty('bases', 'icon-halo-color', bg)
   m.setPaintProperty('bases', 'icon-halo-width', ['case', ['==', ['get', 'hi'], 1], 1.2, 0])
+  m.setPaintProperty('bases-q', 'icon-color', fg3)
+  m.setPaintProperty('bases-q-cluster', 'circle-color', bg)
+  m.setPaintProperty('bases-q-cluster', 'circle-opacity', .85)
+  m.setPaintProperty('bases-q-cluster', 'circle-stroke-color', fg3)
+  m.setPaintProperty('bases-q-cluster', 'circle-stroke-width', 1)
+  m.setPaintProperty('bases-q-cluster', 'circle-radius', 10)
   m.setPaintProperty('bases-halo', 'circle-radius', zoomed(8))
   m.setPaintProperty('bases-halo', 'circle-color', ['match', ['get', 'st'], ['out', 'in'], z3, z2])
   m.setPaintProperty('bases-halo', 'circle-opacity', .18)

@@ -87,10 +87,14 @@ button { cursor: pointer; }
 
 /* every control answers a hit area of at least 24 px on a laptop and 44 px on a phone or any touch screen, centred on it, however
    small it is drawn (.tap; proposal 33, audit U7). web/scripts/smoke.mjs measures every control against these sizes. */
-.tap { position: relative; }
-.tap::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(24px, 100%); height: max(24px, 100%); transform: translate(-50%, -50%); }
-@media (max-width: 899px), (pointer: coarse) {
-  .tap::after { width: max(44px, 100%); height: max(44px, 100%); }
+/* in the components layer, so a control's own position utility (absolute, fixed) wins over .tap's relative */
+@layer components {
+  .tap { position: relative; }
+  /* ::before, so a link's own ::after (the ↗ on a link that opens another site) is left alone */
+  .tap::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(24px, 100%); height: max(24px, 100%); transform: translate(-50%, -50%); }
+  @media (max-width: 899px), (pointer: coarse) {
+    .tap::before { width: max(44px, 100%); height: max(44px, 100%); }
+  }
 }
 /* nothing loops: a quiet page stays still. The old breathing dot, ping ring and pulsing mark are gone (the classes stay inert). */
 /* a loading placeholder stays still: it fades in once, a leave's length after the page asks, so a quick load never flashes it, and
