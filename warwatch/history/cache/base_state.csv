@@ -1,7 +1,7 @@
 site,state,dates,last_radar,last_optical,z,part,note,parts
 al_udeid,normal,2026-11-24,2026-11-24,2026-11-29,0.45,apron,,apron:normal:0.45:2026-11-24:52:50:36:55;ground:normal:0.32:2026-11-24:570:563:548:576
 al_dhafra,nodata,,2026-10-30,2026-11-28,0.00,apron,,apron:nodata:0.00::32:32:30:37;ground:nodata:-0.93::450:474:455:496
-prince_sultan,nodata,,2026-10-14,2026-12-02,1.35,apron,,apron:nodata:1.35::44:38:33:44
+prince_sultan,nodata,,2026-10-14,2026-12-04,1.35,apron,,apron:nodata:1.35::44:38:33:44
 ali_al_salem,nodata,,2026-11-22,2026-11-27,0.67,apron,,apron:nodata:0.67::20:19:18:21;ground:nodata:-0.71::258:268:254:279
 muwaffaq_salti,nodata,,2026-11-23,2026-11-29,-0.67,apron,,apron:nodata:-0.67::4:5:3:7;ground:nodata:0.26::180:178:168:192
 nsa_bahrain,changed,2026-11-24,2026-11-24,,3.37,harbour,,harbour:changed:3.37:2026-11-24:14:9:7:11;ground:normal:0.00:2026-11-24:1:1:1:1
@@ -62,7 +62,7 @@ rzeszow,normal,2026-11-25,2026-11-25,2026-12-01,-0.67,apron,,apron:normal:-0.67:
 powidz,nodata,,2026-11-08,2026-11-29,0.00,apron,,apron:nodata:0.00::8:8:5:12;ground:nodata:-0.58::73:79:68:102
 kogalniceanu,normal,2026-11-24,2026-11-24,2026-11-12,0.45,apron,,apron:normal:0.45:2026-11-24:11:10:8:14;ground:normal:1.50:2026-11-24:78:68:61:76
 siauliai,normal,2026-11-25,2026-11-25,2026-11-27,1.12,apron,,apron:normal:1.12:2026-11-25:8:6:4:8;harbour:normal:0.00:2026-11-25:0:0:0:0;ground:normal:0.67:2026-11-25:34:31:27:46
-amari,normal,2026-11-25,2026-11-25,2026-11-26,-0.67,apron,,apron:normal:-0.67:2026-11-25:4:5:3:6;ground:normal:0.80:2026-11-25:95:83:72:150
+amari,normal,2026-11-25,2026-11-25,2026-12-04,-0.67,apron,,apron:normal:-0.67:2026-11-25:4:5:3:6;ground:normal:0.80:2026-11-25:95:83:72:150
 belbek,changed,2026-11-25,2026-11-25,2026-12-01,3.37,apron,,apron:changed:3.37:2026-11-25:16:11:10:14;ground:normal:2.44:2026-11-25:66:43:37:59
 saky,normal,2026-11-25,2026-11-25,2026-11-24,2.02,apron,,apron:normal:2.02:2026-11-25:15:11:9:14;ground:in:4.35:2026-11-21/2026-11-25:54:25:20:53
 sevastopol,nodata,,2026-11-07,2026-12-01,-1.21,harbour,,harbour:nodata:-1.21::38:43:37:45;ground:nodata:-1.00::2:3:3:4
@@ -123,8 +123,8 @@ iran_tabriz_north_missile,nodata,,2026-11-14,2026-11-26,-0.59,ground,Burn scars 
 iran_tabriz_south_missile,nodata,,2026-11-14,2026-11-23,-2.02,ground,,ground:nodata:-2.02::11:23:13:74
 iran_kermanshah_missile,nodata,,2026-11-21,2026-10-24,-2.37,ground,,ground:nodata:-2.37::500:848:508:951
 iran_khorramabad_imam_ali,nodata,,2026-11-22,2026-11-10,-2.76,ground,,ground:nodata:-2.76::330:681:358:771
-iran_isfahan_west_missile,normal,2026-11-24,2026-11-24,2026-11-29,-1.27,ground,,ground:normal:-1.27:2026-11-24:295:315:286:335
-iran_shiraz_north_missile,out,2026-11-22;2026-11-24,2026-11-24,2026-11-29,-2.77,ground,,ground:out:-2.77:2026-11-22/2026-11-24:258:420:249:475
+iran_isfahan_west_missile,normal,2026-11-24,2026-11-24,2026-12-04,-1.27,ground,,ground:normal:-1.27:2026-11-24:295:315:286:335
+iran_shiraz_north_missile,out,2026-11-22;2026-11-24,2026-11-24,2026-12-04,-2.77,ground,,ground:out:-2.77:2026-11-22/2026-11-24:258:420:249:475
 iran_shiraz_south_missile,out,2026-11-22;2026-11-24,2026-11-24,2026-11-29,-7.14,ground,,ground:out:-7.14:2026-11-22/2026-11-24:372:643:389:684
 iran_yazd_missile,nodata,,2026-11-23,2026-12-01,-0.36,ground,,ground:nodata:-0.36::412:421:399:441
 iran_khorgu_missile,nodata,,2026-11-18,2026-11-28,-0.34,ground,,ground:nodata:-0.34::424:445:390:516
@@ -134,7 +134,7 @@ israel_sdot_micha,nodata,,2026-11-22,2026-11-30,-1.20,ground,,ground:nodata:-1.2
 ru_luga_26_missile_brigade,nodata,,2026-11-22,2026-11-26,-0.16,ground,,ground:nodata:-0.16::161:171:128:277
 by_asipovichy_465_missile_brigade,nodata,,2026-11-22,2026-11-30,-0.22,ground,,ground:nodata:-0.22::157:160:147:178
 ru_yelnya_camp,changed,2026-11-24,2026-11-24,2026-10-28,-2.88,ground,Burn scars seen on 2026-10-28 (761.8 ha).,ground:changed:-2.88:2026-11-24:0:170:118:1956
-crimea_kurhanne_s400,nodata,,2026-11-09,2026-11-08,3.46,ground,,ground:nodata:3.46::197:120:105:140
+crimea_kurhanne_s400,nodata,,2026-11-13,2026-11-08,1.87,ground,,ground:nodata:1.87::141:129:122:144
 crimea_cape_zyuk_airdef,nodata,,2026-11-22,2026-11-26,7.42,ground,Burn scars seen on 2026-11-06 (3.8 ha).,ground:nodata:7.42::31:20:19:23
 ru_gelendzhik_s400,nodata,,2026-11-23,2026-12-03,1.57,ground,,ground:nodata:1.57::117:109:102:114
 kp_sino_ri,nodata,,2026-11-16,2026-11-20,-0.33,ground,,ground:nodata:-0.33::27:37:14:214
