@@ -11,6 +11,7 @@ import { EASE, T } from '../app/motion'
    panel  (default) opens under its button, at the side given; on a phone it spans the screen under the top bar.
    card   a small floating card placed by its owner (style.left / style.top), in a portal; it is read out through the term's
           description, so it is hidden from screen readers and takes no focus.
+   sheet  on touch, the same card as a dialog at the foot of the screen, in a portal; its owner gives it a close button.
 
    With dismiss, Escape, a press outside the box, Back (and, with focusOut, Tab past the last link) close it; Escape puts the
    focus back on the button. The open state is the owner's: usePopover() gives it, with the refs it needs. */
@@ -45,7 +46,7 @@ export function Popover({
   open: boolean
   label: string
   children: ReactNode
-  variant?: 'panel' | 'card'
+  variant?: 'panel' | 'card' | 'sheet'
   side?: 'left' | 'right'
   phone?: boolean
   width?: number
@@ -88,6 +89,27 @@ export function Popover({
       document.removeEventListener('focusin', out)
     }
   }, [open])
+  if (variant === 'sheet')
+    return createPortal(
+      <AnimatePresence>
+        {open && (
+          <m.div
+            ref={panel}
+            role="dialog"
+            aria-label={label}
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: T.arrive, ease: EASE }}
+            onPointerDown={e => e.preventDefault()}
+            className={`fixed inset-x-0 bottom-0 z-top rounded-t-r3 border-t border-line2 bg-s2 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] text-left text-sm leading-normal text-fg2 shadow-[var(--shadow)] ${className}`}
+            style={style}
+          >
+            {children}
+          </m.div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    )
   if (variant === 'card')
     return createPortal(
       <AnimatePresence>

@@ -135,7 +135,7 @@ export function GroundTab({
             <button
               type="button"
               onClick={bg.grow}
-              className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-line2"
+              className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3"
             >
               Show the other {bg.more} bases
             </button>
@@ -404,14 +404,16 @@ function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) 
   const nowAir = [...live.aircraft, ...live.squawks].filter(a => a.th === id)
   const low = ports.filter(a => ratio(a) < LOW)
   const sq = nowAir.filter(a => emergency(a))
-  const nothing = !ports.length && !divs.length && !series.length && !nowAir.length
+  /* a series that counted no aircraft at all in 48 hours says nothing either (audit U8): the tile folds to one line */
+  const counted = series.filter(sr => sr[2].some(p => (p[1] ?? 0) > 0))
+  const nothing = !ports.length && !divs.length && !counted.length && !nowAir.length
   return (
     <Tile
       title="Air picture, 48 hours"
-      aside={series.length ? 'count per run' : undefined}
+      aside={counted.length ? 'count per run' : undefined}
       empty={nothing && 'No air data for this theatre.'}
     >
-      {series.length > 0 && <AirCharts series={series} />}
+      {counted.length > 0 && <AirCharts series={series} />}
       {(ports.length > 0 || divs.length > 0) && (
         <p className="mt-2 text-2xs leading-normal text-fg2">
           {low.length ? (
@@ -458,7 +460,6 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
     labelW = 84,
     valW = 26,
     w = Math.max(40, W - labelW - valW - 16)
-  const X = (s: string) => ((tms(s) - t0) / span) * (w - 4) + 2
   const hh = (ms: number) => new Date(ms).toISOString().slice(11, 16)
   return (
     <div ref={ref}>
@@ -468,14 +469,7 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
       {W > 0 &&
         series.map(([k, label, pts]) => {
           const vals = pts.map(p => p[1]).filter((v): v is number => v != null),
-            max = Math.max(1, ...vals),
             last = [...pts].reverse().find(p => p[1] != null)?.[1] ?? null
-          const Y = (v: number) => H - 2 - (v / max) * (H - 5)
-          const d = pts
-            .filter(p => p[1] != null)
-            .map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]!).toFixed(1)}`)
-            .join('')
-          const lp = [...pts].reverse().find(p => p[1] != null)
           return (
             <div
               key={k}
@@ -483,17 +477,16 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
               style={{ gridTemplateColumns: `${labelW}px ${w}px ${valW}px` }}
             >
               <span className="text-2xs text-fg2">{label}</span>
-              <svg
-                width={w}
-                height={H}
-                role="img"
-                aria-label={`${label}: ${last ?? 'no count'} at the latest run; highest ${Math.max(0, ...vals)}, lowest ${vals.length ? Math.min(...vals) : 0} in 48 hours`}
-                className="block overflow-visible"
-              >
-                <line x1={0} x2={w} y1={H - 2} y2={H - 2} stroke="var(--line)" />
-                <path d={d} fill="none" stroke="var(--fg2)" strokeWidth={1.3} strokeLinejoin="round" />
-                {lp && <circle cx={X(lp[0])} cy={Y(lp[1]!)} r={2.2} fill="var(--fg)" />}
-              </svg>
+              <Spark
+                v={pts.map(p => p[1])}
+                at={pts.map(p => (tms(p[0]) - t0) / span)}
+                w={w}
+                h={H}
+                variant="line"
+                zero
+                dot="var(--fg)"
+                label={`${label}: ${last ?? 'no count'} at the latest run; highest ${Math.max(0, ...vals)}, lowest ${vals.length ? Math.min(...vals) : 0} in 48 hours`}
+              />
               <span className="num text-right text-2xs font-medium text-fg">{last ?? '–'}</span>
             </div>
           )
@@ -1283,7 +1276,7 @@ export function BasePeek({
   const state = b?.state || mb?.state || 'nodata',
     name = b?.name || mb?.name || 'Base'
   const btn =
-    'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 hover:border-line2 hover:text-fg'
+    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg'
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-2">

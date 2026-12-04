@@ -106,7 +106,7 @@ function ledeOf(all: Signal[]): string {
   )
 }
 
-/* One screen (proposal 6): four counts across the top with the filter, the theatre-by-group grid on the left as the navigator,
+/* One screen (proposal 6): the title with the filter, one opening sentence that gives the counts once (audit U1, B4), the theatre-by-group grid on the left as the navigator,
    the build-up wall at full width, and the list a page at a time ("1–6 of 980"). A signal opens in a drawer over the right side
    (proposal 7): ↑ ↓ step through the list, Esc closes, and ?s=<id> keeps it in the address. /signal/<id>/ opens the same drawer.
    On a phone the page opens on the wall, with a switch for the grid and the list. */
@@ -255,15 +255,6 @@ export function SignalsView({
     </>
   )
   const opening = all.length ? <Opening sentence={ledeOf(all)} how={how} /> : null
-  const sc = all.filter(scoring).length,
-    stT = all.filter(s => isStrong(s) && s.theatre !== 'global').length,
-    stG = all.filter(s => isStrong(s) && s.theatre === 'global').length
-  const counts: [number, string][] = [
-    [all.length, 'public signals'],
-    [sc, 'scored today'],
-    [stT, 'strong in the theatres'],
-    [stG, 'strong worldwide'],
-  ]
   const filter = (
     <label
       data-filter
@@ -339,14 +330,6 @@ export function SignalsView({
       <div className="pb-4">
         <div className="px-4 pt-3">
           <h1 className="text-lg font-semibold leading-tight tracking-tighter">Signals</h1>
-          <dl className="mt-2 grid grid-cols-4 gap-2">
-            {counts.map(([n, l]) => (
-              <div key={l}>
-                <dd className="num text-md font-medium leading-none">{n}</dd>
-                <dt className="mt-1 text-2xs leading-tight text-fg3">{l}</dt>
-              </div>
-            ))}
-          </dl>
           {opening && <div className="mt-2.5">{opening}</div>}
           <AmberKey className="mt-2.5" />
         </div>
@@ -389,14 +372,6 @@ export function SignalsView({
     <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4 short:h-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-x-7 gap-y-2">
         <h1 className="text-xl font-semibold leading-none tracking-tighter">Signals</h1>
-        <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          {counts.map(([n, l]) => (
-            <div key={l} className="flex items-baseline gap-1.5">
-              <dd className="num text-lg font-medium leading-none tracking-tighter">{n}</dd>
-              <dt className="text-xs text-fg2">{l}</dt>
-            </div>
-          ))}
-        </dl>
         <div className="ml-auto flex min-w-[min(100%,520px)] items-center gap-2">
           {filter}
           {onlySegs}

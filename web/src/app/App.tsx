@@ -1054,7 +1054,7 @@ function Shell({ brief }: { brief: Brief }) {
               <button
                 onClick={() => setCmd(true)}
                 aria-keyshortcuts="Control+K Meta+K /"
-                className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-line2"
+                className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-fg3"
               >
                 <Search size={14} aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span>

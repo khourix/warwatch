@@ -453,7 +453,7 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
             key={n}
             to={{ v: 'glossary', term: n }}
             go={go}
-            className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-xs text-fg2 hover:border-line2 hover:text-fg"
+            className="inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 hover:border-fg3 hover:text-fg"
           >
             {TERMS[n].term}
           </Lnk>
@@ -461,7 +461,7 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
         <Lnk
           to={{ v: 'glossary', term: 'read' }}
           go={go}
-          className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-xs text-fg2 hover:border-line2 hover:text-fg"
+          className="inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 hover:border-fg3 hover:text-fg"
         >
           How to read it
         </Lnk>

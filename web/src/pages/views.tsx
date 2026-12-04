@@ -491,6 +491,12 @@ export function MoreBelow({
     if (!el) return
     const count = () => {
       const bottom = el.getBoundingClientRect().bottom - 1
+      /* a module the pane's foot would slice is held back until it can show whole (audit U5): the pane ends on a whole module,
+         and the "more below" pill says what is under it */
+      for (const c of el.children) {
+        const r = c.getBoundingClientRect()
+        c.toggleAttribute('data-cut', !(c as HTMLElement).dataset.more && r.top < bottom && r.bottom > bottom + 1)
+      }
       setHidden(
         [...el.children].filter(c => !(c as HTMLElement).dataset.more && c.getBoundingClientRect().bottom > bottom)
           .length,
@@ -520,7 +526,7 @@ export function MoreBelow({
     <div className="relative h-full min-h-0">
       <div
         ref={box}
-        className={`scroll-thin h-full snap-y snap-proximity overflow-y-auto [&>*]:snap-start ${className}`}
+        className={`scroll-thin h-full snap-y snap-proximity overflow-y-auto [&>*]:snap-start [&>[data-cut]]:invisible ${className}`}
       >
         {children}
       </div>
@@ -1138,7 +1144,7 @@ function FollowButton({ id, name }: { id: string; name: string }) {
           ? 'Following: it sits at the top of the board in this browser'
           : 'Keep it at the top of the board in this browser'
       }
-      className={`tap inline-flex h-7 shrink-0 items-center gap-1.5 rounded-r2 border px-2.5 text-2xs transition-colors duration-hover ${on ? 'border-line2 bg-s3 text-fg' : 'border-line text-fg2 hover:border-line2 hover:text-fg'}`}
+      className={`tap inline-flex h-7 shrink-0 items-center gap-1.5 rounded-r2 border px-2.5 text-2xs transition-colors duration-hover ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
     >
       <Pin size={12} aria-hidden fill={on ? 'currentColor' : 'none'} />
       {on ? 'Following' : 'Follow'}
@@ -1192,7 +1198,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
           aria-pressed={g === k}
           disabled={!n}
           onClick={() => setG(k)}
-          className={`tap h-7 shrink-0 rounded-full border px-2.5 text-2xs transition-colors duration-hover disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:border-line2 hover:text-fg'}`}
+          className={`tap h-7 shrink-0 rounded-full border px-2.5 text-2xs transition-colors duration-hover disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
         >
           {l} <span className="num font-normal">{n}</span>
         </button>
@@ -1231,7 +1237,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
         <Lnk
           to={{ v: 'signals', th: t.id }}
           go={go}
-          className="mt-2 flex h-11 items-center justify-center gap-1 rounded-r2 border border-line text-xs text-fg hover:border-line2"
+          className="mt-2 flex h-11 items-center justify-center gap-1 rounded-r2 border border-edge text-xs text-fg hover:border-fg3"
         >
           Open all {all.length} in Signals
           <ChevronRight size={13} aria-hidden />
@@ -1269,7 +1275,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
         <Lnk
           to={{ v: 'signals', th: t.id }}
           go={go}
-          className="inline-flex h-8 items-center gap-1 rounded-r2 border border-line px-3 text-xs text-fg hover:border-line2"
+          className="inline-flex h-8 items-center gap-1 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
         >
           Open all {all.length} in Signals
           <ChevronRight size={13} aria-hidden />

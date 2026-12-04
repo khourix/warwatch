@@ -1391,7 +1391,7 @@ export function Timeline({
   }
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || '') : ''
   const step =
-    'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-line text-fg2 hover:border-line2 hover:text-fg disabled:opacity-40 disabled:hover:border-line'
+    'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg disabled:opacity-40 disabled:hover:border-edge'
   return (
     <div
       data-tour="timeline"

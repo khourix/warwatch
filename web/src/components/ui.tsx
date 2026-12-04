@@ -1,4 +1,3 @@
-import { m } from 'motion/react'
 import {
   Component,
   useEffect,
@@ -9,7 +8,6 @@ import {
   type KeyboardEvent,
   type ErrorInfo,
 } from 'react'
-import { createPortal } from 'react-dom'
 import { Link2, ArrowRight } from 'lucide-react'
 import {
   levelVar,
@@ -94,7 +92,7 @@ export function CopyLink({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={() => dispatchEvent(new Event('ww-copy-link'))}
-      className={`tap inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-r2 border border-edge px-2.5 text-2xs text-fg2 transition-colors duration-hover hover:border-line2 hover:text-fg ${className}`}
+      className={`tap inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-r2 border border-edge px-2.5 text-2xs text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg ${className}`}
     >
       <Link2 size={13} aria-hidden />
       Copy link
@@ -127,7 +125,8 @@ export function LevelChip({ level, size = 'sm' }: { level: Level; size?: 'sm' | 
    area  (default) a line over a faint fill, ending in a dot;
    line  the same without the fill;
    trend the board's 30-day reading: a thinner, quieter line on a 0..60+ scale, the Watch line (50) dotted, drawn in once.
-   w='fill' measures its box and draws at that width. band shades a usual range; rule draws a dotted reference value. */
+   w='fill' measures its box and draws at that width. band shades a usual range; rule draws a dotted reference value.
+   at places each point on a shared time axis (0 to 1), so several lines line up; zero counts up from 0 over a hairline. */
 type SparkProps = {
   v: (number | null)[]
   w?: number | 'fill'
@@ -138,6 +137,8 @@ type SparkProps = {
   dot?: string
   rule?: number | false
   label?: string
+  at?: number[]
+  zero?: boolean
 }
 export function Spark(p: SparkProps) {
   if (p.w === 'fill') return <FillSpark {...p} />
@@ -158,17 +159,29 @@ function FillSpark(p: SparkProps) {
     </span>
   )
 }
-function SparkSvg({ v, w, h = 24, variant = 'area', stroke, band, dot, rule, label }: SparkProps & { w: number }) {
+function SparkSvg({
+  v,
+  w,
+  h = 24,
+  variant = 'area',
+  stroke,
+  band,
+  dot,
+  rule,
+  label,
+  at,
+  zero,
+}: SparkProps & { w: number }) {
   const trend = variant === 'trend'
   const xs = v.map((x, i) => [i, x] as const).filter(([, x]) => x != null) as [number, number][]
   if (xs.length < 2) return <span className="block" style={{ width: w, height: h }} aria-hidden />
   const ref = rule === false ? undefined : (rule ?? (trend ? 50 : undefined))
   const vals = xs.map(p => p[1])
-  const lo = trend ? 0 : Math.min(...vals, band?.[0] ?? Infinity, ref ?? Infinity)
+  const lo = trend || zero ? 0 : Math.min(...vals, band?.[0] ?? Infinity, ref ?? Infinity)
   const hi = trend ? Math.max(60, ...vals) : Math.max(...vals, band?.[1] ?? -Infinity, ref ?? -Infinity),
     r = hi - lo || 1
   const pad = trend ? 1.5 : 3
-  const X = (i: number) => (i / Math.max(1, v.length - 1)) * (w - 4) + 2,
+  const X = (i: number) => (at ? at[i] : i / Math.max(1, v.length - 1)) * (w - 4) + 2,
     Y = (y: number) => h - pad - ((y - lo) / r) * (h - 2 * pad)
   const d = xs.map(([i, y], k) => `${k ? 'L' : 'M'}${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join('')
   const last = xs[xs.length - 1],
@@ -182,6 +195,7 @@ function SparkSvg({ v, w, h = 24, variant = 'area', stroke, band, dot, rule, lab
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
+      {zero && <line x1={0} x2={w} y1={h - pad} y2={h - pad} stroke="var(--line)" />}
       {band && <rect x={0} width={w} y={Y(band[1])} height={Math.max(1, Y(band[0]) - Y(band[1]))} fill="var(--line)" />}
       {ref != null && <line x1={0} x2={w} y1={Y(ref)} y2={Y(ref)} stroke="var(--line2)" strokeDasharray="1.5 2.5" />}
       {variant === 'area' && <path d={`${d}L${X(last[0])},${h}L${X(xs[0][0])},${h}Z`} fill={ink} opacity={0.1} />}
@@ -681,51 +695,37 @@ export function Explain({
         {t.says} {t.from}
         {when ? ` Updated ${when}.` : ''}
       </span>
-      {open &&
-        sheet &&
-        createPortal(
-          <m.div
-            role="dialog"
-            aria-label={t.term}
-            initial={{ y: 24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: T.arrive, ease: EASE }}
-            onPointerDown={e => e.preventDefault()}
-            ref={tip}
-            className="fixed inset-x-0 bottom-0 z-top rounded-t-r3 border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-sm leading-normal text-fg2 shadow-[var(--shadow)]"
+      <Popover variant="sheet" open={open && sheet} label={t.term} panelRef={tip}>
+        <div className="flex items-start justify-between gap-3">
+          <b className="pt-2 text-md font-semibold text-fg">{t.term}</b>
+          <button
+            type="button"
+            onClick={() => {
+              setPinned(false)
+              setHover(false)
+            }}
+            className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-edge text-fg"
+            aria-label="Close"
           >
-            <div className="flex items-start justify-between gap-3">
-              <b className="pt-2 text-md font-semibold text-fg">{t.term}</b>
-              <button
-                type="button"
-                onClick={() => {
-                  setPinned(false)
-                  setHover(false)
-                }}
-                className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-edge text-fg"
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
-            <p className="mt-1">{t.says}</p>
-            <p className="mt-1.5">{t.from}</p>
-            {when && <p className="num mt-1.5 text-xs">Updated {when}</p>}
-            <a
-              href={routeHref({ v: 'glossary', term: k })}
-              onClick={e => {
-                e.preventDefault()
-                setPinned(false)
-                history.pushState(null, '', routeHref({ v: 'glossary', term: k }))
-                dispatchEvent(new PopStateEvent('popstate'))
-              }}
-              className="lnk mt-2.5 inline-flex min-h-11 items-center text-sm"
-            >
-              In the glossary
-            </a>
-          </m.div>,
-          document.body,
-        )}
+            ✕
+          </button>
+        </div>
+        <p className="mt-1">{t.says}</p>
+        <p className="mt-1.5">{t.from}</p>
+        {when && <p className="num mt-1.5 text-xs">Updated {when}</p>}
+        <a
+          href={routeHref({ v: 'glossary', term: k })}
+          onClick={e => {
+            e.preventDefault()
+            setPinned(false)
+            history.pushState(null, '', routeHref({ v: 'glossary', term: k }))
+            dispatchEvent(new PopStateEvent('popstate'))
+          }}
+          className="lnk mt-2.5 inline-flex min-h-11 items-center text-sm"
+        >
+          In the glossary
+        </a>
+      </Popover>
       <Popover
         variant="card"
         open={open && !sheet}

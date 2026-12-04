@@ -350,6 +350,9 @@ button {
 }
 
 /* the 30-day timeline sits over the foot of the map on wide screens; the attribution stays above it */
+.ww-strip .maplibregl-ctrl-attrib {
+  display: none;
+}
 .ww-wide .maplibregl-ctrl-bottom-left {
   bottom: var(--time-h, 0px);
   left: 6px;

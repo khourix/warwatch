@@ -323,7 +323,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
               </div>
               <button
                 onClick={() => location.reload()}
-                className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-line2"
+                className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
               >
                 Refresh
               </button>
@@ -422,7 +422,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                 ) : (
                   <button
                     onClick={() => setConfirm(true)}
-                    className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg hover:border-line2"
+                    className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg hover:border-fg3"
                   >
                     Clear
                   </button>

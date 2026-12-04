@@ -275,7 +275,7 @@ export default function Kit() {
               parts={[
                 { k: 'fewer', n: 3, word: 'far fewer', tone: 'var(--crit)' },
                 { k: 'more', n: 2, word: 'far more', tone: 'var(--z3)' },
-                { k: 'once', n: 6, word: 'one pass differed', tone: 'var(--z2)' },
+                { k: 'once', n: 6, word: 'changed since the last image', tone: 'var(--z2)' },
                 { k: 'usual', n: 72, word: 'as usual', tone: 'var(--fg3)' },
                 { k: 'none', n: 69, word: 'no recent pass', tone: 'var(--line2)', open: true },
               ]}

@@ -90,8 +90,6 @@ jobs:
           OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
           OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
         run: python3 $WW/run.py --only "${{ github.event.inputs.only }}" --out site/index.html
-      - name: Data contract (every file the app reads matches warwatch/v1; a broken run is not deployed)
-        run: python3 $WW/contract.py site/data/v1
       - uses: actions/upload-artifact@v7
         # A 30-day backup copy of the site, not the deploy: when GitHub's artifact service failed (11 Nov 2026) this step
         # skipped the history commit, the page and the deploy, and the page went two hours without an update.
@@ -120,6 +118,9 @@ jobs:
             sleep $((i * 5))
           done
           echo "history push skipped"
+      # after the history commit (review of Dec 2026): a broken data file stops the deploy, never the append-only history
+      - name: Data contract (every file the app reads matches warwatch/v1; a broken run is not deployed)
+        run: python3 $WW/contract.py site/data/v1
       - name: Imagery chips (optional; written by imagery.yml to the imagery branch)
         run: |
           mkdir -p site/img
@@ -175,7 +176,9 @@ jobs:
       # pages.py fails, the job stops here: nothing is uploaded, so the last good site stays live, and the next run tries again.
       - name: App (web/ built, then written to site/ with a page per address)
         run: |
-          cd web && npm ci --no-audit --no-fund && npm run build && cd ..
+          # a registry hiccup is retried, as this step now stops the deploy when it fails (no old page to fall back on)
+          cd web && for i in 1 2 3; do npm ci --no-audit --no-fund && break; [ $i = 3 ] && exit 1; sleep $((i * 15)); done
+          npm run build && cd ..
           python3 $WW/pages.py site web/dist
       - uses: actions/upload-pages-artifact@v5
         with:

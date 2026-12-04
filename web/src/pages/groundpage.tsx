@@ -35,7 +35,7 @@ const RING: Record<string, string> = { out: 'var(--z3)', in: 'var(--z3)', change
 const STATES: { k: string; word: string; tone: string; open?: boolean; of: (b: MapBase) => boolean }[] = [
   { k: 'out', word: 'far fewer', tone: 'var(--z3)', of: b => b.state === 'out' },
   { k: 'in', word: 'far more', tone: 'color-mix(in srgb, var(--z3) 70%, var(--z2))', of: b => b.state === 'in' },
-  { k: 'changed', word: 'one pass differed', tone: 'var(--z2)', of: b => b.state === 'changed' },
+  { k: 'changed', word: 'changed since the last image', tone: 'var(--z2)', of: b => b.state === 'changed' },
   { k: 'normal', word: 'as usual', tone: 'var(--fg3)', of: b => b.state === 'normal' },
   { k: 'optical', word: 'optical only', tone: 'var(--cool)', of: b => b.state === 'optical' },
   {

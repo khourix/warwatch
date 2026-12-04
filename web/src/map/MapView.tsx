@@ -159,7 +159,9 @@ function paints() {
   }
 }
 
-function worldZoom(w: number, h: number) {
+function worldZoom(w: number, h: number, strip = false) {
+  /* the phone's strip is a locator (audit V1): the whole globe fits in the strip under the header, so every theatre's side shows */
+  if (strip) return Math.max(-2, Math.log2((2 * Math.PI * Math.max(36, (h - 56) / 2 - 4)) / 512))
   const R = Math.max(80, Math.min(w * 0.56, h * 0.5)) // globe radius in px: the globe spans the map, as in the prototype; never NaN on a zero-size first layout
   return Math.max(0, Math.log2((2 * Math.PI * R) / 512))
 }
@@ -377,8 +379,8 @@ export function MapView({
       maxPitch: 0,
       dragRotate: false,
       center: HOME,
-      zoom: worldZoom(box.current!.clientWidth, box.current!.clientHeight - padBottom),
-      minZoom: 0.6,
+      zoom: worldZoom(box.current!.clientWidth, box.current!.clientHeight - padBottom, strip),
+      minZoom: strip ? -2 : 0.6, // the strip's locator globe is smaller than the full map's smallest
       maxZoom: 16, // 16: a base's or a fire's satellite picture fills the screen
       style: {
         version: 8,
@@ -420,11 +422,6 @@ export function MapView({
       new maplibregl.AttributionControl({ compact: true, customAttribution: 'Natural Earth' }),
       'bottom-left',
     )
-    /* the strip keeps the credit folded to its button, so it does not cover the strip */
-    if (strip)
-      m.once('load', () =>
-        m.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'),
-      )
     m.on('load', () => {
       addIcons(m)
       addLiveLayers(m)
@@ -767,7 +764,7 @@ export function MapView({
       h = m.getContainer().clientHeight - padBottom
     m.flyTo({
       center: HOME,
-      zoom: worldZoom(w, h),
+      zoom: worldZoom(w, h, strip),
       padding: { top: topRef.current, left: 0, bottom: padBottom, right: 0 },
       duration: reduced() ? 0 : 1200,
       essential: true,
@@ -910,13 +907,20 @@ export function MapView({
     'grid h-[30px] w-[30px] max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
 
   return (
-    <div className="absolute inset-0 select-none overflow-hidden bg-bg">
+    <div className={`absolute inset-0 select-none overflow-hidden bg-bg ${strip ? 'ww-strip' : ''}`}>
       <div
         ref={box}
         style={{ position: 'absolute', inset: 0 }}
         role="region"
         aria-label="Map of the watched theatres. Every theatre on it is also listed on the board."
       />
+      {/* the strip is one button that opens the full map, so its credit is a line of text there, not MapLibre's control
+          (which the button would cover and the sheet would clip); the full map shows the control with its links */}
+      {strip && (
+        <span className="pointer-events-none absolute left-2 top-[60px] z-raised text-2xs text-fg3">
+          {basemap ? 'OpenStreetMap, Protomaps, Natural Earth' : 'Natural Earth'}
+        </span>
+      )}
       {/* on a phone the labels never draw under the header, even mid-flight while the collision pass catches up */}
       <div
         ref={ov}

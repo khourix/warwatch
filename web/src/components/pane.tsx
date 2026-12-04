@@ -142,7 +142,7 @@ export function Pager({
   useArrowKeys(keys && pages > 1, prev, next)
   if (total === 0) return null
   const btn =
-    'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 transition-colors duration-hover hover:border-line2 hover:text-fg disabled:opacity-35 disabled:hover:border-line'
+    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg disabled:opacity-35 disabled:hover:border-edge'
   const P = vertical ? ChevronUp : ChevronLeft,
     N = vertical ? ChevronDown : ChevronRight
   return (
@@ -822,7 +822,7 @@ export function More({
     <button
       type="button"
       onClick={onClick}
-      className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-edge text-xs font-medium text-fg hover:border-line2 ${className}`}
+      className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3 ${className}`}
     >
       Show {Math.min(step, more)} {label}
       <span className="num font-normal text-fg3">· {more} left</span>
