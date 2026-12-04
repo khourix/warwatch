@@ -2723,6 +2723,23 @@ class Pages(unittest.TestCase):
             path = u.split("/warwatch/", 1)[1]
             self.assertTrue(os.path.isfile(os.path.join(site, path, "index.html")), u)
 
+    def test_data_run_checks_the_contract_and_leaves_the_unit_tests_to_tests_yml(self):
+        """Audit P2: the unit tests were 48% of every 30-minute data run. The data run checks every data file against the contract
+        instead, and the tests run on push, pull request and once a day."""
+        import contract
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        run_yml = self._read(root, ".github", "workflows", "warwatch.yml")
+        self.assertNotIn("tests/test_warwatch.py", run_yml)
+        self.assertIn("contract.py site/data/v1", run_yml)
+        tests_yml = self._read(root, ".github", "workflows", "tests.yml")
+        for need in ("pull_request:", "schedule:", "push:", "test_warwatch.py"):
+            self.assertIn(need, tests_yml)
+        site, _ = self._site()
+        self.assertEqual(contract.check_dir(os.path.join(site, "data", "v1")), [])
+        with open(os.path.join(site, "data", "v1", "brief.json"), "w") as f:
+            f.write("{")
+        self.assertTrue(any("brief.json" in p for p in contract.check_dir(os.path.join(site, "data", "v1"))))
+
     def test_workflow_caches_card_fonts_but_never_hands_them_out(self):
         """Added November 2026: the Fontshare files are cached between runs, keyed on the script that fetches them; the cache and
         the fetch may fail without stopping the run, and the fonts stay out of the backup artifact (licence)."""

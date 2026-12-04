@@ -943,3 +943,38 @@ def write(out_dir, data):
             with open(p[:-5] + ".svg", "w", encoding="utf-8") as f:
                 f.write(badge(obj))
     return n
+
+
+def check_dir(v1):
+    """-> list of problems across every JSON file under data/v1 (audit P2: the fast check the 30-minute run keeps, in place of the
+    unit tests, which now run on every push, every pull request and once a day in tests.yml)."""
+    out, n = [], 0
+    for root, _, files in os.walk(v1):
+        for fn in sorted(files):
+            if not fn.endswith(".json"):
+                continue
+            p = os.path.join(root, fn)
+            n += 1
+            try:
+                with open(p, encoding="utf-8") as f:
+                    obj = json.load(f)
+            except (OSError, ValueError) as e:
+                out.append(f"{os.path.relpath(p, v1)}: does not parse ({e})")
+                continue
+            out += [f"{os.path.relpath(p, v1)}: {x}" for x in validate(obj)]
+    if not n:
+        out.append(f"no JSON files under {v1}")
+    for need in ("brief.json", "record.json", "events.json", os.path.join("signals", "index.json"), os.path.join("map", "live.json")):
+        if not os.path.isfile(os.path.join(v1, need)):
+            out.append(f"{need}: missing")
+    return out
+
+
+if __name__ == "__main__":
+    import sys
+    where = sys.argv[1] if len(sys.argv) > 1 else os.path.join("site", "data", "v1")
+    problems = check_dir(where)
+    for p in problems[:50]:
+        print("contract:", p)
+    print(f"contract: {'FAIL, ' + str(len(problems)) + ' problems' if problems else 'every file matches warwatch/v1'} in {where}")
+    sys.exit(1 if problems else 0)

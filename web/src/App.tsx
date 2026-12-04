@@ -81,12 +81,13 @@ function Main() {
 }
 
 /* map/live.json (about 900 KB) is not needed for the board: it is asked for once the board has painted, or at once on a page that
-   draws from it (a base, Ground, the map address) */
+   draws from it (a base, Ground, the map address). Signals, Record and the Guide never ask for it (audit P1) unless search opens. */
 const needsLive = () => { const r = currentRoute(); return r.v === 'base' || r.v === 'ground' || r.v === 'map' }
+/* the views that show the map: World, a theatre, a base, the map address, the wall (audit P1) */
+const showsMap = (r: Route) => r.v === 'brief' || r.v === 'map' || r.v === 'theatre' || r.v === 'base' || r.v === 'wall'
 type Side = 'theatres' | 'changes' | 'days'
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
-  useEffect(() => { const id = requestAnimationFrame(() => setTimeout(() => setLiveOn(true), 0)); return () => cancelAnimationFrame(id) }, [])
   const live = useLiveMap(liveOn).data
   const [bp, land, tab] = useBreakpoint(), wide = bp >= 1 && !land, roomy = bp >= 2 && !land
   /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
@@ -110,6 +111,7 @@ function Shell({ brief }: { brief: Brief }) {
     return r
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
+  const routeNowMap = useRef(route); routeNowMap.current = route
   const { prefs, set, theme } = usePrefs()
   const [settings, setSettings] = useState(false)
   const [cmd, setCmd] = useState(false), [cmdSeen, setCmdSeen] = useState(false)
@@ -128,9 +130,14 @@ function Shell({ brief }: { brief: Brief }) {
   const { since, dismiss: dismissSince } = useSinceLastVisit(brief)
   const [newOnly, setNewOnly] = useState(false)
   const dismiss = useCallback(() => { setNewOnly(false); dismissSince() }, [dismissSince])
-  /* the map and the command menu's code load once the board has painted */
+  /* The map (its code, outlines, tiles and live data, about 1.2 MB) starts the first time a view that shows it is open, after that
+     view has painted, and then stays mounted as before. Signals, Ground, Record and the Guide never show it, so a visit that starts
+     there does not download it (audit P1). The command menu's code loads once the page has painted. */
   const [mapOn, setMapOn] = useState(false)
-  useEffect(() => { const id = requestAnimationFrame(() => setTimeout(() => { setMapOn(true); import('./command').catch(() => { /* a failed fetch shows when the menu opens */ }) }, 0)); return () => cancelAnimationFrame(id) }, [])
+  const wantsMap = showsMap(route) || route.v === 'ground'
+  useEffect(() => { if (!wantsMap || (mapOn && liveOn)) return; const id = requestAnimationFrame(() => setTimeout(() => { setLiveOn(true); if (showsMap(routeNowMap.current)) setMapOn(true) }, 0)); return () => cancelAnimationFrame(id) }, [wantsMap, mapOn, liveOn])
+  useEffect(() => { if (cmd) setLiveOn(true) }, [cmd])
+  useEffect(() => { const id = requestAnimationFrame(() => setTimeout(() => { import('./command').catch(() => { /* a failed fetch shows when the menu opens */ }) }, 0)); return () => cancelAnimationFrame(id) }, [])
 
   /* replace: change the address without a new history entry (a theatre's tabs, an unknown theatre) */
   const go = useCallback((r: Route, replace = false) => {

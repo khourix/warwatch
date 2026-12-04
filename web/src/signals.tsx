@@ -134,7 +134,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
       <div className="mt-2"><JumpChips label="Parts of Signals" items={[['sg-where', 'Where'], ['sg-wall', 'Build-up'], ['sg-list', `All ${all.length || ''}`.trim()]]} /></div>
       <div className="@min-[600px]:grid @min-[600px]:grid-cols-[300px_minmax(0,1fr)] @min-[600px]:items-start">
         <div id="sg-where" className="px-3 pt-2">{matrix}</div>
-        <div id="sg-wall" className="px-3 pt-3 @min-[600px]:pt-2"><Wall go={go} /></div>
+        <div id="sg-wall" className="px-3 pt-3 @min-[600px]:pt-2"><Wall go={go} theatres={brief.theatres.length} /></div>
       </div>
       <div id="sg-list" className="scroll-mt-[112px] px-3 pt-3">
         <div className="mb-2 flex gap-2 [&_[data-filter]]:h-11">{filter}</div>
@@ -156,7 +156,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
       <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 short:h-[860px] short:flex-none">
         <div className="min-h-0 overflow-hidden">{matrix}</div>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <div className="shrink-0"><Wall go={go} /></div>
+          <div className="shrink-0"><Wall go={go} theatres={brief.theatres.length} /></div>
           {lst}
         </div>
       </div>
@@ -243,7 +243,7 @@ function wallSummary(rows: Row[], view: WallView, day: string): string {
 
 /* The wall draws its 1,000 or so cells once per view (WallGrid is memoised and its cells hold no handlers); hover, focus and the
    tooltip live in the small WallTip beside it, and the roving tab stop moves in the DOM, so pointing at a day redraws one box */
-const Wall = memo(function Wall({ go }: { go: Go }) {
+const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) {
   const bq = useBuildup()
   const [view, setView] = useState<WallView>('Breadth')
   const [hover, setHover] = useState<RC | null>(null)
@@ -264,13 +264,14 @@ const Wall = memo(function Wall({ go }: { go: Go }) {
   const head = (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 id="wall-h" className="text-[14px] font-semibold text-fg">Build-up{n > 1 ? `, last ${n} days` : n === 1 ? ', one day so far' : ''} <span className="text-[12px] font-normal text-fg3">{view === 'Breadth' ? 'how many of the five groups read high each day' : `how unusual ${view} reads each day`}</span></h2>
-      {draw && <div role="group" aria-label="Colour the wall by" className="flex flex-wrap gap-1">
-        {WALL_VIEWS.map(v => <button key={v} aria-pressed={view === v} onClick={() => { setView(v); setHover(null) }}
+      {(draw || bq.isPending) && <div role="group" aria-label="Colour the wall by" className="flex flex-wrap gap-1">
+        {WALL_VIEWS.map(v => <button key={v} disabled={!draw} aria-pressed={view === v} onClick={() => { setView(v); setHover(null) }}
           className={`tap rounded-full border px-2.5 py-[3px] text-[12px] transition-colors duration-[120ms] ${view === v ? 'border-sel bg-sel font-medium text-selink' : 'border-line2 text-fg2 hover:text-fg'}`}>{v}</button>)}
       </div>}
     </div>)
   const frame = (body: ReactNode) => <section aria-labelledby="wall-h" className="rounded-r3 border border-line bg-s1 px-4 pb-2.5 pt-2.5">{head}{body}</section>
-  if (bq.isPending) return frame(<Shape kind="block" />)
+  /* the wall's own size while it loads: a row per theatre, the dates and the legend, so the list under it does not move (audit P3) */
+  if (bq.isPending) return frame(<div aria-hidden className="rounded-r2 bg-z0" style={{ height: theatres * 19 + 17 + 28 }} />)
   if (!draw) return frame(<p className="text-[12.5px] text-fg3">{!b ? 'The build-up wall is not in this data run.' : 'Too few days to draw the wall yet.'} Each theatre's page shows its own build-up.</p>)
 
   const legend = LEGEND[view === 'Breadth' ? 'Breadth' : 'one']
@@ -365,12 +366,12 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
     }
     return out
   }, [all])
-  const rows = useMemo(() => [...(all.some(s => s.theatre === 'global') ? ['global'] : []), ...[...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).map(x => x.id)], [all, brief])
+  const rows = useMemo(() => [...(pending || all.some(s => s.theatre === 'global') ? ['global'] : []), ...[...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).map(x => x.id)], [all, brief, pending])
   /* one tab stop: the picked square, else the first; arrow keys, Home and End move between squares */
   const [cur, setCur] = useState<RC | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  if (pending) return <section className="h-full rounded-r3 border border-line bg-s1"><Shape kind="block" /></section>
-  if (!all.length) return <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-3.5 py-3"><h2 id="mx-h" className="eyebrow mb-2">Where it is unusual</h2><p className="text-[12.5px] text-fg3">No signal is in this data run.</p></section>
+  /* while the signals load, the grid draws its rows empty at their final size, so nothing below it moves when they arrive (audit P3) */
+  if (!all.length && !pending) return <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-3.5 py-3"><h2 id="mx-h" className="eyebrow mb-2">Where it is unusual</h2><p className="text-[12.5px] text-fg3">No signal is in this data run.</p></section>
   const picked = t && g ? [rows.indexOf(t), GROUPS.indexOf(g)] as RC : null
   const [cr, cc] = cur || (picked && picked[0] >= 0 ? picked : [0, 0])
   const key = (e: KeyboardEvent, r: number, c: number) => {
@@ -381,7 +382,7 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
     e.preventDefault(); setCur(to); ref.current?.querySelector<HTMLElement>(`[data-mc="${to[0]}-${to[1]}"]`)?.focus()
   }
   return (
-    <section aria-labelledby="mx-h" className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3">
+    <section aria-labelledby="mx-h" aria-busy={pending || undefined} className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3">
       <h2 id="mx-h" className="eyebrow mb-2.5">Where it is unusual</h2>
       <div className="scroll-thin overflow-x-auto">
         <div ref={ref} role="grid" aria-labelledby="mx-h" className="min-w-[236px]">
@@ -393,7 +394,7 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
               <span role="rowheader" className="whitespace-nowrap text-[12px] text-fg2">{name}</span>
               {GROUPS.map((gr, c) => { const x = m[id + '|' + gr], on = t === id && g === gr
                 const label = `${name}, ${gr}: ${x?.n ? `${plural(x.n, 'signal', 'signals')} scoring, ${x.strong} strong, ${x.unusual} more unusual` : 'no signal scoring'}`
-                return <span key={gr} role="gridcell" className="contents"><button data-mc={`${r}-${c}`} tabIndex={r === cr && c === cc ? 0 : -1} aria-pressed={on} aria-label={label} title={label}
+                return <span key={gr} role="gridcell" className="contents"><button data-mc={`${r}-${c}`} disabled={pending} tabIndex={r === cr && c === cc ? 0 : -1} aria-pressed={on} aria-label={label} title={label}
                   onClick={() => { setCur([r, c]); pick(id, gr) }} onFocus={() => setCur([r, c])} onKeyDown={e => key(e, r, c)}
                   className={`h-5 rounded-[3px] transition-transform duration-100 hover:scale-110 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`} style={{ background: mTone(x) }} /></span> })}
             </div>) })}
