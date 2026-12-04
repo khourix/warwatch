@@ -42,14 +42,14 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
   if (!live) return <Shape kind="tiles" n={8} />
   if (phone) return (
     <div className="grid gap-2.5">
-      <Tile title="Watched bases" aside="changed first">
-        {bases.length === 0 ? <p className="text-xs text-fg3">No base in this theatre is watched yet.</p>
+      <Tile title="Watched bases" aside="changed first" empty={bases.length === 0 && 'No base in this theatre is watched yet.'}>
+        {bases.length === 0 ? null
           : <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5 @min-[600px]:grid-cols-5">{bg.shown.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
         {bg.more > 0 && <button type="button" onClick={bg.grow} className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-line2">Show the other {bg.more} bases</button>}
       </Tile>
       <div className="grid gap-2.5 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
-      <Tile title="Reported on the ground" aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
-        {news.length === 0 ? <p className="text-xs text-fg3">No report from this theatre in the last week.</p> : <ol>{ng.shown.map(({ x, more }, i) => <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />)}</ol>}
+      <Tile title="Reported on the ground" aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined} empty={news.length === 0 && 'No report from this theatre in the last week.'}>
+        {news.length === 0 ? null : <ol>{ng.shown.map(({ x, more }, i) => <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />)}</ol>}
         <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
         <p className="pt-1.5 text-2xs text-fg3"><Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.</p>
       </Tile>
@@ -58,13 +58,12 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
     </div>
   )
   const basesTile = (
-    <Tile title="Watched bases" aside={phone ? bp.pages > 1 && <Pager {...bp} label="bases" /> : <span className="flex items-center justify-end gap-3"><span>changed first · Sentinel-1 radar about every two days</span><Pager {...bp} label="bases" dots keys /></span>}>
-      {bases.length === 0 ? <p className="text-xs text-fg3">No base in this theatre is watched yet.</p>
-        : <ul className={`grid gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}>{bp.slice.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
+    <Tile title="Watched bases" aside={phone ? bp.pages > 1 && <Pager {...bp} label="bases" /> : <span className="flex items-center justify-end gap-3"><span>changed first · Sentinel-1 radar about every two days</span><Pager {...bp} label="bases" dots keys /></span>} empty={bases.length === 0 && 'No base in this theatre is watched yet.'}>
+      {bases.length > 0 && <ul className={`grid gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}>{bp.slice.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
     </Tile>)
   const newsTile = (
-    <Tile title="Reported on the ground" aside={news.length > 3 ? <Pager {...np} label="reports" /> : news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>
-      {news.length === 0 ? <p className="text-xs text-fg3">No report from this theatre in the last week.</p> : <ol>
+    <Tile title="Reported on the ground" aside={news.length > 3 ? <Pager {...np} label="reports" /> : news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined} empty={news.length === 0 && 'No report from this theatre in the last week.'}>
+      {news.length === 0 ? null : <ol>
         {np.slice.map(({ x, more }, i) => <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />)}
       </ol>}
       <p className="mt-auto pt-1.5 text-2xs text-fg3"><Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.</p>
@@ -145,8 +144,7 @@ function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) 
   const sq = nowAir.filter(a => emergency(a))
   const nothing = !ports.length && !divs.length && !series.length && !nowAir.length
   return (
-    <Tile title="Air picture, 48 hours" aside={series.length ? 'count per run' : undefined}>
-      {nothing && <p className="text-xs text-fg3">No air data for this theatre.</p>}
+    <Tile title="Air picture, 48 hours" aside={series.length ? 'count per run' : undefined} empty={nothing && 'No air data for this theatre.'}>
       {series.length > 0 && <AirCharts series={series} />}
       {(ports.length > 0 || divs.length > 0) && <p className="mt-2 text-2xs leading-normal text-fg2">
         {low.length ? <><b className="font-medium text-fg">{low.map(a => a.name.split(' ')[0]).slice(0, 2).join(', ')}</b> {low.length === 1 ? 'airport is' : 'airports are'} below 70% of usual departures. </> : ports.length ? `${plural(ports.length, 'airport', 'airports')} at their usual departures. ` : ''}
@@ -238,7 +236,7 @@ function BaseLite({ b, crumbs }: { b: MapBase; crumbs: ReactNode }) {
       {crumbs}
       <BaseHead name={b.name} state={b.state} part={b.part} kind={b.kind} side={b.side} why={b.why} />
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 px-5 pb-3">
-        {b.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img src={asset(b.thumb)} alt={`Latest radar image of ${b.name}`} className="block h-full w-full object-cover" /></div> : <span />}
+        {b.thumb ? <div className="aspect-square overflow-hidden rounded-r2 bg-black"><img loading="lazy" decoding="async" src={asset(b.thumb)} alt={`Latest radar image of ${b.name}`} className="block h-full w-full object-cover" /></div> : <span />}
         {b.radar.length > 1 && <Tile title="Radar on each pass" aside="band is the usual range"><RadarSpark v={b.radar} mark={baseMark(b.state)} /></Tile>}
       </div>
       <p className="px-5 pb-3 text-2xs text-fg3">A change on radar is a reason to look, not proof. Coordinates {coords(b.ll)}.</p>
@@ -274,7 +272,7 @@ function BaseFull({ b, mb, crumbs, th, thName, go, phone, next }: { b: BaseFile;
       <span className="min-w-0 text-right text-2xs text-fg3">{!showOpt && p ? <>{PART_TITLE[p.part] || p.what} {p.where} · </> : null}drag to compare</span>
     </div>
     {pair ? <Compare before={pair[0]} after={pair[1]} what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'} name={b.name.split(',')[0]} className={`min-h-0 ${phone ? '[&>img:first-child]:aspect-[16/10]' : '[&>img:first-child]:aspect-square'} [&>img:first-child]:object-cover`} />
-      : mb?.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img src={asset(mb.thumb)} alt={`Latest radar image of ${b.name}`} className={`block ${phone ? 'aspect-[16/10]' : 'aspect-square'} w-full object-cover`} /></div>
+      : mb?.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img loading="lazy" decoding="async" src={asset(mb.thumb)} alt={`Latest radar image of ${b.name}`} className={`block ${phone ? 'aspect-[16/10]' : 'aspect-square'} w-full object-cover`} /></div>
       : <p className="text-xs text-fg3">No image of this base yet. Images arrive with the next imagery run.</p>}
     {!phone && parts}
     {!phone && caveat}
@@ -366,8 +364,15 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
    vertical swipe still scrolls), or focus the handle and use the arrow keys (Shift for larger steps), Home and End. */
 /* className places it (a dossier's 20 px margins by default); lazy defers the pictures until they near the screen (a long list).
    A picture that fails to load is dropped: without the before, the latest shows alone; without the latest, a quiet line says so. */
-export function Compare({ before: b0, after, what, name, className = 'mx-5', lazy = false, words = ['Before', 'Now'] }: { before: Pic; after: Pic; what: string; name: string; className?: string; lazy?: boolean; words?: [string, string] }) {
+/* A picture is shown at most about twice its own size, centred, with its ground resolution under it (audit V2): Sentinel-1 radar
+   and Sentinel-2 pictures are 10 m per pixel, so a wider pane does not blow a 250-pixel picture up into blur. */
+const MAX_SCALE = 2
+export function Compare({ before: b0, after, what, name, className = 'mx-5', lazy = false, words = ['Before', 'Now'], res = '10 m per pixel' }: { before: Pic; after: Pic; what: string; name: string; className?: string; lazy?: boolean; words?: [string, string]; res?: string }) {
   const [pos, setPos] = useState(50)
+  const [nat, setNat] = useState(0)   // the latest picture's own width in pixels, once loaded
+  const cap = !lazy && nat ? nat * MAX_SCALE : undefined
+  const onNat = (e: { currentTarget: HTMLImageElement }) => setNat(e.currentTarget.naturalWidth)
+  const frame = (inner: ReactNode) => lazy ? inner : <div className={className}>{inner}<p className="mt-1 text-center text-2xs text-fg3">{res}</p></div>
   /* failed pictures by source, so a failure never outlives a switch to other pictures (another part, radar or optical) */
   const [bad, setBad] = useState<Record<string, true>>({})
   const fail = (src: string) => () => setBad(x => ({ ...x, [src]: true }))
@@ -386,13 +391,14 @@ export function Compare({ before: b0, after, what, name, className = 'mx-5', laz
     e.preventDefault(); setPos(Math.max(0, Math.min(100, to)))
   }
   const label = 'font-mono absolute top-2 rounded-r1 bg-black/75 px-1.5 py-1 text-2xs font-medium leading-none text-white'
-  if (!before) return (
-    <div className={`relative ${className} overflow-hidden rounded-r2 bg-black`}>
-      <img src={asset(after.src)} alt={`${what} of ${name}, ${shortDate(after.date)}`} loading={load} onError={fail(after.src)} className={`block w-full ${fit}`} />
+  const place = lazy ? className : 'mx-auto'
+  if (!before) return frame(
+    <div className={`relative ${place} overflow-hidden rounded-r2 bg-black`} style={{ maxWidth: cap }}>
+      <img decoding="async" src={asset(after.src)} alt={`${what} of ${name}, ${shortDate(after.date)}`} loading={load} onError={fail(after.src)} onLoad={onNat} className={`block w-full ${fit}`} />
       <span className={`${label} right-2`}>{words[1]} · {shortDate(after.date)}</span>
     </div>)
-  return (
-    <div ref={box} className={`relative ${className} cursor-ew-resize select-none overflow-hidden rounded-r2 bg-black`} style={{ touchAction: 'pan-y' }}
+  return frame(
+    <div ref={box} className={`relative ${place} cursor-ew-resize select-none overflow-hidden rounded-r2 bg-black`} style={{ touchAction: 'pan-y', maxWidth: cap }}
       onPointerDown={e => {
         if (e.button) return
         if (e.pointerType !== 'mouse') { touch.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; return }
@@ -410,8 +416,8 @@ export function Compare({ before: b0, after, what, name, className = 'mx-5', laz
       }}
       onPointerUp={e => { const t = touch.current; if (t && !t.moved && !drag.current) at(e); drag.current = false; touch.current = null }}
       onPointerCancel={() => { drag.current = false; touch.current = null }}>
-      <img src={asset(after.src)} alt={`${what} of ${name}, latest pass, ${shortDate(after.date)}`} draggable={false} loading={load} onError={fail(after.src)} className={`pointer-events-none block w-full ${fit}`} />
-      <img src={asset(before.src)} alt={`${what} of ${name}, earlier pass, ${shortDate(before.date)}`} draggable={false} loading={load} onError={fail(before.src)} className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
+      <img decoding="async" src={asset(after.src)} alt={`${what} of ${name}, latest pass, ${shortDate(after.date)}`} draggable={false} loading={load} onError={fail(after.src)} onLoad={onNat} className={`pointer-events-none block w-full ${fit}`} />
+      <img decoding="async" src={asset(before.src)} alt={`${what} of ${name}, earlier pass, ${shortDate(before.date)}`} draggable={false} loading={load} onError={fail(before.src)} className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
       <span className={`${label} left-2`}>{words[0]} · {shortDate(before.date)}</span>
       <span className={`${label} right-2`}>{words[1]} · {shortDate(after.date)}</span>
       <div className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-white shadow-[0_0_0_1px_rgba(0,0,0,.4)]" style={{ left: `${pos}%` }}>
@@ -440,7 +446,7 @@ export function BasePeek({ id, mb, go, place, prev, next }: { id: string; mb?: M
       <div className="mt-1.5 flex flex-wrap gap-1.5"><Tag mark={baseMark(state)}>{baseWord(state)}</Tag>{(b?.type || mb?.kind) && <Tag>{KIND[b?.type || mb!.kind] || b?.type || mb?.kind}</Tag>}{(b?.side || mb?.side) && <Tag>{b?.side || mb?.side}</Tag>}</div>
       <div className="mt-2.5 min-h-0 shrink">
         {q.isPending ? <Skeleton lines={4} /> : pair ? <Compare before={pair[0]} after={pair[1]} what="Sentinel-1 radar image" name={name.split(',')[0]} className="[&>img:first-child]:aspect-[2/1] [&>img:first-child]:object-cover" />
-          : mb?.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img src={asset(mb.thumb)} alt={`Latest radar image of ${name}`} className="block aspect-[2/1] w-full object-cover" /></div>
+          : mb?.thumb ? <div className="overflow-hidden rounded-r2 bg-black"><img loading="lazy" decoding="async" src={asset(mb.thumb)} alt={`Latest radar image of ${name}`} className="block aspect-[2/1] w-full object-cover" /></div>
           : <p className="rounded-r2 border border-dashed border-line2 px-3 py-6 text-center text-2xs text-fg3">No recent radar pass of this base.</p>}
       </div>
       {p && <div className="mt-2.5 grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3">

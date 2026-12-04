@@ -171,9 +171,13 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
     m.on('load', () => {
       addIcons(m)
       addLiveLayers(m)
-      tryBasemap(m).then(ok => setBasemap(ok))
+      /* the detailed country outlines (countries-50m, 243 KB) only when the basemap failed (audit P4): the basemap draws its own
+         coastline and borders, and over it the coarse outlines are only the clickable land */
+      tryBasemap(m).then(ok => {
+        setBasemap(ok)
+        if (!ok) import('world-atlas/countries-50m.json').then(fine => (m.getSource('countries') as maplibregl.GeoJSONSource)?.setData(toFC(fine.default)))
+      })
       setReady(true)
-      import('world-atlas/countries-50m.json').then(fine => (m.getSource('countries') as maplibregl.GeoJSONSource)?.setData(toFC(fine.default)))
     })
     /* One click handler, so the country under a dot never wins: the nearest base, fire, aircraft, ship or warning within a few
        pixels (more on touch) opens; a base opens its page. Only an empty click on a theatre's country, from the world view
@@ -416,7 +420,7 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
           <button key={t.id} data-kind="theatre" data-id={t.id} data-prio={100 + (RANK[t.level] || 0) * 20 + t.tellsOn * 4 + (t.spillover ? 0 : 2)} data-lon={t.center![0]} data-lat={t.center![1]}
             onClick={() => onPick({ v: 'theatre', id: t.id })} aria-current={on ? 'true' : undefined}
             onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}
-            className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-arrive max-[899px]:after:absolute max-[899px]:after:inset-x-0 max-[899px]:after:-inset-y-[11px] max-[899px]:after:content-['']" style={{ opacity: 0 }}>
+            className="tap absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-arrive" style={{ opacity: 0 }}>
             <span className={`flex h-[calc(22px*var(--lbl))] items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium backdrop-blur-[6px] transition-colors duration-hover ${on ? 'border-sel bg-sel text-selink' : lit ? 'border-fg bg-s3 text-fg' : 'border-line2 bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] text-fg hover:border-fg2'}`}
               style={!on && !lit && t.level !== 'Normal' ? { borderColor: levelVar(t.level) } : undefined} aria-hidden>
               {t.tellsOn > 0 && <i className="h-[5px] w-[5px] rounded-full bg-z2 shadow-[0_0_6px_var(--z2)]" />}
@@ -657,6 +661,9 @@ async function tryBasemap(m: maplibregl.Map) {
     m.addSource('bm', { type: 'vector', url: 'pmtiles://' + url, attribution: '<a href="https://openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, <a href="https://protomaps.com" target="_blank" rel="noreferrer">Protomaps</a>', maxzoom: h.maxZoom })
     m.addLayer({ id: 'bm-urban', type: 'fill', source: 'bm', 'source-layer': 'landuse', minzoom: 6, filter: ['in', ['get', 'kind'], ['literal', ['residential', 'industrial', 'commercial', 'military']]], paint: {} }, 'borders')
     m.addLayer({ id: 'bm-water', type: 'fill', source: 'bm', 'source-layer': 'water', paint: {} }, 'borders')
+    /* the basemap's own country borders take over from the coarse outlines as the map zooms in (the detailed outlines are no longer
+       fetched when the basemap is there, audit P4) */
+    m.addLayer({ id: 'bm-borders', type: 'line', source: 'bm', 'source-layer': 'boundaries', minzoom: 3, filter: ['any', ['==', ['get', 'kind'], 'country'], ['<=', ['to-number', ['get', 'kind_detail'], 99], 2]], paint: {} }, 'borders')
     m.addLayer({ id: 'bm-roads', type: 'line', source: 'bm', 'source-layer': 'roads', minzoom: 5, filter: ['in', ['get', 'kind'], ['literal', ['highway', 'major']]], paint: {} }, 'borders')
     paintBasemap(m)
     return true
@@ -670,6 +677,10 @@ function paintBasemap(m: maplibregl.Map) {
   m.setPaintProperty('bm-urban', 'fill-color', css('--land2'))
   m.setPaintProperty('bm-urban', 'fill-opacity', .6)
   m.setPaintProperty('bm-roads', 'line-color', css('--border'))
+  m.setPaintProperty('bm-borders', 'line-color', css('--border'))
+  m.setPaintProperty('bm-borders', 'line-width', .7)
+  m.setPaintProperty('bm-borders', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 3, 0, 4.5, 1])
+  m.setPaintProperty('borders', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 3, 1, 4.5, 0])
   m.setPaintProperty('bm-roads', 'line-width', ['interpolate', ['linear'], ['zoom'], 5, .3, 10, 1.2])
 }
 

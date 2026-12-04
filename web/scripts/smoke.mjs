@@ -145,6 +145,27 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         }
       }
       r.links = hrefs.length
+      /* hit areas (audit U7): every control answers at least 24 px on a laptop and 44 px on a phone, counting the .tap helper's
+         ::after, a field's label, and leaving out a link or term inside a sentence (the WCAG inline exception) */
+      if (name !== 'kit') {
+        const min = set.mobile ? 44 : 24
+        const small = await page.evaluate(min => {
+          const out = []
+          for (const el of document.querySelectorAll('button,a[href],input,select,summary,[role=button],[role=tab],[role=switch],[role=slider]')) {
+            const r = el.getBoundingClientRect(), cs = getComputedStyle(el)
+            if (!r.width || !r.height || cs.visibility === 'hidden' || el.closest('[inert],[aria-hidden=true]') || r.bottom < 0 || r.top > innerHeight * 3) continue
+            if ((cs.display === 'inline' || cs.display === 'inline-block') && el.parentElement && el.parentElement.textContent.length > el.textContent.length + 20) continue
+            let w = r.width, h = r.height
+            const a = getComputedStyle(el, '::after')
+            if (a.content !== 'none' && a.position === 'absolute') { w = Math.max(w, parseFloat(a.width) || 0); h = Math.max(h, parseFloat(a.height) || 0) }
+            const lab = el.tagName === 'INPUT' && el.closest('label'); if (lab) { const q = lab.getBoundingClientRect(); w = Math.max(w, q.width); h = Math.max(h, q.height) }
+            if (w < min - 0.5 || h < min - 0.5) out.push(`${Math.round(w)}x${Math.round(h)} ${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40)}"`)
+          }
+          return [...new Set(out)]
+        }, min)
+        r.small = small
+        for (const x of small.slice(0, 5)) failures.push(`${id}: a control under ${min} px: ${x}`)
+      }
       if (name !== 'kit') {
         await page.evaluate(AXE)
         const v = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'] })).violations

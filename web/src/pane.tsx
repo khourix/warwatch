@@ -190,21 +190,27 @@ export function StatusFilter({ parts, value, onChange, label }: { parts: { k: st
 /* ---------------------------------------------------------------- Contact sheet */
 /* Many small image tiles grouped under a label, with a ring for state. A dashed tile has no recent picture. */
 export type SheetTile = { id: string; img?: string | null; ring?: string; name: string; dashed?: boolean }
+/* bases with a picture come first; the rest of a row (dashed: no pass yet) fold into one line that opens on a tap (audit V3) */
 export function ContactSheet({ groups, picked, onPick, size = 26 }: { groups: { label: string; tiles: SheetTile[] }[]; picked?: string | null; onPick: (id: string) => void; size?: number }) {
+  const [open, setOpen] = useState<Set<string>>(() => new Set())
+  const tile = (t: SheetTile) => <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={picked === t.id} aria-label={t.name} title={t.name}
+    className={`relative shrink-0 overflow-hidden rounded-r1 transition-transform duration-hover hover:scale-110 ${t.dashed ? 'border border-dashed border-line2' : 'bg-s3'} ${picked === t.id ? 'outline outline-2 outline-offset-1 outline-sel' : ''}`}
+    style={{ width: size, height: size, boxShadow: t.ring ? `0 0 0 2px ${t.ring}` : undefined }}>
+    {t.img && !t.dashed && <img src={t.img} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}
+  </button>
   return (
     <div role="list" className="grid gap-y-1.5" style={{ gridTemplateColumns: 'minmax(84px, 128px) 26px minmax(0, 1fr)' }}>
-      {groups.map(g => (
+      {groups.map(g => { const seen = g.tiles.filter(t => !t.dashed), rest = g.tiles.filter(t => t.dashed), on = open.has(g.label) || rest.some(t => t.id === picked); return (
         <div key={g.label} role="listitem" className="contents">
           <span className="truncate pt-[3px] text-xs text-fg2">{g.label}</span>
           <span className="num pt-[4px] text-right text-2xs text-fg3">{g.tiles.length}</span>
-          <span className="ml-3 flex flex-wrap gap-[3px]">
-            {g.tiles.map(t => <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={picked === t.id} aria-label={t.name} title={t.name}
-              className={`relative shrink-0 overflow-hidden rounded-r1 transition-transform duration-hover hover:scale-110 ${t.dashed ? 'border border-dashed border-line2' : 'bg-s3'} ${picked === t.id ? 'outline outline-2 outline-offset-1 outline-sel' : ''}`}
-              style={{ width: size, height: size, boxShadow: t.ring ? `0 0 0 2px ${t.ring}` : undefined }}>
-              {t.img && !t.dashed && <img src={t.img} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}
-            </button>)}
+          <span className="ml-3 flex flex-wrap items-center gap-[3px]">
+            {seen.map(tile)}
+            {rest.length > 0 && (on ? rest.map(tile)
+              : <button type="button" onClick={() => setOpen(o => new Set(o).add(g.label))} className="tap ml-1 text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] hover:text-fg"
+                style={{ height: size }}>{rest.length} more {rest.length === 1 ? 'base' : 'bases'}, no pass yet</button>)}
           </span>
-        </div>))}
+        </div>) })}
     </div>
   )
 }

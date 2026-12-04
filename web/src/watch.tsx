@@ -216,7 +216,7 @@ export function Board({ brief, sel, go, order, setOrder, keys = true, limit, flo
       </div>
       {!limit && <div className={`flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 ${flow ? 'h-11' : ''}`}>
         <Keys items={[[['↑', '↓'], 'move'], [['↵'], 'open']]} />
-        <button onClick={() => go({ v: 'glossary', term: 'read' })} className="lnk text-2xs text-fg2">How to read a row</button>
+        <button onClick={() => go({ v: 'glossary', term: 'read' })} className="tap lnk text-2xs text-fg2">How to read a row</button>
       </div>}
     </section>
   )
@@ -305,7 +305,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
       </button>
       {/* the follow pin sits over the start of the bars on hover or focus; it takes no column, so no name is shortened for it */}
       <button onClick={() => toggle(t.id)} data-follow={t.id} aria-pressed={pin} aria-label={pin ? `Following ${short(t.name)}, press to stop` : `Follow ${short(t.name)}`} title={pin ? `Following ${short(t.name)}. Press to stop.` : `Follow ${short(t.name)}: keep it at the top of the board`}
-        className={`absolute left-0 top-0 grid h-[28px] w-4 place-items-center pointer-coarse:hidden transition-opacity duration-hover ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}>
+        className={`tap absolute left-0 top-0 grid h-[28px] w-4 place-items-center pointer-coarse:hidden transition-opacity duration-hover ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}>
         <Pin size={10} strokeWidth={pin ? 2.2 : 1.7} fill={pin ? 'currentColor' : 'none'} aria-hidden />
       </button>
     </motion.div>
@@ -402,39 +402,10 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
     return [...m]
   }, [scope, kind])
   const name = (id: string) => { const t = brief.theatres.find(x => x.id === id); return t ? short(t.name) : '' }
-  /* the seven bars: the week that ends today, or the week that ends on the day shown when it is older */
-  const end = Math.max(at, 6), week = days.slice(end - 6, end + 1)
-  const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
-  const step = 'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 hover:border-line2 hover:text-fg disabled:opacity-35 disabled:hover:border-line'
-  return (
-    <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
-      <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
-        <h2 className="text-sm font-semibold leading-6 tracking-tight">What changed</h2>
-        <Segs size="sm" label="Show" value={kind} onChange={setKind} items={[['key', <>Key <span className="num font-normal">{nKey}</span></>], ['all', <>All <span className="num font-normal">{scope.length}</span></>]]} />
-      </div>
-      {block && since && dismiss && setNewOnly && <SinceBlock since={since} dismiss={dismiss} newOnly={only} setNewOnly={v => { setDay(null); setNewOnly(v) }} className="mx-4 mb-1 mt-1" />}
-      {!only && <>
-        <div role="listbox" aria-label="Pick a day of the last week" className="grid shrink-0 grid-cols-7 items-end gap-1.5 px-4 pb-1 pt-2">
-          {week.map(d => { const i = days.indexOf(d), n = perDay.get(d) || 0, on = d === shown; return (
-            <button key={d} role="option" aria-selected={on} onClick={() => pick(i)}
-              className="group flex flex-col items-center gap-1">
-              <span className="sr-only">{`${dayLabel(d, today)}: ${n} ${kind === 'key' ? 'key ' : ''}${n === 1 ? 'change' : 'changes'}`}</span>
-              <span className={`num text-2xs leading-none ${on ? 'text-fg' : 'text-fg3'}`} aria-hidden>{n}</span>
-              <span className="flex h-7 w-full items-end"><motion.i className={`block h-full w-full origin-bottom rounded-r1 ${on ? 'bg-sel' : 'bg-line2 group-hover:bg-fg3'}`} initial={false} animate={{ scaleY: Math.max(3, (n / mx) * 28) / 28 }} transition={{ duration: T.arrive, ease: EASE }} /></span>
-              <span className={`whitespace-nowrap text-2xs leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`} aria-hidden>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
-            </button>) })}
-        </div>
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 pb-2 pt-2">
-          <span className="text-xs font-medium text-fg">{dayLabel(shown, today, true)}</span>
-          <span className="flex gap-1"><button onClick={() => pick(at - 1)} disabled={at <= 0} aria-label="One day earlier" className={step}><ChevronLeft size={13} aria-hidden /></button><button onClick={() => pick(at + 1)} disabled={at >= 29} aria-label="One day later" className={step}><ChevronRight size={13} aria-hidden /></button></span>
-        </div>
-      </>}
-      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto'}>
-        {noHeat && kind === 'all' && <p className="mx-4 mb-1 mt-2 text-2xs leading-normal text-fg2">Heat is kept from {shortDate(rp!.heatFrom!)} only, so this day shows no heat reports whether or not there were any.</p>}
-        {groups.length === 0 && <p className="mx-4 mb-5 mt-3 text-xs text-fg3">{only ? `Nothing ${kind === 'key' ? 'key ' : ''}new since your last visit.` : `Nothing ${kind === 'key' ? 'key ' : ''}on this day.`}{kind === 'key' && scope.length > 0 && <> <button onClick={() => setKind('all')} className="lnk">Show all {scope.length}</button></>}</p>}
-        {groups.map(([d, rows]) => (
-          <div key={d} role="group" aria-label={dayLabel(d, today)}>
-            {only && <div className="sticky top-0 z-raised bg-s1 px-4 pb-1 pt-2.5 text-2xs font-medium text-fg3">{dayLabel(d, today)}</div>}
+  /* Key with fewer than four rows: the rest of All follows under "Also changed", so a quiet day does not look empty (audit U4) */
+  const keyRows = groups.reduce((a, [, r]) => a + r.length, 0)
+  const alsoRows = useMemo(() => kind === 'key' && !only && keyRows < 4 ? foldRows(scope.filter(f => !isKey(f))) : [], [kind, only, keyRows, scope])
+  const list = (rows: Row[]) => (
             <ul>{rows.map(({ f, also }, i) => { const isNew = !!since?.fresh.has(feedKey(f)); return (
               <li key={i} className="border-b border-line last:border-0">
                 <button onClick={() => go(toRoute(f.to))} className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-2.5 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]">
@@ -446,16 +417,43 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
                 </button>
               </li>) })}
             </ul>
-          </div>))}
+  )
+  /* the seven bars: the week that ends today, or the week that ends on the day shown when it is older */
+  const end = Math.max(at, 6), week = days.slice(end - 6, end + 1)
+  const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
+  return (
+    <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
+      <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
+        <h2 className="text-sm font-semibold leading-6 tracking-tight">What changed</h2>
+        <Segs size="sm" label="Show" value={kind} onChange={setKind} items={[['key', <>Key <span className="num font-normal">{nKey}</span></>], ['all', <>All <span className="num font-normal">{scope.length}</span></>]]} />
       </div>
-      {/* the phone: the day shown, then a button for each earlier day of the week, so the page never pages sideways */}
-      {flow && !only && <div role="group" aria-label="Earlier days" className="flex flex-wrap gap-1.5 border-t border-line px-4 py-2.5">
-        {days.slice(Math.max(0, at - 6), at).reverse().concat(at < 29 ? [today] : []).map(d => { const n = perDay.get(d) || 0; return (
-          <button key={d} onClick={() => pick(days.indexOf(d))} className="tap h-9 rounded-full border border-line px-3 text-xs text-fg2 hover:text-fg">
-            {d === today ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })} <span className="num text-fg3">{n}</span></button>) })}
-      </div>}
+      {block && since && dismiss && setNewOnly && <SinceBlock since={since} dismiss={dismiss} newOnly={only} setNewOnly={v => { setDay(null); setNewOnly(v) }} className="mx-4 mb-1 mt-1" />}
+      {!only && <>
+        {/* the week as a picture (audit U3): the timeline is the one control that picks a day */}
+        <div role="img" aria-label={`The last week: ${week.map(d => `${dayLabel(d, today)} ${perDay.get(d) || 0}`).join(', ')} ${kind === 'key' ? 'key ' : ''}changes`} className="grid shrink-0 grid-cols-7 items-end gap-1.5 px-4 pb-1 pt-2">
+          {week.map(d => { const i = days.indexOf(d), n = perDay.get(d) || 0, on = d === shown; return (
+            <span key={d} className="flex flex-col items-center gap-1">
+              <span className={`num text-2xs leading-none ${on ? 'text-fg' : 'text-fg3'}`} aria-hidden>{n}</span>
+              <span className="flex h-7 w-full items-end"><motion.i className={`block h-full w-full origin-bottom rounded-r1 ${on ? 'bg-sel' : 'bg-line2'}`} initial={false} animate={{ scaleY: Math.max(3, (n / mx) * 28) / 28 }} transition={{ duration: T.arrive, ease: EASE }} /></span>
+              <span className={`whitespace-nowrap text-2xs leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`} aria-hidden>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
+            </span>) })}
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 pb-2 pt-2">
+          <span className="text-xs font-medium text-fg">{dayLabel(shown, today, true)}</span>
+        </div>
+      </>}
+      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto'}>
+        {noHeat && kind === 'all' && <p className="mx-4 mb-1 mt-2 text-2xs leading-normal text-fg2">Heat is kept from {shortDate(rp!.heatFrom!)} only, so this day shows no heat reports whether or not there were any.</p>}
+        {groups.length === 0 && !alsoRows.length && <p className="mx-4 mb-5 mt-3 text-xs text-fg3">{only ? `Nothing ${kind === 'key' ? 'key ' : ''}new since your last visit.` : `Nothing ${kind === 'key' ? 'key ' : ''}on this day.`}{kind === 'key' && scope.length > 0 && <> <button onClick={() => setKind('all')} className="lnk">Show all {scope.length}</button></>}</p>}
+        {groups.map(([d, rows]) => (
+          <div key={d} role="group" aria-label={dayLabel(d, today)}>
+            {only && <div className="sticky top-0 z-raised bg-s1 px-4 pb-1 pt-2.5 text-2xs font-medium text-fg3">{dayLabel(d, today)}</div>}
+            {list(rows)}
+          </div>))}
+        {alsoRows.length > 0 && <div role="group" aria-labelledby="feed-also"><h3 id="feed-also" className="border-t border-line px-4 pb-1 pt-2.5 text-2xs font-medium text-fg3">Also changed</h3>{list(alsoRows)}</div>}
+      </div>
       <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 text-2xs text-fg3">
-        <span>{only ? 'New since your last visit' : day ? <button onClick={() => setDay(null)} className="lnk text-fg2">Back to now</button> : 'Last 30 days kept'}</span>
+        <span>{only ? 'New since your last visit' : day ? <button onClick={() => setDay(null)} className="tap lnk text-fg2">Today</button> : 'Last 30 days kept'}</span>
         {!only && <Keys items={[[['←', '→'], 'step a day']]} />}
       </div>
     </section>
@@ -484,7 +482,7 @@ const WORD_OF: Record<string, [string, string]> = { tell: ['tripwire', 'tripwire
 export const TIME_H = 150   // px the timeline takes at the foot of the map, with its margin
 
 /* The timeline is also the replay: picking a day (a click or tap, a drag across the days, or the arrow keys) shows that day on the
-   board, the dispatch, the tripwires and the feed (replay.tsx). Today is live. "Back to now" or Escape returns to it. The play
+   board, the dispatch, the tripwires and the feed (replay.tsx). Today is live. "Today" or Escape returns to it. The play
    button replays the month a day at a time, and the board re-ranks in place as it goes. th: count one theatre's changes only (a
    theatre or base is open). inline: drawn in the flow of a column (the phone) instead of over the foot of the map. */
 export function Timeline({ brief, day, setDay, inline = false, th = null }: { brief: Brief; day: string | null; setDay: (d: string | null) => void; inline?: boolean; th?: string | null }) {
@@ -501,9 +499,9 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
   const litKept = useMemo(() => new Set(brief.theatres.flatMap(t => (t.wires || []).map(x => x[0]))), [brief.theatres])
   const noHeat = (i: number) => !!heatFrom && days[i] < heatFrom
   const at = day ? days.indexOf(day) : 29
-  const btns = useRef<(HTMLButtonElement | null)[]>([]), strip = useRef<HTMLDivElement>(null), drag = useRef<{ x: number; y: number; on: boolean } | null>(null)
+  const strip = useRef<HTMLDivElement>(null), drag = useRef<{ x: number; y: number; on: boolean } | null>(null)
   /* index 29 is today: live, so it clears the replay */
-  const pick = (k: number, focus = false) => { const i = Math.max(0, Math.min(29, k)); setDay(i === 29 ? null : days[i]); if (focus) btns.current[i]?.focus() }
+  const pick = (k: number, focus = false) => { const i = Math.max(0, Math.min(29, k)); setDay(i === 29 ? null : days[i]); if (focus) strip.current?.focus() }
   /* play: a day every 700 ms from the first day kept, ending on today (live); any pick stops it */
   const [playing, setPlaying] = useState(false)
   const atRef = useRef(at); atRef.current = at
@@ -540,12 +538,14 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
           <span className={`num inline-flex h-7 items-center rounded-full border px-2.5 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}>{day ? shortDate(day) : `Today, ${shortDate(days[29])}`}</span>
           <button onClick={() => { setPlaying(false); pick(at - 1, false) }} disabled={at === 0} aria-label="One day earlier" className={step}><ChevronLeft size={13} aria-hidden /></button>
           <button onClick={() => { setPlaying(false); pick(at + 1, false) }} disabled={at === 29} aria-label="One day later" className={step}><ChevronRight size={13} aria-hidden /></button>
-          {day && <button onClick={() => { setPlaying(false); setDay(null) }} className="tap min-h-7 rounded-r1 border border-sel bg-sel px-2 font-medium text-selink">Back to now</button>}
+          {day && <button onClick={() => { setPlaying(false); setDay(null) }} aria-label="Today: back to the live day" className="tap min-h-7 rounded-r1 border border-sel bg-sel px-2 font-medium text-selink">Today</button>}
         </span>
       </div>
       <div className="flex gap-0">
         <div className="flex w-[62px] shrink-0 flex-col gap-[3px] text-2xs leading-none text-fg3" aria-hidden>{LANES.map(([k, label]) => <span key={k} className="h-[11px]">{label}</span>)}</div>
-        <div ref={strip} role="listbox" aria-label="Last 30 days. Arrow keys replay a day; the last day is today, live." onKeyDown={key}
+        {/* one control (audit U3, U7): the strip is a single slider over the 30 days, the whole strip its hit area; the days in it are
+            a picture, not 30 small buttons */}
+        <div ref={strip} role="slider" tabIndex={0} aria-label="Day to show, last 30 days" aria-valuemin={1} aria-valuemax={30} aria-valuenow={at + 1} aria-valuetext={say(at)} onKeyDown={key}
           /* a day is picked on a tap (lifted within 8 px of where it went down) or once a drag is clearly sideways; a swipe that
              starts here going up or down scrolls and picks nothing */
           onPointerDown={e => { if (e.button) return; setPlaying(false); drag.current = { x: e.clientX, y: e.clientY, on: false } }}
@@ -557,15 +557,14 @@ export function Timeline({ brief, day, setDay, inline = false, th = null }: { br
           }}
           onPointerUp={e => { const g = drag.current; drag.current = null; if (!g || g.on || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 8) return; const k = fromX(e.clientX); if (k >= 0 && k < 30) pick(k, true) }}
           onPointerCancel={() => { drag.current = null }}
-          className="grid min-w-0 flex-1 touch-pan-y gap-0.5 py-1" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}>
+          className="grid min-w-0 flex-1 cursor-pointer touch-pan-y gap-0.5 rounded-r1 py-1 outline-offset-2" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}>
           {/* a hovered day gets a hairline outline; its cells keep their size, so nothing in the strip moves under the pointer */}
           {days.map((d, i) => { const on = i === at, today = i === 29; return (
-            <button key={d} ref={el => { btns.current[i] = el }} role="option" aria-selected={day ? on : today} aria-label={say(i)} title={say(i)} tabIndex={i === at ? 0 : -1}
-              onClick={e => { if (e.detail === 0) pick(i, true) }}
+            <div key={d} aria-hidden title={say(i)} data-today={today || undefined}
               className={`group flex flex-col gap-[3px] rounded-r1 outline-offset-1 ${on ? 'outline outline-1 outline-sel' : 'hover:outline hover:outline-1 hover:outline-fg3'} ${day && i > at ? 'opacity-40' : ''}`}>
               {LANES.map(([k, , tone]) => { const n = counts[k][i], mx = Math.max(1, ...counts[k]), open = k === 'fire' && noHeat(i); return (
                 <i key={k} className={`h-[11px] w-full rounded-r1 ${open ? 'border border-dashed border-line2' : ''}`} style={{ background: open ? 'transparent' : n ? tone : 'var(--z0)', opacity: !n ? 1 : n / mx > .6 ? 1 : n / mx > .25 ? .7 : .45 }} />) })}
-            </button>) })}
+            </div>) })}
         </div>
       </div>
       <div className="ml-[62px] mt-[3px] grid gap-0.5 font-mono text-2xs leading-none text-fg3" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }} aria-hidden>

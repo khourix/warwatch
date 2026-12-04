@@ -5,7 +5,7 @@ import { BoardRow } from './watch'
 import { Lnk, NowMark, Door } from './ui'
 import { LightPanel, Keys } from './pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from './grade'
-import { useTheatre, useLiveMap, short, shortDate, NOW_WORD, type Brief, type Route, type Now } from './data'
+import { useTheatre, useLiveMap, routeHref, short, shortDate, NOW_WORD, type Brief, type Route, type Now } from './data'
 
 /* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
    is a live board row with five callouts (pointing at a callout lights its part in the row), the four levels on one bar with a dot
@@ -21,17 +21,17 @@ export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?
   useEffect(() => { if (phone) document.querySelector('[data-phone-scroll]')?.scrollTo({ top: 0 }) }, [at, index, phone])
   const terms = useMemo(() => ORDER.filter(k => !q || `${TERMS[k].term} ${TERMS[k].says}`.toLowerCase().includes(q.toLowerCase().trim())), [q])
   const pick = (k: string) => go({ v: 'glossary', term: k })
-  const item = (k: string, label: ReactNode, aside?: ReactNode) => <li key={k}><a href={`guide/#${k}`} onClick={e => { e.preventDefault(); pick(k); setIndex(false) }} aria-current={at === k ? 'true' : undefined}
-    className={`flex min-h-8 items-center justify-between gap-2 rounded-r2 px-2.5 py-1 text-sm transition-colors duration-hover ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{label}{aside}</a></li>
+  const item = (k: string, label: ReactNode, aside?: ReactNode) => <li key={k}><a href={routeHref({ v: 'glossary', term: k })} onClick={e => { e.preventDefault(); pick(k); setIndex(false) }} aria-current={at === k ? 'true' : undefined}
+    className={`flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 items-center justify-between gap-2 rounded-r2 px-2.5 py-1 text-sm transition-colors duration-hover ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{label}{aside}</a></li>
   const nav = (
     <nav aria-label="Guide index" className="flex h-full min-h-0 flex-col">
       <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Guide</h1>
-      <label className="mt-3 flex h-9 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="text-fg3" aria-hidden />
+      <label className="mt-3 flex h-9 max-[899px]:h-11 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="text-fg3" aria-hidden />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a word" aria-label="Find a word in the guide" className="w-full bg-transparent text-sm outline-none placeholder:text-fg3" /></label>
       <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
         {!q && <><p className="eyebrow mb-1 px-2.5">Start here</p>
           <ul>{item('read', 'How to read it')}
-            <li><button onClick={() => dispatchEvent(new Event('ww-tour'))} className="flex min-h-8 w-full items-center justify-between rounded-r2 px-2.5 text-left text-sm text-fg2 hover:bg-s2 hover:text-fg">Take the tour<Play size={12} aria-hidden /></button></li>
+            <li><button onClick={() => dispatchEvent(new Event('ww-tour'))} className="flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 w-full items-center justify-between rounded-r2 px-2.5 text-left text-sm text-fg2 hover:bg-s2 hover:text-fg">Take the tour<Play size={12} aria-hidden /></button></li>
             {item('keys', 'Keyboard')}</ul></>}
         <p className="eyebrow mb-1 mt-4 px-2.5">Words and numbers</p>
         <ul>{terms.map(k => item(k, TERMS[k].term))}{!terms.length && <li className="px-2.5 py-2 text-xs text-fg3">No word matches.</li>}</ul>

@@ -3,7 +3,8 @@ import { Search, ExternalLink, X } from 'lucide-react'
 import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
   signalsPhrase, type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
 import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door } from './ui'
-import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent, useBackCloses, useGrow, More, JumpChips, pinTop } from './pane'
+import { Drawer, Keys, Segs, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from './pane'
+import { VList } from './vlist'
 import { NotFound } from './notfound'
 import { Crumbs, zMark } from './views'
 
@@ -112,7 +113,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
   const sc = all.filter(scoring).length, stT = all.filter(s => isStrong(s) && s.theatre !== 'global').length, stG = all.filter(s => isStrong(s) && s.theatre === 'global').length
   const counts: [number, string][] = [[all.length, 'public signals'], [sc, 'scored today'], [stT, 'strong in the theatres'], [stG, 'strong worldwide']]
   const filter = <label data-filter className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="shrink-0 text-fg3" aria-hidden />
-    <input value={q} onChange={e => setQ(e.target.value)} placeholder={all.length ? `Filter ${all.length} signals` : 'Filter signals'} aria-label="Filter signals by name, source or theatre" className="w-full bg-transparent text-sm outline-none placeholder:text-fg3" /></label>
+    <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filter by name, source or theatre" aria-label="Filter signals by name, source or theatre" className="w-full bg-transparent text-sm outline-none placeholder:text-fg3" /></label>
   const onlySegs = <Segs label="Show" value={only} onChange={setOnly} items={ONLY} />
   const matrix = <Matrix all={all} pending={sq.isPending} brief={brief} t={t} g={g} pick={pick} />
   const lst = only === 'wires' ? <WireWeek brief={brief} t={t} go={go} phone={phone} /> : <SignalList list={list} total={all.length} pending={sq.isPending} brief={brief} g={g} setG={pickG} t={t} clearT={() => go({ v: 'signals' })} sel={open?.id} select={setSel} phone={phone} />
@@ -130,8 +131,9 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
       <div className="px-4 pt-3">
         <h1 className="text-lg font-semibold leading-tight tracking-tighter">Signals</h1>
         <dl className="mt-2 grid grid-cols-4 gap-2">{counts.map(([n, l]) => <div key={l}><dd className="num text-md font-medium leading-none">{n}</dd><dt className="mt-1 text-2xs leading-tight text-fg3">{l}</dt></div>)}</dl>
+        <AmberKey className="mt-2.5" />
       </div>
-      <div className="mt-2"><JumpChips label="Parts of Signals" items={[['sg-where', 'Where'], ['sg-wall', 'Build-up'], ['sg-list', `All ${all.length || ''}`.trim()]]} /></div>
+      <div className="mt-2"><JumpChips label="Parts of Signals" items={[['sg-where', 'Where'], ['sg-wall', 'Build-up'], ['sg-list', 'All signals']]} /></div>
       <div className="@min-[600px]:grid @min-[600px]:grid-cols-[300px_minmax(0,1fr)] @min-[600px]:items-start">
         <div id="sg-where" className="px-3 pt-2">{matrix}</div>
         <div id="sg-wall" className="px-3 pt-3 @min-[600px]:pt-2"><Wall go={go} theatres={brief.theatres.length} /></div>
@@ -153,6 +155,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
         <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">{counts.map(([n, l]) => <div key={l} className="flex items-baseline gap-1.5"><dd className="num text-lg font-medium leading-none tracking-tighter">{n}</dd><dt className="text-xs text-fg2">{l}</dt></div>)}</dl>
         <div className="ml-auto flex min-w-[min(100%,520px)] items-center gap-2">{filter}{onlySegs}</div>
       </div>
+      <AmberKey className="mt-2 shrink-0" />
       <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 short:h-[860px] short:flex-none">
         <div className="min-h-0 overflow-hidden">{matrix}</div>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
@@ -177,24 +180,22 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
     const f = brief.feed.filter(f => f.kind === 'tell' && f.theatre === x.id && f.title === name).sort((a, b) => b.date.localeCompare(a.date))[0]
     return { theatre: x.id, id, name, date: f?.date.slice(0, 10) || null, detail: f?.detail || 'Tripwire', to: { view: 'theatre', id: x.id } }
   })).sort((a, b) => (b.date || '').localeCompare(a.date || '')), [brief, t, names])
-  const [box, fit] = useFit<HTMLUListElement>(phone ? 56 : 48, 3)
-  const p = usePager(rows, phone ? Math.max(1, rows.length) : fit, t)
+  /* a short list: it scrolls in its pane (audit U1: no pager) */
   return (
     <section aria-label="Tripwires this week" className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}>
       <div className="flex shrink-0 items-center gap-3 px-4 pb-1.5 pt-2.5">
         <h2 className="text-sm font-semibold">Tripwires this week <span className="font-normal text-fg3">{rows.length} lit, fired since {shortDate(from)}{t ? `, ${where(brief, t)}` : ''}</span></h2>
-        {!phone && <span className="ml-auto"><Pager {...p} label="tripwires" vertical keys /></span>}
       </div>
-      <ul ref={phone ? undefined : box} className={phone ? 'px-4' : 'min-h-0 flex-1 overflow-hidden px-4'}>
-        {p.slice.length === 0 ? <li className="py-3 text-xs text-fg3">No tripwire fired in the last 7 days{t ? ' here' : ''}.</li>
-          : p.slice.map(f => <li key={f.theatre + f.id} className="border-t border-line first:border-0">
+      <ul className={phone ? 'px-4' : 'scroll-thin min-h-0 flex-1 overflow-y-auto px-4'}>
+        {rows.length === 0 ? <li className="py-3 text-xs text-fg3">No tripwire fired in the last 7 days{t ? ' here' : ''}.</li>
+          : rows.map(f => <li key={f.theatre + f.id} className="border-t border-line first:border-0">
             <Lnk to={{ v: 'theatre', id: f.theatre }} go={go} className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 py-2 hover:bg-s2">
               <span className="num font-mono text-2xs text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
               <span className="min-w-0"><span className="flex items-baseline gap-2 text-xs"><i aria-hidden className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full bg-z2" /><b className="font-medium">{where(brief, f.theatre)}</b><span className="text-fg2">{f.name}</span></span>
                 <span className="block text-2xs text-fg3">{f.detail}</span></span>
             </Lnk></li>)}
       </ul>
-      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-line px-4">{phone ? <span /> : <Keys items={[[['←', '→'], 'page']]} />}<span className="text-2xs text-fg3">Each tripwire's record is on Record, Tripwires</span></div>
+      <div className="flex h-10 shrink-0 items-center gap-3 border-t border-line px-4"><span className="text-2xs text-fg3">Each tripwire's record is on Record, Tripwires</span></div>
     </section>
   )
 }
@@ -204,12 +205,19 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
    start their amber at (groupTone), which is also the pipeline's line for a group that is firing (config.THRESH_WATCH). */
 const HIGH = 2
 type WallView = 'Breadth' | Group
-const WALL_VIEWS: WallView[] = ['Breadth', 'Physical', 'Logistics', 'People', 'Markets', 'News']
-const BREADTH_TONE = ['var(--z0)', 'var(--z1)', 'var(--z2)', 'var(--z3)']
+/* the five groups in the one order the app uses everywhere (GROUPS, audit U6) */
+const WALL_VIEWS: WallView[] = ['Breadth', ...GROUPS]
+/* Breadth is a count, not a distance from usual, so it is drawn in ink, not amber (audit U6: amber means one thing on this page) */
+const BREADTH_TONE = ['var(--z0)', 'color-mix(in oklab, var(--fg) 28%, transparent)', 'color-mix(in oklab, var(--fg) 55%, transparent)', 'var(--fg2)']
 const groupWord = (z: number) => z >= 3 ? 'very high' : z >= 2 ? 'high' : z >= 1 ? 'raised' : 'usual'
-const LEGEND: Record<'Breadth' | 'one', [string, string][]> = {
-  Breadth: [['var(--z0)', 'no group high'], ['var(--z1)', 'one'], ['var(--z2)', 'two'], ['var(--z3)', 'three or more']],
-  one: [['var(--z0)', 'usual, under 1'], ['var(--z1)', 'raised, 1 to 2'], ['var(--z2)', 'high, 2 to 3'], ['var(--z3)', 'very high, 3 or more']],
+const BREADTH_KEY: [string, string][] = [[BREADTH_TONE[0], 'no group high'], [BREADTH_TONE[1], 'one'], [BREADTH_TONE[2], 'two'], [BREADTH_TONE[3], 'three or more']]
+/* the page's one key to the amber scale: how far from usual, in SD; the grid of where it is unusual and the wall's group views share it */
+export const AMBER_KEY: [string, string][] = [['var(--z0)', 'usual, under 1'], ['var(--z1)', 'raised, 1 to 2'], ['var(--z2)', 'unusual, 2 to 3'], ['var(--z3)', 'strong, 3 or more']]
+function AmberKey({ className = '' }: { className?: string }) {
+  return <div role="group" aria-label="Key to the amber scale: how far from usual, in SD" className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg3 ${className}`}>
+    <span className="font-medium text-fg2">From usual</span>
+    {AMBER_KEY.map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />{l}</span>)}
+  </div>
 }
 type Cell = { v: number | null; text: string }
 type Row = { id: string; name: string; cells: Cell[]; last: number | null; recent: number; high: Group[] }
@@ -274,7 +282,6 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
   if (bq.isPending) return frame(<div aria-hidden className="rounded-r2 bg-z0" style={{ height: theatres * 19 + 17 + 28 }} />)
   if (!draw) return frame(<p className="text-xs text-fg3">{!b ? 'The build-up wall is not in this data run.' : 'Too few days to draw the wall yet.'} Each theatre's page shows its own build-up.</p>)
 
-  const legend = LEGEND[view === 'Breadth' ? 'Breadth' : 'one']
   const day = longDate(dates[n - 1])
   return frame(<>
     <div ref={tipBox} className="relative">
@@ -284,7 +291,8 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
       <WallTip at={hover || focus} rows={rows} dates={dates} gridRef={gridRef} tipBox={tipBox} />
     </div>
     <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-2xs text-fg3" aria-label="Legend" role="group">
-      {legend.map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />{l}</span>)}
+      {view === 'Breadth' ? <><span className="font-medium text-fg2">Groups high that day</span>{BREADTH_KEY.map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />{l}</span>)}</>
+        : <span>{view}: amber as in the key at the top of the page</span>}
       <span className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-r1 shadow-[inset_0_0_0_1px_var(--line2)]" />no reading</span>
     </div>
     <p className="sr-only">{wallSummary(rows, view, day)}</p>
@@ -323,7 +331,7 @@ const WallGrid = memo(function WallGrid({ gridRef, rows, dates, view, setHover, 
       onBlur={() => setFocus(null)} onKeyDown={key}>
       {rows.map((row, r) => (
         <div key={row.id} role="row" className="grid h-[19px] grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-2.5">
-          <span role="rowheader" className="min-w-0 whitespace-nowrap text-2xs leading-none"><a href={routeHref({ v: 'theatre', id: row.id })} tabIndex={-1} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onTheatre(row.id) }} className="text-fg2 hover:text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{row.name}</a></span>
+          <span role="rowheader" className="min-w-0 whitespace-nowrap text-2xs leading-none"><a href={routeHref({ v: 'theatre', id: row.id })} tabIndex={-1} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onTheatre(row.id) }} className="tap text-fg2 hover:text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{row.name}</a></span>
           <span role="none" className="grid h-[15px] gap-px" style={{ gridTemplateColumns: `repeat(${n}, minmax(0,1fr))` }}>
             {row.cells.map((c, i) => (
               <span key={i} role="gridcell" data-rc={`${r}-${i}`} tabIndex={r === 0 && i === n - 1 ? 0 : -1} aria-label={`${row.name}, ${longDate(dates[i])}: ${c.text}`}
@@ -354,15 +362,16 @@ function WallTip({ at, rows, dates, gridRef, tipBox }: { at: RC | null; rows: Ro
 }
 
 /* ---------------------------------------------------------------- where it is unusual */
-type MCell = { n: number; unusual: number; strong: number }
-const mTone = (c?: MCell) => !c || !c.n ? 'var(--z0)' : c.strong >= 2 ? 'var(--z3)' : c.strong === 1 ? 'var(--z2)' : c.unusual ? 'var(--z1)' : 'var(--z0)'
+/* a square's colour is its most unusual signal on the page's one amber scale; how many of its signals are strong is a figure in it */
+type MCell = { n: number; unusual: number; strong: number; top: number }
+const mTone = (c?: MCell) => !c || !c.n ? 'var(--z0)' : groupTone(c.top)
 const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: Signal[]; pending: boolean; brief: Brief; t: string | null; g: Group | null; pick: (t: string, g: Group) => void }) {
   const m = useMemo(() => {
     const out: Record<string, MCell> = {}
     for (const s of all) {
       if (!scoring(s)) continue
-      const c = out[s.theatre + '|' + s.group] ||= { n: 0, unusual: 0, strong: 0 }
-      c.n++; if (Math.abs(s.z!) >= 3) c.strong++; else if (Math.abs(s.z!) >= 2) c.unusual++
+      const c = out[s.theatre + '|' + s.group] ||= { n: 0, unusual: 0, strong: 0, top: 0 }
+      c.n++; c.top = Math.max(c.top, Math.abs(s.z!)); if (Math.abs(s.z!) >= 3) c.strong++; else if (Math.abs(s.z!) >= 2) c.unusual++
     }
     return out
   }, [all])
@@ -386,68 +395,58 @@ const Matrix = memo(function Matrix({ all, pending, brief, t, g, pick }: { all: 
       <h2 id="mx-h" className="eyebrow mb-2.5">Where it is unusual</h2>
       <div className="scroll-thin overflow-x-auto">
         <div ref={ref} role="grid" aria-labelledby="mx-h" className="min-w-[236px]">
-          <div className="grid h-[18px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] items-center gap-[3px] text-center font-mono text-2xs text-fg3" aria-hidden>
+          <div className="grid h-[18px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-[3px] text-center font-mono text-2xs text-fg3" aria-hidden>
             <span />{GROUPS.map(x => <span key={x} title={x}>{x.slice(0, 3)}</span>)}
           </div>
           {rows.map((id, r) => { const name = where(brief, id); return (
-            <div key={id} role="row" className="grid h-6 grid-cols-[minmax(0,1fr)_repeat(5,28px)] items-center gap-[3px]">
+            <div key={id} role="row" className="grid h-[27px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:h-[47px] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-[3px]">
               <span role="rowheader" className="whitespace-nowrap text-2xs text-fg2">{name}</span>
               {GROUPS.map((gr, c) => { const x = m[id + '|' + gr], on = t === id && g === gr
                 const label = `${name}, ${gr}: ${x?.n ? `${plural(x.n, 'signal', 'signals')} scoring, ${x.strong} strong, ${x.unusual} more unusual` : 'no signal scoring'}`
                 return <span key={gr} role="gridcell" className="contents"><button data-mc={`${r}-${c}`} disabled={pending} tabIndex={r === cr && c === cc ? 0 : -1} aria-pressed={on} aria-label={label} title={label}
                   onClick={() => { setCur([r, c]); pick(id, gr) }} onFocus={() => setCur([r, c])} onKeyDown={e => key(e, r, c)}
-                  className={`h-5 rounded-r1 transition-transform duration-hover hover:scale-110 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`} style={{ background: mTone(x) }} /></span> })}
+                  className={`num grid h-6 max-[899px]:h-11 place-items-center rounded-r1 text-2xs font-medium leading-none text-[var(--on-z3)] transition-transform duration-hover hover:scale-110 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`} style={{ background: mTone(x) }}>{x?.strong ? <span aria-hidden>{x.strong}</span> : null}</button></span> })}
             </div>) })}
         </div>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-fg3" role="group" aria-label="Legend">
-        {([['var(--z0)', 'usual'], ['var(--z1)', 'unusual'], ['var(--z2)', '1 strong'], ['var(--z3)', '2 or more strong']] as const).map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />{l}</span>)}
-      </div>
-      <p className="mt-1.5 text-2xs leading-normal text-fg3"><Explain k="unusual">Unusual</Explain> is 2 or more from usual, <Explain k="strong">strong</Explain> 3 (<Explain k="sd">SD</Explain> for most series). Pick a square to list its signals; pick it again to clear. Arrow keys move between squares.</p>
+      <p className="mt-2.5 text-2xs leading-normal text-fg3">A square's colour is its most unusual signal, on the key at the top of the page; the figure is how many of its signals are strong. <Explain k="unusual">Unusual</Explain> is 2 or more from usual, <Explain k="strong">strong</Explain> 3 (<Explain k="sd">SD</Explain> for most series). Pick a square to list its signals; pick it again to clear. Arrow keys move between squares.</p>
     </section>
   )
 })
 
 /* ---------------------------------------------------------------- the list */
-/* A page of what fits, most unusual first, with a pager; the group chips and the theatre filter sit in its title row. A label wraps
-   to two lines at most by the row's height and is never cut; its full text is the row's name. */
+/* Every signal in one scrolling list, most unusual first (audit U1: it was a pager, four rows a page). Only the rows in view are
+   drawn. The count is said once, at the top of the page (the title says how many a filter leaves); the group chips and the theatre filter sit beside it, and the column names stick
+   at the top as the list scrolls. A label wraps and is never cut; each row is measured once drawn. */
 function SignalList({ list, total, pending, brief, g, setG, t, clearT, sel, select, phone }: {
   list: Signal[]; total: number; pending: boolean; brief: Brief; g: Group | null; setG: (g: Group | null) => void; t: string | null; clearT: () => void; sel?: string; select: (id: string) => void; phone: boolean
 }) {
-  const [box, fit] = useFit<HTMLUListElement>(phone ? 64 : 60, 3)
-  const p = usePager(list, fit, `${g}|${t}|${list.length}`)
-  /* the phone: the eight most unusual, then Show 20 more (proposal 22) */
-  const gr = useGrow(list, 8, 20, `${g}|${t}|${list.length}`)
-  const rows = phone ? gr.shown : p.slice
-  /* the open signal's page follows it as ↑ ↓ step through the list */
-  useEffect(() => { if (phone) return; const i = sel ? list.findIndex(s => s.id === sel) : -1; if (i >= 0 && (i < p.from || i >= p.to)) p.setPage(Math.floor(i / fit)) }, [sel])
+  const at = sel ? list.findIndex(s => s.id === sel) : -1
   const chip = (on: boolean) => `tap h-7 shrink-0 rounded-full border px-2.5 text-2xs transition-colors duration-hover ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`
   const cols = phone ? 'grid-cols-[minmax(0,1fr)_96px]' : 'grid-cols-[minmax(0,1fr)_84px_150px]'
+  const rowH = phone ? 60 : 48
+  const head = <div aria-hidden className={`grid ${cols} gap-3 border-b border-line px-4 py-1.5 font-mono text-2xs uppercase tracking-wide text-fg3`}><span>Signal</span>{!phone && <span>60 days</span>}<span className="text-right">From usual</span></div>
   return (
     <section aria-label="All signals" className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}>
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-1.5 pt-2.5">
-        <h2 className="text-sm font-semibold">All signals <span className="font-normal text-fg3">most unusual first</span></h2>
+        <h2 className="text-sm font-semibold">{list.length === total ? 'All signals' : `${list.length} of ${total}`} <span className="font-normal text-fg3">most unusual first</span></h2>
         <span role="group" aria-label="Signal group" className={`flex gap-1 ${phone ? 'flex-wrap gap-1.5 [&>button]:h-9 [&>button]:px-3' : 'flex-wrap'}`}>{GROUPS.map(x => <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>{x}</button>)}
           {t && <button onClick={clearT} className={`${chip(true)} inline-flex items-center gap-1`} aria-label={`Showing ${where(brief, t)} only. Show every theatre`}>{where(brief, t)}<X size={12} aria-hidden /></button>}</span>
-        {!phone && <span className="ml-auto"><Pager {...p} label="signals" vertical /></span>}
       </div>
       {pending ? <Shape kind="rows" n={6} /> : total === 0 ? <p className="px-4 py-6 text-xs text-fg3">No signal is in this data run.</p>
         : list.length === 0 ? <p className="px-4 py-6 text-xs text-fg3">No signal matches. Clear a filter to see more.</p> : (
-        <ul ref={phone ? undefined : box} className={phone ? 'px-2' : 'min-h-0 flex-1 overflow-hidden px-2'} aria-label={`Signals, ${list.length} shown`}>
-          {rows.map(s => { const z = s.z, on = sel === s.id; return (
-            <li key={s.id} data-sid={s.id} style={{ height: phone ? 64 : 60 }} className="border-t border-line first:border-0">
-              <button type="button" onClick={() => select(s.id)} aria-current={on ? 'true' : undefined}
-                className={`grid h-full w-full ${cols} items-center gap-3 rounded-r1 px-2 text-left transition-colors duration-hover ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}>
-                <span className="min-w-0">
-                  <span className="block max-h-[2.6em] overflow-hidden text-xs leading-snug text-fg [overflow-wrap:anywhere]" title={s.label}>{s.label}</span>
-                  <span className="mt-0.5 block text-2xs leading-tight text-fg3">{where(brief, s.theatre)} · {s.group}{s.sub ? ` · ${s.sub}` : ''}{s.untested ? ' · not tested' : ''}{!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}</span>
-                </span>
-                {!phone && <Spark v={s.spark} w={80} h={22} stroke="var(--fg3)" dot={zMark(z)} fill={false} />}
-                <ZBar z={z} />
-              </button>
-            </li>) })}
-        </ul>)}
-      {phone && gr.more > 0 && <div className="border-t border-line px-3 pb-3"><More more={gr.more} step={gr.step} onClick={gr.grow} label="signals" /></div>}
+        <VList items={list} rowH={rowH} phone={phone} label="Signals" head={head} at={at} keyOf={s => s.id} measure className="px-2 pb-2" row={s => { const z = s.z, on = sel === s.id; return (
+          <div data-sid={s.id} className="border-t border-line">
+            <button type="button" onClick={() => select(s.id)} aria-current={on ? 'true' : undefined}
+              className={`grid w-full ${cols} items-center gap-3 rounded-r1 px-2 py-1.5 text-left ${phone ? 'min-h-[60px]' : 'min-h-12'} transition-colors duration-hover ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}>
+              <span className="min-w-0">
+                <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere]">{s.label}</span>
+                <span className="mt-0.5 block truncate text-2xs leading-tight text-fg3">{where(brief, s.theatre)} · {s.group}{s.sub ? ` · ${s.sub}` : ''}{s.untested ? ' · not tested' : ''}{!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}</span>
+              </span>
+              {!phone && <Spark v={s.spark} w={80} h={20} stroke="var(--fg3)" dot={zMark(z)} fill={false} />}
+              <ZBar z={z} />
+            </button>
+          </div>) }} />)}
     </section>
   )
 }
@@ -511,7 +510,7 @@ function SignalDetail({ s, brief, go, page, onClose }: { s: Signal; brief: Brief
       <dl className="mx-5 mt-3.5 border-t border-line text-xs">
         {([['Where', theatre ? <Lnk to={{ v: 'theatre', id: s.theatre }} go={go} className="lnk">{theatre.name}</Lnk> : where(brief, s.theatre)],
           ['Series id', <span className="font-mono text-2xs text-fg">{s.id}</span>],
-          ...(s.url ? [['Source', <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]"><span className="max-w-[220px] truncate font-mono text-2xs">{host || s.url}</span><ExternalLink size={11} aria-hidden /><span className="sr-only"> (opens the source)</span></a>]] : [])] as [string, ReactNode][]).map(([k, v]) => (
+          ...(s.url ? [['Source', <a href={s.url} target="_blank" rel="noreferrer" className="tap inline-flex items-center gap-1 text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]"><span className="max-w-[220px] truncate font-mono text-2xs">{host || s.url}</span><ExternalLink size={11} aria-hidden /><span className="sr-only"> (opens the source)</span></a>]] : [])] as [string, ReactNode][]).map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-4 border-b border-line py-2"><dt className="text-fg3">{k}</dt><dd className="min-w-0 text-right text-fg">{v}</dd></div>))}
       </dl>
       <div className="flex flex-wrap gap-2 px-5 pt-3.5">

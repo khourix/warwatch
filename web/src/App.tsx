@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
-import { Globe, Activity, ClipboardCheck, Sun, Moon, Search, SlidersHorizontal, Link2, BookOpen, Map as MapIcon } from 'lucide-react'
+import { Globe, Activity, ClipboardCheck, Sun, Moon, Search, SlidersHorizontal, Link2, BookOpen, X, Map as MapIcon } from 'lucide-react'
 import { usePrefs, SettingsSheet } from './settings'
 import { TheatreView } from './views'
 import { BaseView, BaseList } from './ground'
@@ -184,7 +184,9 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => { const f = () => setCmd(true); addEventListener('ww-search', f); return () => removeEventListener('ww-search', f) }, [])
   /* offline: a thin bar, and every query asks again when the connection returns (proposal 27) */
   const online = useOnline(), qc = useQueryClient()
-  useEffect(() => { if (online) qc.invalidateQueries() }, [online, qc])
+  /* back online after being offline: fetch again. Not on the first paint, which used to ask for brief.json twice (audit P7) */
+  const wasOnline = useRef(online)
+  useEffect(() => { if (online && !wasOnline.current) qc.invalidateQueries(); wasOnline.current = online }, [online, qc])
 
   /* the bell: World, What changed, only what is new since the last visit */
   const openChanges = useCallback(() => { setDay(null); setKind('key'); if (since?.fresh.size) setNewOnly(true); setSide('changes'); go({ v: 'brief' }) }, [since, go])
@@ -275,7 +277,6 @@ function Shell({ brief }: { brief: Brief }) {
     <Boundary what="the settings" float><SettingsSheet open={settings} onClose={() => setSettings(false)} go={go} /></Boundary>
     <Boundary what="the follow prompt" quiet><FollowPrompt names={Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))} /></Boundary>
     {tour != null && <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />}
-    {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={!wide} />}
     {!online && <div role="status" className="fixed inset-x-0 top-0 z-top flex h-7 items-center justify-center gap-2 bg-s3 px-3 text-2xs text-fg shadow-[var(--shadow)]">
       <i className="h-1.5 w-1.5 rounded-full bg-z2" aria-hidden />Offline. Showing the run of {brief.generated.slice(11, 16)} UTC</div>}
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[84px] z-overlay flex justify-center px-4 min-[900px]:bottom-6">
@@ -286,7 +287,7 @@ function Shell({ brief }: { brief: Brief }) {
 
   /* replaying a day: what replays and what does not, and the way back (the timeline has the same button) */
   const replaying = !!day && onWatch(route)
-  const back = <button onClick={() => setDay(null)} className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-2.5 text-2xs font-medium hover:border-fg3">Back to now</button>
+  const back = <button onClick={() => setDay(null)} className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-2.5 text-2xs font-medium hover:border-fg3">Today</button>
   const banner = replaying && <div role="status" className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1.5 text-xs leading-normal text-fg">
     <span className="min-w-0 flex-1 truncate" title={replayWords(day!)}>{replayWords(day!)}</span>{back}
   </div>
@@ -310,7 +311,8 @@ function Shell({ brief }: { brief: Brief }) {
     const header = (fixed: boolean) => (
       <header className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-2.5 px-3 transition-colors duration-hover`}
         style={{ background: fixed || (STRIP && !scrolled && !land) ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))' : 'var(--bg)' }}>
-        <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World"><Wordmark size={16} compact /></button><div className="flex-1" />
+        <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World" className="tap"><Wordmark size={16} compact /></button><div className="flex-1" />
+        {offer && tour == null && <TourOffer start={startTour} later={notNow} phone />}
         <Boundary what="data health" float><HealthReadout brief={brief} go={go} phone /></Boundary>
         <NotificationBell brief={brief} live={live} go={go} phone onOpen={openChanges} />
         <button onClick={() => setCmd(true)} aria-label="Search" className={ROUND}><Search size={16} /></button>
@@ -413,6 +415,7 @@ function Shell({ brief }: { brief: Brief }) {
           <button onClick={() => setCmd(true)} aria-keyshortcuts="Control+K Meta+K /" className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-line2">
             <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-r1 border border-line2 px-1 py-0.5 font-mono text-2xs leading-none">⌘K</kbd>
           </button>
+          {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={false} />}
           <button onClick={copyLink} aria-label="Copy link to this view" title="Copy link to this view" className={icon}><Link2 size={15} /></button>
           <NotificationBell brief={brief} live={live} go={go} onOpen={openChanges} />
           <Boundary what="data health" float><HealthReadout brief={brief} go={go} /></Boundary>
@@ -449,18 +452,14 @@ function Shell({ brief }: { brief: Brief }) {
 const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
 const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals', history: 'History' }
 
-/* the tour, offered on a first visit that did not start on World: a card at the foot that takes nothing over (proposal 25) */
+/* the tour, offered on a first visit that did not start on World: docked in the header (audit U8), so it covers nothing on the
+   page; it goes once taken or put off (proposal 25) */
 function TourOffer({ start, later, phone }: { start: () => void; later: () => void; phone: boolean }) {
   return (
-    <motion.aside role="dialog" aria-label="A tour of WarWatch" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.arrive, ease: EASE }}
-      className={`fixed z-overlay rounded-r3 border border-line2 bg-s2 p-3.5 text-fg shadow-[var(--shadow)] ${phone ? 'inset-x-3 bottom-[76px]' : 'bottom-5 right-5 w-[340px]'}`}>
-      <p className="text-sm font-semibold">New to WarWatch?</p>
-      <p className="mt-1 text-xs leading-normal text-fg2">Four short steps show how to read the board, the map and a theatre. You come back here after.</p>
-      <div className="mt-3 flex gap-2">
-        <button onClick={start} className="tap h-9 rounded-r2 bg-sel px-3.5 text-xs font-medium text-selink">Take the tour</button>
-        <button onClick={later} className="tap h-9 rounded-r2 border border-edge px-3.5 text-xs text-fg">Not now</button>
-      </div>
-    </motion.aside>
+    <span role="group" aria-label="A tour of WarWatch" className="flex shrink-0 items-center rounded-full border border-edge bg-s2 text-2xs">
+      <button onClick={start} className={`tap h-8 rounded-l-full pl-3 pr-2 font-medium text-fg ${phone ? '' : 'hover:bg-s3'}`}>{phone ? 'Tour' : 'New here? Take the tour'}</button>
+      <button onClick={later} aria-label="Not now: hide the tour offer" className="tap grid h-8 w-8 place-items-center rounded-r-full text-fg2 hover:bg-s3 hover:text-fg"><X size={13} aria-hidden /></button>
+    </span>
   )
 }
 const ROUND = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-edge bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] text-fg2 backdrop-blur'

@@ -57,7 +57,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
       <div className="mb-2 flex items-baseline justify-between gap-3"><h2 className="eyebrow">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2><span className="text-2xs text-fg3">ring colour is the state · the picked base opens {phone ? 'over the sheet' : 'on the right'}</span></div>
       <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">{changed.map(b => <li key={b.id} className="w-[76px] shrink-0">
         <button onClick={() => setPick(b.id)} aria-pressed={cur === b.id} className="group block w-full text-left">
-          <span className="block aspect-square overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}${cur === b.id ? ', 0 0 0 4px var(--sel)' : ''}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
+          <span className="block aspect-square overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}${cur === b.id ? ', 0 0 0 4px var(--sel)' : ''}` }}>{b.thumb && <img decoding="async" src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
           <span className={`mt-1.5 block text-2xs leading-tight ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}>{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
         </button></li>)}</ul>
     </section>}
@@ -115,7 +115,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
         <h2 className="eyebrow mb-2">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2>
         <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[600px]:grid-cols-5">{changed.map(b => <li key={b.id}>
           <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
-            <span className="block aspect-[4/3] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
+            <span className="block aspect-[4/3] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}` }}>{b.thumb && <img decoding="async" src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
             <span className="mt-1.5 block text-2xs leading-tight text-fg">{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
           </Lnk></li>)}</ul>
       </section>}
@@ -125,11 +125,16 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
           <div key={g.id}>
             <Lnk to={{ v: 'theatre', id: g.id, tab: 'ground' }} go={go} className="flex min-h-11 items-center justify-between gap-3 text-xs text-fg">
               <b className="font-medium">{g.label}</b><span className="text-fg2">{g.tiles.length} {g.tiles.length === 1 ? 'base' : 'bases'} ›</span></Lnk>
-            <ul className="grid grid-cols-7 gap-1.5 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">{g.tiles.slice(0, PER).map(b => <li key={b.id}>
+            <ul className="grid grid-cols-7 gap-1.5 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">{g.tiles.filter(b => b.thumb && b.state !== 'nodata').slice(0, PER).map(b => <li key={b.id}>
               <Lnk to={{ v: 'base', id: b.id }} go={go} label={b.name} className={`block aspect-square overflow-hidden rounded-r1 ${b.state === 'nodata' || !b.thumb ? 'border border-dashed border-line2' : 'bg-s3'}`}
                 style={{ boxShadow: RING[b.state] ? `0 0 0 2px ${RING[b.state]}` : undefined }}>
                 {b.thumb && b.state !== 'nodata' && <img src={asset(b.thumb)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}
               </Lnk></li>)}</ul>
+            {/* bases with no picture yet: one line that opens on a tap (audit V3) */}
+            {(() => { const rest = g.tiles.filter(b => !b.thumb || b.state === 'nodata'); return rest.length > 0 && <details className="mt-1">
+              <summary className="flex min-h-11 cursor-pointer items-center text-2xs text-fg3">{rest.length} more {rest.length === 1 ? 'base' : 'bases'}, no pass yet</summary>
+              <ul className="grid gap-1 pb-1">{rest.map(b => <li key={b.id}><Lnk to={{ v: 'base', id: b.id }} go={go} className="flex min-h-11 items-center text-xs text-fg2">{b.name}</Lnk></li>)}</ul>
+            </details> })()}
           </div>))}</div>
       </section>
     </div>

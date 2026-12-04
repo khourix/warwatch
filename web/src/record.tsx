@@ -5,7 +5,8 @@ import { useRecord, useTheatre, useSignals, gatesSentence, gatesPassed, wireName
   type Brief, type Route, type Forward, type PastEvent, type RecordFile } from './data'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door } from './ui'
 import { recordLine } from './views'
-import { ScoreTile, Segs, Slide, Pager, useDirection, usePager, useFit, takeIntent, useGrow, More, JumpChips, pinTop } from './pane'
+import { ScoreTile, Segs, Slide, useDirection, takeIntent, useGrow, More, JumpChips, pinTop } from './pane'
+import { VList } from './vlist'
 import { usePrefs, fmtTime } from './settings'
 import { StatusBar, statusRows } from './health'
 import { EASE, T } from './motion'
@@ -235,15 +236,16 @@ function ForwardRow({ f }: { f: Forward }) {
 function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go }) {
   const name = (id: string) => short(brief.theatres.find(t => t.id === id)?.name || id)
   const list = past || []
-  const [box, fit] = useFit<HTMLOListElement>(104, 2)
-  const p = usePager(list, fit)
+  /* every event in one scrolling list on a laptop (audit U1: it was a pager, three a page); the phone shows three, then more */
   const flow = useContext(Flow), gr = useGrow(list, 3, 10)
   return (
-    <Part id="rec-past" title="Before past events" scroll={false} aside={<span className="flex items-center gap-3">{brief.eventsThrough ? `Event list complete to ${shortDate(brief.eventsThrough)}` : ''}{!flow && <Pager {...p} label="events" keys />}</span>}
+    <Part id="rec-past" title="Before past events" scroll={false} aside={<span className="flex items-center gap-3">{brief.eventsThrough ? `Event list complete to ${shortDate(brief.eventsThrough)}` : ''}</span>}
       lede={<>The newest events WarWatch is tested on, and what came before each in that theatre: the <Explain k="tripwire">tripwires</Explain> that started firing in the 7 days before, and each <Explain k="group">signal group</Explain>'s highest reading that week.</>}>
       {!past ? <p className={`${card} px-4 py-3 text-xs text-fg2`}>This list is not in this data run.</p>
         : !list.length ? <p className={`${card} px-4 py-3 text-xs text-fg2`}>No labelled event is in this data run.</p>
-        : <ol ref={flow ? undefined : box} className={`${card} px-4 ${flow ? '' : 'min-h-0 flex-1 overflow-hidden'}`}>{(flow ? gr.shown : p.slice).map((e, i) => <PastRow key={i} e={e} name={name(e.theatre)} site={(e.site || '').split(';').filter(x => x && x !== e.theatre).map(name)} go={go} />)}</ol>}
+        : flow ? <ol className={`${card} px-4`}>{gr.shown.map((e, i) => <li key={i} className="border-t border-line first:border-0"><PastRow e={e} name={name(e.theatre)} site={(e.site || '').split(';').filter(x => x && x !== e.theatre).map(name)} go={go} /></li>)}</ol>
+        : <div className={`${card} flex min-h-0 flex-1 flex-col px-2`}><VList items={list} rowH={72} phone={false} measure label={`Past events, ${list.length}`} keyOf={(e, i) => e.date + e.theatre + i}
+            row={(e, i) => <div className={`px-2 ${i ? 'border-t border-line' : ''}`}><PastRow e={e} name={name(e.theatre)} site={(e.site || '').split(';').filter(x => x && x !== e.theatre).map(name)} go={go} /></div>} /></div>}
       {flow && <More more={gr.more} step={gr.step} onClick={gr.grow} label="events" />}
       {list.length > 0 && (flow ? <details className="mt-2 text-2xs leading-normal text-fg3"><summary className="flex min-h-11 cursor-pointer items-center text-2xs text-fg2">How this list is built</summary><p>Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p></details> : <p className="mt-2 shrink-0 text-2xs leading-normal text-fg3">Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p>)}
     </Part>
@@ -257,7 +259,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
   const held = GROUPS.filter(g => e.groups[g] != null)
   const top = held.length ? held.reduce((a, b) => (e.groups[b]! > e.groups[a]! ? b : a)) : null
   return (
-    <li className="grid min-h-[104px] grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-line py-2.5 first:border-0 max-[420px]:grid-cols-1 max-[420px]:gap-1">
+    <div className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 py-2.5 max-[420px]:grid-cols-1 max-[420px]:gap-1">
       <span className="num font-mono text-2xs leading-normal text-fg2">{shortDate(e.date)}{e.date.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ` ${e.date.slice(0, 4)}` : ''}</span>
       <div className="min-w-0">
         <p className="text-xs leading-normal text-fg"><Lnk to={{ v: 'theatre', id: e.theatre }} go={go} className="font-medium hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{name}</Lnk>{site.length > 0 && <span className="text-fg2">, in {site.join(' and ')}</span>} · {e.text}</p>
@@ -268,7 +270,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
           <span className="text-2xs text-fg2">Highest that week: {top} <span className="num text-fg">{stepFixed(e.groups[top]!)}</span> SD<span className="sr-only">. {GROUPS.map(g => `${g} ${e.groups[g] == null ? 'no reading' : stepFixed(e.groups[g]!)}`).join(', ')}.</span></span>
         </div> : null}
       </div>
-    </li>
+    </div>
   )
 }
 

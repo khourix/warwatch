@@ -28,7 +28,7 @@ export function Crumbs({ back, items, go, aside }: { back: Route; items: [string
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1"><ol className="flex min-w-0 items-center gap-x-1.5 overflow-hidden whitespace-nowrap max-[899px]:[&>li:not(:last-child):not(:first-child)]:hidden">
         {items.map(([t, r], i) => <li key={i} className="flex min-w-0 items-center gap-1.5">
           {i > 0 && <span aria-hidden className="text-fg3">/</span>}
-          {r ? <Lnk to={r} go={go} className="block hover:text-fg">{t}</Lnk> : <span className="text-fg2">{t}</span>}
+          {r ? <Lnk to={r} go={go} className="tap block hover:text-fg">{t}</Lnk> : <span className="text-fg2">{t}</span>}
         </li>)}
       </ol></nav>
       {aside}
@@ -154,13 +154,19 @@ function AnswerChips({ t, brief, day }: { t: Theatre; brief: Brief; day?: string
 function QuestionLine({ q, phone }: { q: NonNullable<Theatre['question']>; phone?: boolean }) {
   return (
     <p className={`mt-2 font-serif leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-sm !leading-snug' : 'text-md'}`}><span className="text-fg2">{q.q}</span> <b className="font-medium">{q.word}</b> {q.say}{' '}
-      <span className="whitespace-nowrap font-sans text-2xs text-fg3">{q.url ? <a href={q.url} target="_blank" rel="noreferrer" className="lnk !text-fg3">{(q.label.match(/\(([^)]*)\)\s*$/) || [])[1] || 'source'}</a> : 'source'} · {shortDate(q.last.slice(0, 10))} · <Explain k="context">context</Explain>, not in the reading</span></p>
+      <span className="whitespace-nowrap font-sans text-2xs text-fg3">{q.url ? <a href={q.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">{(q.label.match(/\(([^)]*)\)\s*$/) || [])[1] || 'source'}</a> : 'source'} · {shortDate(q.last.slice(0, 10))} · <Explain k="context">context</Explain>, not in the reading</span></p>
   )
 }
 
 /* ---------------------------------------------------------------- Overview: five tiles */
 /* the tile frame of the Overview and the tabs */
-export function Tile({ title, aside, children, className = '', foot }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; foot?: ReactNode }) {
+/* empty: a module with no data folds to one line, its title and why (audit U8), instead of a tile of blank space */
+export function Tile({ title, aside, children, className = '', foot, empty }: { title?: ReactNode; aside?: ReactNode; children?: ReactNode; className?: string; foot?: ReactNode; empty?: ReactNode }) {
+  if (empty) return (
+    <section className={`flex min-w-0 shrink-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-r3 border border-line px-3.5 py-2 ${className.replace(/\b(h-full|flex-1|min-h-\S+)\b/g, '')}`}>
+      <h2 className="eyebrow shrink-0">{title}</h2><p className="min-w-0 text-2xs leading-snug text-fg3">{empty}</p>
+    </section>
+  )
   return (
     <section className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-3.5 pb-2.5 pt-2.5 ${className}`}>
       {(title || aside) && <div className="mb-1.5 flex min-w-0 items-baseline justify-between gap-3"><h2 className="eyebrow shrink-0">{title}</h2>{aside && <span className="min-w-0 text-right text-2xs leading-snug text-fg3">{aside}</span>}</div>}
@@ -312,7 +318,7 @@ function MakeUp({ t, setTab }: { t: Theatre; brief: Brief; go: Go; setTab: (s: s
     <Tile title={<Explain k="group">What makes up the reading</Explain>} aside={`share · last ${n || 60} days, darker is more unusual · SD`}>
       <ul>{rows.map(([g, p]) => { const d = t.groups[g], h = (d?.history || []).slice(-60); return (
         <li key={g}><button onClick={() => { leaveIntent('thGroup', g); setTab('signals') }} title={`Open ${g} on the Signals tab`}
-          className={`${cols} -mx-1.5 min-h-[20px] pointer-coarse:min-h-11 w-[calc(100%+12px)] rounded-r1 px-1.5 text-left text-xs transition-colors duration-hover hover:bg-s3`}>
+          className={`${cols} -mx-1.5 min-h-6 pointer-coarse:min-h-11 w-[calc(100%+12px)] rounded-r1 px-1.5 text-left text-xs transition-colors duration-hover hover:bg-s3`}>
           <span className="text-fg">{g}</span>
           <span className="relative h-1.5 rounded-r1 bg-z0" aria-hidden><i className="absolute inset-y-0 left-0 rounded-r1 bg-fg2" style={{ width: `${Math.max(p, p > 0 ? 2 : 0)}%` }} /></span>
           <span className="num text-right text-fg">{Math.round(p)}%</span>
@@ -332,6 +338,7 @@ const fmtN = (x: number) => Math.abs(x) >= 100 ? Math.round(x).toLocaleString('e
 function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean }) {
   const L = t.situation || []
   const p = usePager(L, per, t.id)
+  if (!L.length) return <Tile title="Situation" empty="No context figure for this theatre in this run." />
   return (
     <Tile title="Situation" aside={phone ? <><Explain k="context">context</Explain>, not in the reading</> : <span className="flex items-center justify-end gap-3"><span><Explain k="context">context</Explain>, not in the reading</span><Pager {...p} label="figures" dots /></span>}>
       <ul className={`grid gap-2 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>
@@ -345,7 +352,7 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
               : <span className="mt-1 block border-t border-dashed border-line2" aria-hidden />}
             {/* nothing here is cut (audit U5): the usual range and the source's own name wrap to a second line when they must */}
             <span className="text-2xs leading-snug text-fg3 [overflow-wrap:anywhere]">{u ? <span className="num whitespace-nowrap">usual {fmtN(u.median)} ({fmtN(u.low)}–{fmtN(u.high)})</span> : 'no usual level yet'}</span>
-            <span className="text-2xs leading-snug text-fg3 [overflow-wrap:anywhere]" title={shortDate(c.last.slice(0, 10))}>{c.url ? <a href={c.url} target="_blank" rel="noreferrer" className="lnk !text-fg3">{c.source || 'source'}</a> : c.source || 'source'}</span>
+            <span className="text-2xs leading-snug text-fg3 [overflow-wrap:anywhere]" title={shortDate(c.last.slice(0, 10))}>{c.url ? <a href={c.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">{c.source || 'source'}</a> : c.source || 'source'}</span>
           </li>) })}
       </ul>
     </Tile>
