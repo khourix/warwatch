@@ -21,7 +21,7 @@ const MapView = lazy(() => import('./MapView').then(m => ({ default: m.MapView }
 const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
 const ROWS = 8, TOUR = 5, EVERY = 30_000, EVERY_STILL = 60_000
 /* the smallest text on the wall: never under 12 px, whatever the screen */
-const SMALL = 'text-[max(12px,.8em)]', LABEL = 'text-[max(12px,.85em)]'
+const SMALL = 'text-[max(var(--text-2xs),.8em)]', LABEL = 'text-[max(var(--text-2xs),.85em)]'
 
 /* above Watch first, highest level first, then the highest readings: the board's "closest to Watch" */
 const closest = (b: Brief) => [...b.theatres].sort((x, y) => RANK[y.level] - RANK[x.level] || (y.score ?? -1) - (x.score ?? -1))
@@ -75,12 +75,12 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   const at = parseGen(brief.generated)
   const week = useMemo(() => { const from = new Date(at.getTime() - 6 * 864e5).toISOString().slice(0, 10); return latestWires(brief.feed.filter(f => f.kind === 'tell' && !isWave(f) && f.date.slice(0, 10) >= from)) }, [brief])   // a strike wave is an event, not a tripwire
   const name = (id: string) => short(brief.theatres.find(t => t.id === id)?.name || id)
-  const size = wide ? 'clamp(13px, min(0.9vw, 1.6vh), 40px)' : '15px'
+  const size = wide ? 'clamp(.8125rem, min(0.9vw, 1.6vh), 2.5rem)' : 'var(--text-md)'
 
   /* the bar: at the foot of the globe, right, clear of the map's credit on the left */
   const ctl = 'h-[2.6em] min-h-11 rounded-full border border-line2 bg-s1 px-[1.1em] font-medium text-fg hover:border-fg3'
   const hintEl = <div role="toolbar" aria-label="Wall controls" inert={!hint} onFocus={wake}
-    className={`fixed bottom-[1.4em] right-[1.6em] z-20 flex max-w-[calc(100vw-2em)] flex-wrap items-center gap-[.5em] rounded-full border border-line bg-s2 p-[.35em] ${SMALL} shadow-[var(--shadow)] transition-opacity duration-200 ${hint ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+    className={`fixed bottom-[1.4em] right-[1.6em] z-sticky flex max-w-[calc(100vw-2em)] flex-wrap items-center gap-[.5em] rounded-full border border-line bg-s2 p-[.35em] ${SMALL} shadow-[var(--shadow)] transition-opacity duration-arrive ${hint ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
     <button onClick={() => go({ v: 'brief' })} className={ctl}>Leave the wall</button>
     {document.fullscreenEnabled !== false && <button onClick={full} className={ctl}>Full screen</button>}
     <label className="flex items-center gap-[.4em] pr-[.6em] text-fg2"><span>Globe shows</span>
@@ -97,18 +97,18 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
           <span className="flex items-center gap-[.5em] font-semibold text-fg" style={{ fontSize: '1.15em' }}><Mark size={22} />WarWatch</span>
           <span className="num text-right text-[.95em]">Updated {fmtTime(at, prefs.tz)}, {ageWords(age)}</span>
         </div>
-        {late && <p role="status" className="mt-[1em] rounded-r2 border border-line2 bg-s2 px-[1em] py-[.6em] text-[1em] leading-[1.35]">
+        {late && <p role="status" className="mt-[1em] rounded-r2 border border-line2 bg-s2 px-[1em] py-[.6em] text-[1em] leading-snug">
           Late: this data is from {shortDate(brief.generated.slice(0, 10))}, {fmtTime(at, prefs.tz)}. WarWatch updates every {brief.health?.everyMinutes ?? 30} minutes, so what is shown may be out of date.</p>}
-        <h1 className="mt-[.9em] font-serif text-[1.85em] font-normal leading-[1.22] tracking-[-0.012em] [text-wrap:pretty]">{sentence(brief)}</h1>
+        <h1 className="mt-[.9em] font-serif text-[1.85em] font-normal leading-tight tracking-tight [text-wrap:pretty]">{sentence(brief)}</h1>
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
-          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-[.08em] text-fg2`}>Closest to Watch</h2>
+          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>Closest to Watch</h2>
           <div role="group" aria-label="Theatres closest to Watch">{rows.map(t => <WallRow key={t.id} t={t} on={wide && t.id === now} open={() => openRow(t.id)} pick={() => go({ v: 'theatre', id: t.id })} />)}</div>
-          <p className={`mt-[.5em] ${SMALL} leading-[1.35] text-fg2`}>Reading, 0 to 100, grey: not a chance of war. Five cells: Logistics, Markets, People, News, Physical.</p>
+          <p className={`mt-[.5em] ${SMALL} leading-snug text-fg2`}>Reading, 0 to 100, grey: not a chance of war. Five cells: Logistics, Markets, People, News, Physical.</p>
         </section>
 
         <section aria-label="Tripwires this week" className="mt-[1.2em] min-h-0 overflow-hidden">
-          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-[.08em] text-fg2`}>Tripwires this week{week.length ? `, ${week.length}` : ''}</h2>
+          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>Tripwires this week{week.length ? `, ${week.length}` : ''}</h2>
           {week.length ? <ul>{week.slice(0, nWires).map((f, i) => (
             <li key={i} className="flex items-baseline gap-[.6em] border-t border-line py-[.3em] text-[1em]">
               <i className="h-[.5em] w-[.5em] shrink-0 translate-y-[-.1em] rounded-full bg-z2" aria-hidden />
@@ -126,7 +126,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </Suspense>
         {/* the caption sits at the top of the globe, clear of the map's credit line at the foot; no blur, so a moving globe is not
             blurred again on every frame */}
-        {nowT && <div data-wall-caption className="pointer-events-none absolute inset-x-[1.6em] top-[1.4em] z-10 flex items-baseline justify-between gap-[1em] rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_92%,transparent)] px-[1.1em] py-[.7em]">
+        {nowT && <div data-wall-caption className="pointer-events-none absolute inset-x-[1.6em] top-[1.4em] z-raised flex items-baseline justify-between gap-[1em] rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_92%,transparent)] px-[1.1em] py-[.7em]">
           <span className="min-w-0 truncate text-[1.35em] font-medium">{short(nowT.name)}<span className="ml-[.5em] text-[.75em] font-normal text-fg2">{levelWord(nowT.level)}</span></span>
           <span className="num shrink-0 text-fg2">readings <b className="font-medium text-fg2">{nowT.score == null ? '–' : wholeScore(nowT.score)}</b> of 100</span>
         </div>}
@@ -148,7 +148,7 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
         {t.level !== 'Normal' && <span className={`shrink-0 ${LABEL} font-medium`} style={{ color: t.level === 'Critical' ? 'var(--crit)' : t.level === 'Elevated' ? 'var(--z3-text)' : 'var(--z2-text)' }}>{t.level}</span>}
         {t.tellsOn > 0 && <span className={`inline-flex shrink-0 items-center gap-[.25em] font-mono ${SMALL} text-fg2`}><i className="h-[.45em] w-[.45em] rounded-full bg-z2" />{t.tellsOn}</span>}
       </span>
-      <span className="grid grid-cols-5 gap-[.15em]" aria-hidden>{GROUPS.map(g => <i key={g} className="h-[1em] rounded-[2px]" style={{ background: groupTone(t.groups[g]) }} />)}</span>
+      <span className="grid grid-cols-5 gap-[.15em]" aria-hidden>{GROUPS.map(g => <i key={g} className="h-[1em] rounded-r1" style={{ background: groupTone(t.groups[g]) }} />)}</span>
       <span className="relative h-[.4em] rounded-full bg-z0" aria-hidden><i className="absolute inset-y-0 left-0 rounded-full bg-fg2" style={{ width: `${s ?? 0}%` }} /></span>
       <b className="num text-right text-[1.05em] font-medium text-fg2" aria-hidden>{s == null ? '–' : wholeScore(s)}</b>
       <span className="sr-only">{`${t.name}, ${levelWord(t.level).toLowerCase()}, reading ${s == null ? 'not available' : wholeScore(s)}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} this week` : ''}`}</span>

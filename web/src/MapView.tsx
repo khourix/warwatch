@@ -17,6 +17,7 @@ import { LAYERS, LAYER_GROUPS, type Layer, type Layers } from './layers'
 import { hoverTheatre, useHoveredTheatre } from './ui'
 // the map's own styles load with the map, not with the first paint
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { EASE, T } from './motion'
 
 /* The globe: MapLibre with the Natural Earth countries as a GeoJSON source, so it needs no tile server. Theatres are
    coloured by level through feature state; labels are HTML laid over the map with a collision pass (highest level wins).
@@ -404,7 +405,7 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
   const zoom = (d: number) => map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: reduced() ? 0 : 320 })
   const count: Record<Layer, number> = { bases: live?.bases.length || 0, fires: live?.fires.length || 0, aircraft: (live?.aircraft.length || 0) + (live?.squawks.length || 0) + (live?.diversions || []).length, ships: live?.ships.length || 0,
     incidents: live?.incidents.length || 0, dark: (live?.darkShips || []).length, airports: (live?.airports || []).length, warnings: live?.warnings.length || 0 }
-  const ctl = 'grid h-[30px] w-[30px] max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-[120ms] hover:bg-s2 hover:text-fg'
+  const ctl = 'grid h-[30px] w-[30px] max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
 
   return (
     <div className="absolute inset-0 select-none overflow-hidden bg-bg">
@@ -415,30 +416,30 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
           <button key={t.id} data-kind="theatre" data-id={t.id} data-prio={100 + (RANK[t.level] || 0) * 20 + t.tellsOn * 4 + (t.spillover ? 0 : 2)} data-lon={t.center![0]} data-lat={t.center![1]}
             onClick={() => onPick({ v: 'theatre', id: t.id })} aria-current={on ? 'true' : undefined}
             onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}
-            className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-200 max-[899px]:after:absolute max-[899px]:after:inset-x-0 max-[899px]:after:-inset-y-[11px] max-[899px]:after:content-['']" style={{ opacity: 0 }}>
-            <span className={`flex h-[calc(22px*var(--lbl))] items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-[calc(11.5px*var(--lbl))] font-medium backdrop-blur-[6px] transition-colors duration-150 ${on ? 'border-sel bg-sel text-selink' : lit ? 'border-fg bg-s3 text-fg' : 'border-line2 bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] text-fg hover:border-fg2'}`}
+            className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-arrive max-[899px]:after:absolute max-[899px]:after:inset-x-0 max-[899px]:after:-inset-y-[11px] max-[899px]:after:content-['']" style={{ opacity: 0 }}>
+            <span className={`flex h-[calc(22px*var(--lbl))] items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium backdrop-blur-[6px] transition-colors duration-hover ${on ? 'border-sel bg-sel text-selink' : lit ? 'border-fg bg-s3 text-fg' : 'border-line2 bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] text-fg hover:border-fg2'}`}
               style={!on && !lit && t.level !== 'Normal' ? { borderColor: levelVar(t.level) } : undefined} aria-hidden>
               {t.tellsOn > 0 && <i className="h-[5px] w-[5px] rounded-full bg-z2 shadow-[0_0_6px_var(--z2)]" />}
               {short(t.name)}
-              {t.score != null && <span className={`num font-mono text-[calc(11px*var(--lbl))] font-normal ${on ? '' : 'text-fg3'}`}>{wholeScore(t.score)}</span>}
+              {t.score != null && <span className={`num font-mono text-[calc(var(--text-2xs)*var(--lbl))] font-normal ${on ? '' : 'text-fg3'}`}>{wholeScore(t.score)}</span>}
             </span>
             <span className="sr-only">{`${t.name}, ${levelWord(t.level).toLowerCase()}${t.score != null ? `, reading ${wholeScore(t.score)}` : ''}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} fired` : ''}`}</span>
           </button>) })}
         {(live?.chokepoints || []).map((c, i) => (
-          <span key={'c' + i} data-kind="choke" data-prio={30} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-serif text-[calc(11px*var(--lbl))] italic text-fg3 transition-opacity" style={{ opacity: 0 }}>{c.name}</span>
+          <span key={'c' + i} data-kind="choke" data-prio={30} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-serif text-[calc(var(--text-2xs)*var(--lbl))] italic text-fg3 transition-opacity" style={{ opacity: 0 }}>{c.name}</span>
         ))}
         {(live?.cities || []).map((c, i) => (
-          <span key={'ct' + i} data-kind="city" data-prio={10} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[calc(11px*var(--lbl))] text-fg3 transition-opacity" style={{ opacity: 0 }}>
+          <span key={'ct' + i} data-kind="city" data-prio={10} data-lon={c.ll[0]} data-lat={c.ll[1]} className="absolute left-0 top-0 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] text-fg3 transition-opacity" style={{ opacity: 0 }}>
             <i className="h-[2px] w-[2px] bg-fg3" />{c.name}
           </span>
         ))}
       </div>
-      {tip && <div className="pointer-events-none absolute z-10 max-w-[280px] truncate rounded-r1 border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)] px-2 py-1 text-[12px] text-fg shadow-[var(--shadow)]" style={{ left: tip.x + 14, top: tip.y + 14 }}>{tip.text}</div>}
-      {wide && live && !wall && <div ref={dock} role="group" aria-label="Map layers and legend" className="absolute inset-x-3.5 top-3.5 z-10 flex flex-wrap content-start gap-1">
+      {tip && <div className="pointer-events-none absolute z-raised max-w-[280px] truncate rounded-r1 border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)] px-2 py-1 text-2xs text-fg shadow-[var(--shadow)]" style={{ left: tip.x + 14, top: tip.y + 14 }}>{tip.text}</div>}
+      {wide && live && !wall && <div ref={dock} role="group" aria-label="Map layers and legend" className="absolute inset-x-3.5 top-3.5 z-raised flex flex-wrap content-start gap-1">
         <LayerPanel layers={layers} toggle={toggle} count={count} />
         {/* the legend: only the marks now drawn, as plain labels on one flat strip. Square corners and no outline, unlike the Layers
             button beside it, so it never reads as something to press (the switches live in the panel) */}
-        <span className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-2.5 py-1 text-[11.5px] leading-[1.3] text-fg2 backdrop-blur-[10px]" aria-label="Legend">
+        <span className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-2.5 py-1 text-2xs leading-snug text-fg2 backdrop-blur-[10px]" aria-label="Legend">
           {LAYERS.filter(([k]) => count[k] > 0 && layers[k]).map(([k, name]) => <span key={k} className="inline-flex items-center gap-1"><Swatch k={k} off={false} />{name}</span>)}
           {/* the two base keys wrap together, so neither is left alone on a line */}
           {layers.bases && count.bases > 0 && <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
@@ -448,19 +449,19 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
         </span>
       </div>}
       {!wide && live && !wall && <button onClick={() => setSheet(true)} aria-label={`Map layers, ${LAYERS.filter(([k]) => layers[k] && count[k] > 0).length} of ${LAYERS.filter(([k]) => count[k] > 0).length} shown`} aria-haspopup="dialog"
-        className={`absolute right-4 top-[66px] z-10 grid h-11 w-11 place-items-center rounded-full text-fg2 shadow-[var(--shadow)] ${glass}`}><LayersIcon size={18} /></button>}
+        className={`absolute right-4 top-[66px] z-raised grid h-11 w-11 place-items-center rounded-full text-fg2 shadow-[var(--shadow)] ${glass}`}><LayersIcon size={18} /></button>}
       {!wide && <LayerSheet open={sheet} onClose={() => setSheet(false)} layers={layers} toggle={toggle} count={count} />}
-      {imgs.length > 0 && <div role="group" aria-label="Satellite picture on the map" className={`absolute z-10 flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-[12px] shadow-[var(--shadow)] ${glass}`} style={{ left: wide ? 14 : 16, top: wide ? dockH + 22 : 66, maxWidth: 'calc(100% - 72px)' }}>
+      {imgs.length > 0 && <div role="group" aria-label="Satellite picture on the map" className={`absolute z-raised flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-2xs shadow-[var(--shadow)] ${glass}`} style={{ left: wide ? 14 : 16, top: wide ? dockH + 22 : 66, maxWidth: 'calc(100% - 72px)' }}>
         <ImageIcon size={14} className="mx-1.5 shrink-0 text-fg3" />
-        {imgs.map(i => <button key={i.key} aria-pressed={shown?.key === i.key} onClick={() => setImgKey(i.key)} title={i.caption} className={`shrink-0 whitespace-nowrap rounded-[6px] px-2 py-1 ${shown?.key === i.key ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{i.label}</button>)}
-        <button aria-pressed={!shown} onClick={() => setImgKey('off')} className={`shrink-0 rounded-[6px] px-2 py-1 ${!shown ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>Off</button>
-        {shown && <span className="num shrink-0 whitespace-nowrap px-1.5 font-mono text-[12px] text-fg3">{shortDate(shown.date)}</span>}
+        {imgs.map(i => <button key={i.key} aria-pressed={shown?.key === i.key} onClick={() => setImgKey(i.key)} title={i.caption} className={`shrink-0 whitespace-nowrap rounded-r2 px-2 py-1 ${shown?.key === i.key ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{i.label}</button>)}
+        <button aria-pressed={!shown} onClick={() => setImgKey('off')} className={`shrink-0 rounded-r2 px-2 py-1 ${!shown ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>Off</button>
+        {shown && <span className="num shrink-0 whitespace-nowrap px-1.5 font-mono text-2xs text-fg3">{shortDate(shown.date)}</span>}
       </div>}
       {peek && <PeekCard p={peek} live={live} cardRef={card} onClose={() => setPeek(null)} onPick={r => { setPeek(null); onPick(r) }} brief={brief} shown={shown} onShow={setImgKey} onEnlarge={setBig}
         style={{ left: wide ? 14 : 8, bottom: cardBottom, maxWidth: wide ? 'min(360px, calc(100% - 72px))' : 'calc(100% - 16px)', maxHeight: `calc(100% - ${cardBottom + (wide ? top + 12 : 116)}px)` }} />}
       {big && <Lightbox img={big} onClose={() => setBig(null)} />}
       {/* bottom right, above the timeline, so the legend chips can take the map's full width */}
-      {(wide || !peek) && !wall && <div className={`absolute z-10 flex flex-col overflow-hidden rounded-r2 ${glass}`} style={{ right: wide ? 14 : 16, bottom: padBottom + (wide ? 12 : 16) }}>
+      {(wide || !peek) && !wall && <div className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass}`} style={{ right: wide ? 14 : 16, bottom: padBottom + (wide ? 12 : 16) }}>
         <button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1)} className={ctl}><Plus size={14} /></button>
         <button aria-label="Zoom out" title="Zoom out" onClick={() => zoom(-1)} className={`${ctl} border-t border-line`}><Minus size={14} /></button>
         {wide && <button aria-label="Whole world" title="Whole world" onClick={home} className={`${ctl} border-t border-line`}><Scan size={14} /></button>}
@@ -482,12 +483,12 @@ function LayerList({ layers, toggle, count, dense = false }: { layers: Layers; t
         <ul>{on.map(k => { const [, name, , hint] = by[k]; return (
           <li key={k}>
             <button role="switch" aria-checked={layers[k]} onClick={() => toggle(k)} title={hint}
-              className={`flex w-full items-center gap-2.5 rounded-r1 text-left transition-colors duration-[120ms] hover:bg-s2 ${dense ? 'h-9 px-1.5' : 'min-h-12 py-1.5'}`}>
+              className={`flex w-full items-center gap-2.5 rounded-r1 text-left transition-colors duration-hover hover:bg-s2 ${dense ? 'h-9 px-1.5' : 'min-h-12 py-1.5'}`}>
               <Swatch k={k} off={!layers[k]} />
-              <span className="min-w-0 flex-1"><span className={`block leading-[1.2] ${dense ? 'text-[12.5px]' : 'text-[14px]'} ${layers[k] ? 'text-fg' : 'text-fg2'}`}>{name}</span>{!dense && <span className="block truncate text-[11.5px] text-fg2">{hint}</span>}</span>
-              <span className="num shrink-0 text-[11.5px] text-fg2">{count[k].toLocaleString('en')}</span>
-              <span aria-hidden className={`relative h-5 w-[34px] shrink-0 rounded-full border transition-colors duration-[150ms] ${layers[k] ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}>
-                <i className={`absolute top-[2px] h-3.5 w-3.5 rounded-full transition-[left] duration-[150ms] ${layers[k] ? 'left-[16px] bg-selink' : 'left-[2px] bg-fg2'}`} /></span>
+              <span className="min-w-0 flex-1"><span className={`block leading-tight ${dense ? 'text-xs' : 'text-sm'} ${layers[k] ? 'text-fg' : 'text-fg2'}`}>{name}</span>{!dense && <span className="block truncate text-2xs text-fg2">{hint}</span>}</span>
+              <span className="num shrink-0 text-2xs text-fg2">{count[k].toLocaleString('en')}</span>
+              <span aria-hidden className={`relative h-5 w-[34px] shrink-0 rounded-full border transition-colors duration-hover ${layers[k] ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}>
+                <i className={`absolute top-[2px] h-3.5 w-3.5 rounded-full transition-[left] duration-hover ${layers[k] ? 'left-[16px] bg-selink' : 'left-[2px] bg-fg2'}`} /></span>
             </button>
           </li>) })}</ul>
       </section>) })}
@@ -507,11 +508,11 @@ function LayerPanel({ layers, toggle, count }: { layers: Layers; toggle: (k: Lay
   }, [open])
   const avail = LAYERS.filter(([k]) => count[k] > 0), shownN = avail.filter(([k]) => layers[k]).length
   return <div ref={box} className="relative">
-    <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="dialog" className={`inline-flex h-[28px] items-center gap-1.5 rounded-full pl-2 pr-2.5 text-[12px] font-medium text-fg transition-colors duration-[120ms] hover:border-line2 ${glass}`}>
+    <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="dialog" className={`inline-flex h-[28px] items-center gap-1.5 rounded-full pl-2 pr-2.5 text-2xs font-medium text-fg transition-colors duration-hover hover:border-line2 ${glass}`}>
       <LayersIcon size={14} aria-hidden />Layers<span className="num font-normal text-fg2">{shownN} of {avail.length}</span>
     </button>
-    <AnimatePresence>{open && <motion.div role="dialog" aria-label="Map layers" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .14, ease: [.2, .8, .2, 1] }}
-      className="absolute left-0 top-[34px] z-20 w-[280px] rounded-r3 border border-line2 bg-s1 p-3 shadow-[var(--shadow)]">
+    <AnimatePresence>{open && <motion.div role="dialog" aria-label="Map layers" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
+      className="absolute left-0 top-[34px] z-sticky w-[280px] rounded-r3 border border-line2 bg-s1 p-3 shadow-[var(--shadow)]">
       <LayerList layers={layers} toggle={toggle} count={count} dense />
     </motion.div>}</AnimatePresence>
   </div>
@@ -528,10 +529,10 @@ function LayerSheet({ open, onClose, layers, toggle, count }: { open: boolean; o
   }, [open])
   return (
     <AnimatePresence>
-      {open && <motion.div className="fixed inset-0 z-50 flex items-end bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .15 }} onClick={onClose}>
-        <motion.div ref={box} role="dialog" aria-modal="true" aria-labelledby="lay-h" onClick={e => e.stopPropagation()} initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} transition={{ duration: .2, ease: [.2, .8, .2, 1] }}
-          className="w-full rounded-t-2xl border border-b-0 border-line2 bg-s1 px-4 pt-2 shadow-[var(--shadow)]" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
-          <div className="flex items-center justify-between"><h2 id="lay-h" className="text-[15px] font-semibold">Map layers</h2>
+      {open && <motion.div className="fixed inset-0 z-overlay flex items-end bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.hover }} onClick={onClose}>
+        <motion.div ref={box} role="dialog" aria-modal="true" aria-labelledby="lay-h" onClick={e => e.stopPropagation()} initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} transition={{ duration: T.arrive, ease: EASE }}
+          className="w-full rounded-t-r3 border border-b-0 border-line2 bg-s1 px-4 pt-2 shadow-[var(--shadow)]" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+          <div className="flex items-center justify-between"><h2 id="lay-h" className="text-md font-semibold">Map layers</h2>
             <button ref={close} onClick={onClose} aria-label="Close map layers" className="-mr-2 grid h-11 w-11 place-items-center rounded-r2 text-fg2"><X size={17} /></button></div>
           <LayerList layers={layers} toggle={toggle} count={count} />
         </motion.div>
@@ -546,7 +547,7 @@ function Swatch({ k, off }: { k: Layer; off: boolean }) {
     bases: <i className="h-[7px] w-[7px] rotate-45 border-[1.5px] border-fg3" />,
     fires: <i className="h-1.5 w-1.5 rounded-full bg-z3" />,
     aircraft: <i className="h-0 w-0 -translate-y-0.5 border-x-4 border-b-8 border-x-transparent border-b-cool" />,
-    ships: <i className="h-1 w-[9px] rounded-[1px_3px_3px_1px] bg-cool" />,
+    ships: <i className="h-1 w-[9px] rounded-r1 bg-cool" />,
     incidents: <i className="h-2 w-2 rounded-full border-[1.5px] border-happened" />,
     dark: <i className="h-1.5 w-1.5 bg-fg3" />,
     airports: <i className="h-2 w-2 rounded-full border-[1.5px] border-fg3" />,
@@ -677,20 +678,20 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
   style: React.CSSProperties; shown: SatImage | null; onShow: (key: string) => void; onEnlarge: (i: SatImage) => void }) {
   const name = (id?: string) => brief.theatres.find(t => t.id === id)?.name || ''
   const { units } = usePrefs().prefs
-  const row = 'mt-1 text-[12.5px] leading-snug text-fg2'
+  const row = 'mt-1 text-xs leading-snug text-fg2'
   let icon, title: string, sub: string, body: React.ReactNode = null, action: [string, Route] | null = null
   if (p.kind === 'base') {
     const b = p.x, [, col] = baseState(b.state)
     icon = <Satellite size={15} style={{ color: col }} />; title = b.name; sub = `${baseWord(b.state, b.part)}${b.last ? ` · last pass ${shortDate(b.last)}` : ''}`
-    body = <div className="mt-2 flex gap-3">{b.thumb && <img src={asset(b.thumb)} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}<p className={row}>{b.why}</p></div>
+    body = <div className="mt-2 flex gap-3">{b.thumb && <img src={asset(b.thumb)} alt="" className="h-16 w-16 shrink-0 rounded-r3 object-cover" />}<p className={row}>{b.why}</p></div>
     action = ['Open base', { v: 'base', id: b.id }]
   } else if (p.kind === 'fire') {
     const f = p.x, imgs = fireImages(f), v = f.images?.v
     icon = <Flame size={15} style={{ color: heatColour(f.score, f.class) }} />; title = f.site ? `Heat near ${f.site}` : fireWord(f.class); sub = `${Math.round(f.mw)} MW · ${shortDate(f.date)}${f.time ? ' ' + f.time.slice(11, 16) + ' UTC' : ''}${f.night ? ', night' : ''} · NASA VIIRS`
-    const link = 'inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-[11.5px] text-fg2 hover:bg-s2 hover:text-fg'
+    const link = 'inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg'
     body = <>
       <p className={`${row} line-clamp-3`}>{f.why || fireWord(f.class)}</p>
-      <div className="mt-2.5 text-[11.5px] text-fg3">{f.images ? `Sentinel-2 close-up${v === 'scar' ? ': burn scar seen' : v === 'none' ? ': no burn scar seen' : ''}, and that day's VIIRS pass` : 'That day\'s satellite pass'}</div>
+      <div className="mt-2.5 text-2xs text-fg3">{f.images ? `Sentinel-2 close-up${v === 'scar' ? ': burn scar seen' : v === 'none' ? ': no burn scar seen' : ''}, and that day's VIIRS pass` : 'That day\'s satellite pass'}</div>
       <div className="mt-1 grid grid-cols-4 gap-1.5">
         {imgs.map(i => <SatThumb key={i.key} i={i} on={shown?.key === i.key} onShow={() => shown?.key === i.key ? onEnlarge(i) : onShow(i.key)} ring={i.key === 'viirs' ? 6 : 12} />)}
       </div>
@@ -699,7 +700,7 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
         <a className={link} href={copernicusUrl(f.ll, f.date, '6-SWIR')} target="_blank" rel="noreferrer">Infrared <ExternalLink size={11} /></a>
         <a className={link} href={worldviewUrl(f.ll, f.date)} target="_blank" rel="noreferrer">NASA Worldview <ExternalLink size={11} /></a>
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-fg3">Tap a picture to lay it on the map, again to enlarge. {f.images ? 'Close-ups 2.5 km across; ' : ''}VIIRS 26 km across, NASA GIBS.{f.images ? ' Contains modified Copernicus Sentinel data.' : ''}</p>
+      <p className="mt-1.5 text-2xs leading-snug text-fg3">Tap a picture to lay it on the map, again to enlarge. {f.images ? 'Close-ups 2.5 km across; ' : ''}VIIRS 26 km across, NASA GIBS.{f.images ? ' Contains modified Copernicus Sentinel data.' : ''}</p>
     </>
     if (f.theatre) action = [`Open ${name(f.theatre)}`, { v: 'theatre', id: f.theatre, tab: 'ground' }]
   } else if (p.kind === 'air') {
@@ -709,13 +710,13 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
     const facts: [string, string][] = ([['Role', role[0]], ['Type', [model, a.t && `(${a.t})`].filter(Boolean).join(' ')], ['Operator', a.o || ''], ['Registered in', a.ct || ''],
       ['Tail number', a.r || ''], ['Flying', [alt, a.gs != null && fmtSpeed(a.gs, units), a.trk != null && `track ${Math.round(a.trk)}°`].filter(Boolean).join(', ')],
       ['Squawk', a.sq ? a.sq + (emergency(a) ? ' (emergency)' : '') : '']] as [string, string][]).filter(f => f[1])
-    const link = 'inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-[11.5px] text-fg2 hover:bg-s2 hover:text-fg'
+    const link = 'inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg'
     body = <>
       <p className={row}>{role[1]}</p>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px] leading-snug">
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-2xs leading-snug">
         {facts.map(([k, v]) => <Fragment key={k}><dt className="text-fg3">{k}</dt><dd className="min-w-0 text-fg2">{v}</dd></Fragment>)}
       </dl>
-      {a.rt && <p className="mt-1.5 text-[11.5px] leading-snug text-fg3">{a.rt[0].toUpperCase() + a.rt.slice(1)}.</p>}
+      {a.rt && <p className="mt-1.5 text-2xs leading-snug text-fg3">{a.rt[0].toUpperCase() + a.rt.slice(1)}.</p>}
       {a.hex && <div className="mt-2 flex flex-wrap gap-1.5">
         <a className={link} href={`https://globe.adsb.lol/?icao=${a.hex}`} target="_blank" rel="noreferrer">Track on adsb.lol <ExternalLink size={11} /></a>
       </div>}
@@ -734,7 +735,7 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
     body = <>
       <p className={row}><span className="num font-medium" style={{ color: low ? 'var(--z3-text)' : undefined }}>{a.departures}</span> departures, against a usual {Math.round(a.usual)} a day over the four weeks before.</p>
       <p className={row}>Last 7 days: {week.length ? week.join(', ') : 'no diversions, turnbacks or holds'}.</p>
-      <p className="mt-1.5 text-[11px] leading-snug text-fg3">Not tested yet: shown on the map and in the tripwires, kept out of the score until a test on past events passes.</p>
+      <p className="mt-1.5 text-2xs leading-snug text-fg3">Not tested yet: shown on the map and in the tripwires, kept out of the score until a test on past events passes.</p>
     </>
     if (a.theatre && name(a.theatre)) action = [`Open ${name(a.theatre)}`, { v: 'theatre', id: a.theatre, tab: 'ground' }]
   } else if (p.kind === 'divert') {
@@ -759,7 +760,7 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
     body = <>
       {(() => { const g = (live ? gradeAll(live.incidents).get(x) : null) || 'single'; return <p className={`${row} flex items-start gap-2`}><span className={gradeClass(g)}>{GRADE_WORD[g]}</span><span>{GRADE_SAYS[g]}</span></p> })()}
       <p className={row}>Reported{x.src ? ` by ${x.src.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : ' in the news'}. Not checked by WarWatch.</p>
-      {x.u && <a className="mt-2 inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-[11.5px] text-fg2 hover:bg-s2 hover:text-fg" href={x.u} target="_blank" rel="noreferrer">Read the report <ExternalLink size={11} /></a>}
+      {x.u && <a className="mt-2 inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg" href={x.u} target="_blank" rel="noreferrer">Read the report <ExternalLink size={11} /></a>}
     </>
     if (x.th && name(x.th)) action = [`Open ${name(x.th)}`, { v: 'theatre', id: x.th, tab: 'ground' }]
   } else {
@@ -769,14 +770,14 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
     if (w.theatre && name(w.theatre)) action = [`Open ${name(w.theatre)}`, { v: 'theatre', id: w.theatre, tab: 'ground' }]
   }
   return (
-    <div ref={cardRef} role="dialog" aria-label={title} className="scroll-thin absolute z-10 w-[360px] overflow-y-auto rounded-r3 border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)] p-3 shadow-[var(--shadow)] backdrop-blur-[14px]" style={style}>
+    <div ref={cardRef} role="dialog" aria-label={title} className="scroll-thin absolute z-raised w-[360px] overflow-y-auto rounded-r3 border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)] p-3 shadow-[var(--shadow)] backdrop-blur-[14px]" style={style}>
       <div className="flex items-start gap-2">
         <span className="mt-0.5">{icon}</span>
-        <div className="min-w-0 flex-1"><div className="truncate text-[13.5px] font-medium">{title}</div><div className="truncate text-[11.5px] text-fg3">{sub}</div></div>
+        <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{title}</div><div className="truncate text-2xs text-fg3">{sub}</div></div>
         <button onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 grid h-7 w-7 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"><X size={14} /></button>
       </div>
       {body}
-      {action && <button onClick={() => onPick(action![1])} className="mt-2.5 rounded-r2 bg-sel px-3 py-1.5 text-[12.5px] font-medium text-selink">{action[0]}</button>}
+      {action && <button onClick={() => onPick(action![1])} className="mt-2.5 rounded-r2 bg-sel px-3 py-1.5 text-xs font-medium text-selink">{action[0]}</button>}
     </div>
   )
 }
@@ -785,14 +786,14 @@ function PeekCard({ p, live, cardRef, onClose, onPick, brief, style, shown, onSh
 function SatThumb({ i, on, onShow, ring }: { i: SatImage; on: boolean; onShow: () => void; ring: number }) {
   const [bad, setBad] = useState(false)
   return (
-    <button onClick={onShow} title={on ? `${i.caption}. Tap again to enlarge` : i.caption} aria-pressed={on} className={`group relative overflow-hidden rounded-lg border text-left ${on ? 'border-sel ring-1 ring-sel' : 'border-line hover:border-line2'}`}>
+    <button onClick={onShow} title={on ? `${i.caption}. Tap again to enlarge` : i.caption} aria-pressed={on} className={`group relative overflow-hidden rounded-r3 border text-left ${on ? 'border-sel ring-1 ring-sel' : 'border-line hover:border-line2'}`}>
       <span className="relative block aspect-square bg-raised">
-        {bad ? <span className="grid h-full place-items-center px-1 text-center text-[11px] text-fg3">No image</span>
+        {bad ? <span className="grid h-full place-items-center px-1 text-center text-2xs text-fg3">No image</span>
           : <img src={i.url} alt={i.caption} loading="lazy" onError={() => setBad(true)} className="h-full w-full object-cover" />}
         {!bad && <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80 shadow-[0_0_0_1px_rgba(0,0,0,.35)]" style={{ width: `${ring * 2}%`, height: `${ring * 2}%` }} />}
         {on && <Maximize2 size={11} className="absolute right-1 top-1 text-white drop-shadow" />}
       </span>
-      <span className="block truncate px-1 py-0.5 text-[11px] text-fg2">{i.label}</span>
+      <span className="block truncate px-1 py-0.5 text-2xs text-fg2">{i.label}</span>
     </button>
   )
 }
@@ -800,10 +801,10 @@ function SatThumb({ i, on, onShow, ring }: { i: SatImage; on: boolean; onShow: (
 function Lightbox({ img, onClose }: { img: SatImage; onClose: () => void }) {
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true) }, [onClose])
   return (
-    <div role="dialog" aria-label={img.caption} onClick={onClose} className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-[2px]">
+    <div role="dialog" aria-label={img.caption} onClick={onClose} className="fixed inset-0 z-overlay grid place-items-center bg-black/75 p-4 backdrop-blur-[2px]">
       <figure onClick={e => e.stopPropagation()} className="relative max-h-full max-w-[min(92vw,900px)]">
-        <img src={img.url} alt={img.caption} className="max-h-[80vh] w-auto rounded-lg" />
-        <figcaption className="mt-2 text-center text-[12.5px] text-white/85">{img.caption}</figcaption>
+        <img src={img.url} alt={img.caption} className="max-h-[80vh] w-auto rounded-r3" />
+        <figcaption className="mt-2 text-center text-xs text-white/85">{img.caption}</figcaption>
         <button onClick={onClose} aria-label="Close" className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full bg-white text-black shadow"><X size={15} /></button>
       </figure>
     </div>

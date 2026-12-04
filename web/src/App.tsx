@@ -11,12 +11,13 @@ import { ReplayProvider, replayWords, replayHead } from './replay'
 import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
-import { Wordmark, Mark, Failed, copyText, Boundary, Shape, useOnline, Door } from './ui'
+import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from './ui'
 import { NotFound } from './notfound'
 import { Segs, CoachMark, EASE, T, useBackCloses, overlayStack, JumpChips } from './pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from './layers'
 import { useQueryClient } from '@tanstack/react-query'
 import { useBrief, useLiveMap, currentRoute, legacyHash, hashIsLegacy, routeHref, parseGen, shortDate, ROOT, type Brief, type Route } from './data'
+import { EASE_CSS } from './motion'
 
 /* The board paints from brief.json first; the map library (most of the download) and the pages other than World load after. */
 const MapView = lazy(() => import('./MapView').then(m => ({ default: m.MapView })))
@@ -262,7 +263,7 @@ function Shell({ brief }: { brief: Brief }) {
       </motion.div>
     </AnimatePresence>
   )
-  const map = (padBottom: number) => mapOn && <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={null}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} /></Suspense></Boundary>
+  const map = (padBottom: number) => !mapOn ? <MapHold /> : <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={<MapHold />}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} /></Suspense></Boundary>
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = <Boundary what="the dispatch" at="m-3.5"><Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} /></Boundary>
   /* the phone shows all 17 in the page (proposal 19), rows 48 px tall */
@@ -275,18 +276,18 @@ function Shell({ brief }: { brief: Brief }) {
     <Boundary what="the follow prompt" quiet><FollowPrompt names={Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))} /></Boundary>
     {tour != null && <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />}
     {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={!wide} />}
-    {!online && <div role="status" className="fixed inset-x-0 top-0 z-[70] flex h-7 items-center justify-center gap-2 bg-s3 px-3 text-[12px] text-fg shadow-[var(--shadow)]">
+    {!online && <div role="status" className="fixed inset-x-0 top-0 z-top flex h-7 items-center justify-center gap-2 bg-s3 px-3 text-2xs text-fg shadow-[var(--shadow)]">
       <i className="h-1.5 w-1.5 rounded-full bg-z2" aria-hidden />Offline. Showing the run of {brief.generated.slice(11, 16)} UTC</div>}
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[84px] z-[60] flex justify-center px-4 min-[900px]:bottom-6">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[84px] z-overlay flex justify-center px-4 min-[900px]:bottom-6">
       <AnimatePresence>{toast && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }}
-        className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-[12.5px] text-fg shadow-[var(--shadow)]">{toast}</motion.p>}</AnimatePresence>
+        className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-xs text-fg shadow-[var(--shadow)]">{toast}</motion.p>}</AnimatePresence>
     </div>
   </>
 
   /* replaying a day: what replays and what does not, and the way back (the timeline has the same button) */
   const replaying = !!day && onWatch(route)
-  const back = <button onClick={() => setDay(null)} className="tap min-h-8 shrink-0 rounded-r2 border border-line2 bg-s2 px-2.5 text-[12px] font-medium hover:border-fg3">Back to now</button>
-  const banner = replaying && <div role="status" className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1.5 text-[12.5px] leading-[1.4] text-fg">
+  const back = <button onClick={() => setDay(null)} className="tap min-h-8 shrink-0 rounded-r2 border border-line2 bg-s2 px-2.5 text-2xs font-medium hover:border-fg3">Back to now</button>
+  const banner = replaying && <div role="status" className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1.5 text-xs leading-normal text-fg">
     <span className="min-w-0 flex-1 truncate" title={replayWords(day!)}>{replayWords(day!)}</span>{back}
   </div>
   const mc = prefs.motion === 'reduced' ? 'always' : 'user'
@@ -307,7 +308,7 @@ function Shell({ brief }: { brief: Brief }) {
     const STRIP = route.v === 'brief' ? 128 : route.v === 'theatre' ? (tab ? 176 : 96) : 0
     const phoneBody = dossier || page ? view : <PhoneWorld dispatch={dispatch} board={board} feed={feed} brief={brief} day={day} setDay={setDay} go={go} />
     const header = (fixed: boolean) => (
-      <header className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-30 flex h-14 items-center gap-2.5 px-3 transition-colors duration-[120ms]`}
+      <header className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-2.5 px-3 transition-colors duration-hover`}
         style={{ background: fixed || (STRIP && !scrolled && !land) ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))' : 'var(--bg)' }}>
         <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World"><Wordmark size={16} compact /></button><div className="flex-1" />
         <Boundary what="data health" float><HealthReadout brief={brief} go={go} phone /></Boundary>
@@ -318,7 +319,7 @@ function Shell({ brief }: { brief: Brief }) {
     )
     const navBtn = ([k, label, I]: Nav[number]) => (
       <button key={k} onClick={() => navActive(k) && (route.v === k || (k === 'brief' && route.v === 'brief')) ? toTop() : go({ v: k } as Route)} aria-current={navActive(k) ? 'page' : undefined}
-        className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${navActive(k) ? 'text-fg' : 'text-fg2'}`}>
+        className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive(k) ? 'text-fg' : 'text-fg2'}`}>
         {navActive(k) && <motion.i layoutId="tabbar" className={`absolute rounded-full bg-sel ${land ? 'left-0 h-8 w-[2px]' : 'top-0 h-[2px] w-8'}`} transition={{ duration: T.leave, ease: EASE }} />}
         <I size={19} strokeWidth={1.6} />{label}
       </button>
@@ -328,16 +329,16 @@ function Shell({ brief }: { brief: Brief }) {
     const strip = STRIP > 0 && <div className="relative -mt-14" style={{ height: 56 + STRIP }}>
       {map(0)}
       {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
-      <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className={`absolute bottom-0 left-0 z-20 ${others.length ? 'right-[240px]' : 'right-0'}`} style={{ top: 56 }}>
-        <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</span>
+      <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className={`absolute bottom-0 left-0 z-sticky ${others.length ? 'right-[240px]' : 'right-0'}`} style={{ top: 56 }}>
+        <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</span>
       </button>
-      {others.length > 0 && <nav aria-label="Other theatres" className="absolute bottom-3 right-3 z-20 w-[228px] overflow-hidden rounded-r2 border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] backdrop-blur" style={{ top: 64 }}>
-        {others.map(t => <button key={t.id} onClick={() => go({ v: 'theatre', id: t.id, tab: route.v === 'theatre' ? route.tab : undefined })} className="flex h-[calc((100%)/4)] min-h-9 w-full items-center justify-between gap-2 border-b border-line px-3 text-left text-[13px] last:border-0 hover:bg-s2">
-          <span className="truncate">{brief.theatres.find(x => x.id === t.id)?.name.split(' (')[0]}</span><span className="num text-[12px] text-fg2">{t.score == null ? '–' : Math.round(t.score)}</span></button>)}
+      {others.length > 0 && <nav aria-label="Other theatres" className="absolute bottom-3 right-3 z-sticky w-[228px] overflow-hidden rounded-r2 border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] backdrop-blur" style={{ top: 64 }}>
+        {others.map(t => <button key={t.id} onClick={() => go({ v: 'theatre', id: t.id, tab: route.v === 'theatre' ? route.tab : undefined })} className="flex h-[calc((100%)/4)] min-h-9 w-full items-center justify-between gap-2 border-b border-line px-3 text-left text-xs last:border-0 hover:bg-s2">
+          <span className="truncate">{brief.theatres.find(x => x.id === t.id)?.name.split(' (')[0]}</span><span className="num text-2xs text-fg2">{t.score == null ? '–' : Math.round(t.score)}</span></button>)}
       </nav>}
     </div>
-    const body = <section className={`relative z-10 min-h-[calc(100%-56px)] border-t border-line bg-s1 ${STRIP && !land ? '-mt-3 rounded-t-2xl' : ''}`}>
-      {replaying && <div role="status" className="sticky top-[var(--ph,56px)] z-20 flex h-10 items-center gap-3 border-b border-line bg-s2 px-4 text-[12.5px] text-fg"><b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>{back}</div>}
+    const body = <section className={`relative z-raised min-h-[calc(100%-56px)] border-t border-line bg-s1 ${STRIP && !land ? '-mt-3 rounded-t-r3' : ''}`}>
+      {replaying && <div role="status" className="sticky top-[var(--ph,56px)] z-sticky flex h-10 items-center gap-3 border-b border-line bg-s2 px-4 text-xs text-fg"><b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>{back}</div>}
       {phoneBody}
     </section>
 
@@ -348,9 +349,9 @@ function Shell({ brief }: { brief: Brief }) {
         <MotionConfig reducedMotion={mc}>
         <ReplayProvider brief={brief} day={replaying ? day : null}>
           <div className="grid h-full overflow-hidden bg-bg text-fg" style={{ gridTemplateColumns: route.v === 'map' ? '64px minmax(0,1fr)' : mapCol ? '64px minmax(300px,42%) minmax(0,1fr)' : '64px minmax(0,1fr)' }}>
-            <nav aria-label="Pages" className="z-30 flex flex-col border-r border-line bg-bg py-1" style={{ paddingLeft: 'env(safe-area-inset-left,0px)' }}>{NAV.map(navBtn)}</nav>
+            <nav aria-label="Pages" className="z-chrome flex flex-col border-r border-line bg-bg py-1" style={{ paddingLeft: 'env(safe-area-inset-left,0px)' }}>{NAV.map(navBtn)}</nav>
             {mapCol && <div className="relative min-h-0 border-r border-line">{map(0)}{header(true)}
-              {route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute bottom-3 right-3 z-20 flex h-9 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-[12px] font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</button>}</div>}
+              {route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</button>}</div>}
             {route.v !== 'map' && <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="@container min-h-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}>
               {!mapCol && header(false)}
               {body}
@@ -375,7 +376,7 @@ function Shell({ brief }: { brief: Brief }) {
               {body}
             </div>
           )}
-          <nav aria-label="Pages" className="absolute inset-x-0 bottom-0 z-30 flex h-16 border-t border-line bg-bg px-2" style={{ paddingBottom: 'env(safe-area-inset-bottom,0px)' }}>
+          <nav aria-label="Pages" className="absolute inset-x-0 bottom-0 z-chrome flex h-16 border-t border-line bg-bg px-2" style={{ paddingBottom: 'env(safe-area-inset-bottom,0px)' }}>
             {NAV.map(navBtn)}
           </nav>
           {overlays}
@@ -391,13 +392,13 @@ function Shell({ brief }: { brief: Brief }) {
      632 px. Every track stays in the grid so widths can ease. Nothing here scrolls as a page; lists scroll inside their own pane. */
   const L = dossier ? (roomy ? '216px' : '0px') : roomy ? 'clamp(380px, 29vw, 420px)' : 'clamp(360px, 42vw, 420px)'
   const R = dossier ? (roomy ? 'clamp(540px, 44vw, 632px)' : 'clamp(440px, 54vw, 560px)') : roomy ? 'clamp(330px, 25vw, 380px)' : '0px'
-  const icon = 'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-[120ms] hover:bg-s2 hover:text-fg'
+  const icon = 'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
   const thName = sel ? brief.theatres.find(t => t.id === sel)?.id ?? null : null
   return (
     <MotionConfig reducedMotion={mc}>
     <ReplayProvider brief={brief} day={replaying ? day : null}>
     <div className="ww-wide grid h-full grid-cols-[72px_minmax(0,1fr)] overflow-hidden bg-bg text-fg">
-      <nav aria-label="Pages" className="z-20 flex flex-col items-center gap-1 border-r border-line bg-bg py-3">
+      <nav aria-label="Pages" className="z-sticky flex flex-col items-center gap-1 border-r border-line bg-bg py-3">
         <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World" className="mb-2.5 grid h-9 w-10 place-items-center rounded-r2 text-fg"><Mark size={24} /></button>
         {NAV.map(([k, label, I]) => <RailButton key={k} label={label} on={navActive(k)} onClick={() => go({ v: k } as Route)}><I size={19} strokeWidth={1.6} /></RailButton>)}
         <div className="flex-1" />
@@ -408,9 +409,9 @@ function Shell({ brief }: { brief: Brief }) {
         <header className="flex min-w-0 items-center gap-3 border-b border-line px-4">
           <Wordmark mark={false} />
           <i className="h-4 w-px shrink-0 bg-line2" aria-hidden />
-          <p className="min-w-0 flex-1 truncate text-[12.5px] text-fg2"><Boundary what="the status line" quiet><Status brief={brief} /></Boundary></p>
-          <button onClick={() => setCmd(true)} aria-keyshortcuts="Control+K Meta+K /" className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 text-[12.5px] text-fg2 transition-colors duration-[120ms] hover:border-line2">
-            <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-[3px] border border-line2 px-1 py-0.5 font-mono text-[11px] leading-none">⌘K</kbd>
+          <p className="min-w-0 flex-1 truncate text-xs text-fg2"><Boundary what="the status line" quiet><Status brief={brief} /></Boundary></p>
+          <button onClick={() => setCmd(true)} aria-keyshortcuts="Control+K Meta+K /" className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-line2">
+            <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-r1 border border-line2 px-1 py-0.5 font-mono text-2xs leading-none">⌘K</kbd>
           </button>
           <button onClick={copyLink} aria-label="Copy link to this view" title="Copy link to this view" className={icon}><Link2 size={15} /></button>
           <NotificationBell brief={brief} live={live} go={go} onOpen={openChanges} />
@@ -421,7 +422,7 @@ function Shell({ brief }: { brief: Brief }) {
         <div className="relative row-start-3 min-h-0 min-w-0">
           {/* World stays mounted under a page, hidden, so the map is built once and keeps its place */}
           <div inert={page} aria-hidden={page || undefined} className={`absolute inset-0 isolate grid ${page ? 'invisible' : ''}`}
-            style={{ gridTemplateColumns: `${L} minmax(0,1fr) ${R}`, transition: `grid-template-columns ${T.arrive}s cubic-bezier(.2,.8,.2,1)` }}>
+            style={{ gridTemplateColumns: `${L} minmax(0,1fr) ${R}`, transition: `grid-template-columns ${T.arrive}s ${EASE_CSS}` }}>
             <aside aria-label={dossier ? 'Theatres' : 'Dispatch and theatres'} className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-line bg-s1">
               {dossier ? roomy && (route.v === 'base' ? <BaseList id={route.id} brief={brief} live={live} go={go} /> : <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre'} />)
                 : <>{dispatch}
@@ -430,13 +431,13 @@ function Shell({ brief }: { brief: Brief }) {
             </aside>
             <div className="relative min-h-0 min-w-0 overflow-hidden" style={{ ['--time-h' as string]: `${TIME_H + 4}px` }}>
               {map(TIME_H)}
-              <Boundary what="the 30-day timeline" at="absolute inset-x-3.5 bottom-3.5 z-10"><Timeline brief={brief} day={day} setDay={setDay} th={dossier ? thName : null} /></Boundary>
+              <Boundary what="the 30-day timeline" at="absolute inset-x-3.5 bottom-3.5 z-raised"><Timeline brief={brief} day={day} setDay={setDay} th={dossier ? thName : null} /></Boundary>
             </div>
             <aside aria-label={dossier ? 'Details' : 'What changed'} className={`min-h-0 min-w-0 overflow-hidden bg-s1 ${dossier || roomy ? 'border-l border-line' : ''}`}>
               {(dossier || roomy) && <div className="h-full overflow-hidden">{dossier ? view : feed}</div>}
             </aside>
           </div>
-          {page && <main className="absolute inset-0 z-10 overflow-hidden bg-bg short:overflow-y-auto">{view}</main>}
+          {page && <main className="absolute inset-0 z-raised overflow-hidden bg-bg short:overflow-y-auto">{view}</main>}
         </div>
       </div>
       {overlays}
@@ -452,12 +453,12 @@ const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals',
 function TourOffer({ start, later, phone }: { start: () => void; later: () => void; phone: boolean }) {
   return (
     <motion.aside role="dialog" aria-label="A tour of WarWatch" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.arrive, ease: EASE }}
-      className={`fixed z-[55] rounded-r3 border border-line2 bg-s2 p-3.5 text-fg shadow-[var(--shadow)] ${phone ? 'inset-x-3 bottom-[76px]' : 'bottom-5 right-5 w-[340px]'}`}>
-      <p className="text-[14px] font-semibold">New to WarWatch?</p>
-      <p className="mt-1 text-[13px] leading-[1.45] text-fg2">Four short steps show how to read the board, the map and a theatre. You come back here after.</p>
+      className={`fixed z-overlay rounded-r3 border border-line2 bg-s2 p-3.5 text-fg shadow-[var(--shadow)] ${phone ? 'inset-x-3 bottom-[76px]' : 'bottom-5 right-5 w-[340px]'}`}>
+      <p className="text-sm font-semibold">New to WarWatch?</p>
+      <p className="mt-1 text-xs leading-normal text-fg2">Four short steps show how to read the board, the map and a theatre. You come back here after.</p>
       <div className="mt-3 flex gap-2">
-        <button onClick={start} className="tap h-9 rounded-r2 bg-sel px-3.5 text-[13px] font-medium text-selink">Take the tour</button>
-        <button onClick={later} className="tap h-9 rounded-r2 border border-line2 px-3.5 text-[13px] text-fg">Not now</button>
+        <button onClick={start} className="tap h-9 rounded-r2 bg-sel px-3.5 text-xs font-medium text-selink">Take the tour</button>
+        <button onClick={later} className="tap h-9 rounded-r2 border border-line2 px-3.5 text-xs text-fg">Not now</button>
       </div>
     </motion.aside>
   )
@@ -468,10 +469,10 @@ const ROUND = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-full af
 function RailButton({ label, hint, on, onClick, children }: { label: string; hint?: string; on?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button onClick={onClick} aria-label={hint ?? label} title={hint} aria-current={on ? 'page' : undefined}
-      className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-[3px] rounded-r2 transition-colors duration-[120ms] ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>
-      {on && <motion.i layoutId="rail" className="absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
+      className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-[3px] rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>
+      {on && <motion.i layoutId="rail" className="absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-r1 bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
       <span className="grid h-5 place-items-center" aria-hidden>{children}</span>
-      <span className="text-[11px] font-medium leading-none" aria-hidden>{label}</span>
+      <span className="text-2xs font-medium leading-none" aria-hidden>{label}</span>
     </button>
   )
 }

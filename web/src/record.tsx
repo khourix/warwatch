@@ -8,6 +8,7 @@ import { recordLine } from './views'
 import { ScoreTile, Segs, Slide, Pager, useDirection, usePager, useFit, takeIntent, useGrow, More, JumpChips, pinTop } from './pane'
 import { usePrefs, fmtTime } from './settings'
 import { StatusBar, statusRows } from './health'
+import { EASE, T } from './motion'
 
 /* Record: how WarWatch knows what it shows and how it has done. The 30-day model's checks and its forward log, shown as a test in
    progress; past events and what the tripwires and readings did before them; the tripwire record; data health; the method and
@@ -40,16 +41,16 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const st = rq.data?.health.statuses || brief.health?.statuses || {}, total = Object.values(st).reduce((a, b) => a + b, 0)
   const srcs = brief.health?.sources?.length ?? rq.data?.health.errors.length ?? 0
   const tiles = <>
-    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-[15px] font-normal text-fg3"> of 3</span></>}
+    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-md font-normal text-fg3"> of 3</span></>}
       scale={<span className="flex gap-1">{[0, 1, 2].map(i => <i key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? 'bg-fg' : 'bg-z0'}`} />)}</span>}
       meaning={brief.model.active ? 'In use: it sets the levels.' : 'Not in use: no level, colour or headline comes from it.'} /></button>
-    <button onClick={() => openAt('wires')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="When a tripwire fired, did an event follow?" figure={<>{hits}<span className="text-[15px] font-normal text-fg3"> of {eps}</span></>}
-      scale={<span className="flex h-6 items-end gap-[3px]" aria-hidden>{tells.map(x => { const e = x.record?.episodes || 0, h = x.record?.hits || 0; return <span key={x.id} title={`${wireName(x)}: ${h} of ${e}`} className="relative flex-1 rounded-[1px] bg-z0" style={{ height: `${Math.max(12, Math.min(100, e / Math.max(1, ...tells.map(t => t.record?.episodes || 0)) * 100))}%` }}><i className="absolute inset-x-0 bottom-0 rounded-[1px] bg-fg" style={{ height: e ? `${Math.max(h ? 8 : 0, h / e * 100)}%` : 0 }} /></span> })}</span>}
+    <button onClick={() => openAt('wires')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="When a tripwire fired, did an event follow?" figure={<>{hits}<span className="text-md font-normal text-fg3"> of {eps}</span></>}
+      scale={<span className="flex h-6 items-end gap-[3px]" aria-hidden>{tells.map(x => { const e = x.record?.episodes || 0, h = x.record?.hits || 0; return <span key={x.id} title={`${wireName(x)}: ${h} of ${e}`} className="relative flex-1 rounded-r1 bg-z0" style={{ height: `${Math.max(12, Math.min(100, e / Math.max(1, ...tells.map(t => t.record?.episodes || 0)) * 100))}%` }}><i className="absolute inset-x-0 bottom-0 rounded-r1 bg-fg" style={{ height: e ? `${Math.max(h ? 8 : 0, h / e * 100)}%` : 0 }} /></span> })}</span>}
       meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast." /></button>
-    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="How far along is the forward log?" figure={fw[0] ? <>{fw[0].days}<span className="text-[15px] font-normal text-fg3"> of {fw[0].need} days</span></> : '–'}
+    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="How far along is the forward log?" figure={fw[0] ? <>{fw[0].days}<span className="text-md font-normal text-fg3"> of {fw[0].need} days</span></> : '–'}
       scale={<span className="grid gap-1">{fw.slice(0, 3).map(f => <span key={f.k} className="relative block h-1.5 rounded-full bg-z0"><i className="absolute inset-y-0 left-0 rounded-full bg-fg2" style={{ width: `${Math.min(100, f.days / Math.max(1, f.read || f.need) * 100)}%` }} /></span>)}</span>}
       meaning="Forecasts written down before the outcome; the first scored report comes when the tracks fill." /></button>
-    <button onClick={() => openAt('unseen', 'blind')} className="text-left"><ScoreTile className="h-full transition-colors duration-[120ms] hover:border-line2" q="Is the data holding up today?" figure={<>{st.ok || 0}<span className="text-[15px] font-normal text-fg3"> of {total} scoring</span></>}
+    <button onClick={() => openAt('unseen', 'blind')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="Is the data holding up today?" figure={<>{st.ok || 0}<span className="text-md font-normal text-fg3"> of {total} scored</span></>}
       scale={total ? <StatusBar st={st} /> : undefined}
       meaning={srcs ? `${srcs} ${srcs === 1 ? 'source' : 'sources'} reported a problem this run; the next run tries again.` : 'No source reported a problem this run.'} /></button>
   </>
@@ -58,8 +59,8 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   if (phone) return (
     <Flow.Provider value>
       <div className="pb-4">
-        <div className="px-3 pt-3"><h1 className="text-[22px] font-semibold leading-none tracking-[-0.028em]">Record</h1>
-          <p className="mt-1.5 font-serif text-[15px] leading-[1.35] text-fg2">How WarWatch knows what it shows, and how it has done.</p></div>
+        <div className="px-3 pt-3"><h1 className="text-lg font-semibold leading-none tracking-tighter">Record</h1>
+          <p className="mt-1.5 font-serif text-md leading-snug text-fg2">How WarWatch knows what it shows, and how it has done.</p></div>
         <div className="mt-2"><JumpChips label="Parts of Record" items={[['rp-card', 'Scorecard'], ['rp-past', 'Events'], ['rp-wires', 'Tripwires'], ['rp-unseen', 'Cannot see']]} /></div>
         <div className="px-3">
           <section id="rp-card" aria-label="Scorecard" className="pt-3" onClickCapture={e => { const b = (e.target as HTMLElement).closest('button'); if (!b || !b.parentElement?.hasAttribute('data-tiles')) return; e.stopPropagation(); const i = [...b.parentElement.children].indexOf(b); jumpTo(['rp-model', 'rp-wires', 'rp-model', 'rp-unseen'][i]) }}>
@@ -68,11 +69,11 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           </section>
           {rq.isPending ? <Shape kind="rows" n={6} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} retry={() => rq.refetch()} className="my-3" /> : <>
             <div id="rp-past"><Past brief={brief} past={rq.data.past} go={go} /></div>
-            <details id="rp-model" className={`${card} mt-3 px-4 py-2.5`}><summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-medium text-fg">The model's checks and the forward log</summary><ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} /></details>
+            <details id="rp-model" className={`${card} mt-3 px-4 py-2.5`}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">The model's checks and the forward log</summary><ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} /></details>
           </>}
           <div id="rp-wires"><TripwireRecord brief={brief} /></div>
           {rq.data && <div id="rp-unseen"><Unseen brief={brief} rec={rq.data} go={go} />
-            <details className={`${card} mt-3 px-4 py-2.5`}><summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-medium text-fg">How it works</summary><Method brief={brief} rec={rq.data} /></details></div>}
+            <details className={`${card} mt-3 px-4 py-2.5`}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">How it works</summary><Method brief={brief} rec={rq.data} /></details></div>}
           <Door to={{ v: 'glossary' }} go={go} label="The Guide" sub="How to read WarWatch, its words and its sources" />
         </div>
       </div>
@@ -89,8 +90,8 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   return (
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
       <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className={`font-semibold leading-none tracking-[-0.028em] ${phone ? 'text-[22px]' : 'text-[27px]'}`}>Record</h1>
-        {!phone && <p className="font-serif text-[16px] text-fg2">How WarWatch knows what it shows, and how it has done.</p>}
+        <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Record</h1>
+        {!phone && <p className="font-serif text-md text-fg2">How WarWatch knows what it shows, and how it has done.</p>}
       </div>
       {phone && <Segs label="Show" value={cards ? 'card' : 'more'} onChange={k => setCards(k === 'card')} items={[['card', 'Scorecard'], ['more', 'The detail']]} className="mt-2.5 w-full" />}
       {(!phone || cards) && <div className={`mt-3 grid shrink-0 gap-2.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>}
@@ -112,8 +113,8 @@ function Part({ id, title, lede, children, aside, scroll = true }: { id: string;
   return (
     <section aria-labelledby={id} className={flow ? 'flex flex-col pt-5' : `flex h-full min-h-0 flex-col pt-3 ${scroll ? 'scroll-thin overflow-y-auto pb-3' : 'pb-2'}`}>
       <div className="mb-2 flex shrink-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={id} className={flow ? 'w-full text-[16px] font-semibold tracking-[-0.01em] text-fg' : 'sr-only'}>{title}</h2>
-        {lede && <p className="max-w-[860px] text-[12.5px] leading-[1.5] text-fg2">{lede}</p>}{aside && <span className="text-[12px] text-fg3">{aside}</span>}
+        <h2 id={id} className={flow ? 'w-full text-md font-semibold tracking-tight text-fg' : 'sr-only'}>{title}</h2>
+        {lede && <p className="max-w-[860px] text-xs leading-normal text-fg2">{lede}</p>}{aside && <span className="text-2xs text-fg3">{aside}</span>}
       </div>
       {children}
     </section>
@@ -130,11 +131,11 @@ function GateLine({ lo, hi, v, band, at, label, fmt, name }: { lo: number; hi: n
       <div className="relative h-[34px]">
         <span className="absolute inset-x-0 top-[22px] h-px bg-line2" />
         <span className="absolute top-[12px] h-[21px] w-px bg-fg2" style={{ left: `${X(at)}%` }} />
-        <span className="absolute top-0 whitespace-nowrap font-mono text-[11px] leading-none text-fg2" style={{ left: `${X(at)}%`, transform: X(at) > 70 ? 'translateX(-100%)' : X(at) < 15 ? 'none' : 'translateX(-50%)' }}>{label}</span>
-        {band && <motion.span className="absolute top-[19px] h-[7px] rounded-full bg-[color-mix(in_oklab,var(--fg3)_45%,transparent)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .2 }} style={{ left: `${X(band[0])}%`, width: `${X(band[1]) - X(band[0])}%` }} />}
+        <span className="absolute top-0 whitespace-nowrap font-mono text-2xs leading-none text-fg2" style={{ left: `${X(at)}%`, transform: X(at) > 70 ? 'translateX(-100%)' : X(at) < 15 ? 'none' : 'translateX(-50%)' }}>{label}</span>
+        {band && <motion.span className="absolute top-[19px] h-[7px] rounded-full bg-[color-mix(in_oklab,var(--fg3)_45%,transparent)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: T.arrive }} style={{ left: `${X(band[0])}%`, width: `${X(band[1]) - X(band[0])}%` }} />}
         <span className="absolute top-[17px] h-[11px] w-[11px] -translate-x-1/2 rounded-full border-2 border-s1 bg-fg" style={{ left: `${X(v)}%` }} />
       </div>
-      <div className="flex justify-between font-mono text-[11px] text-fg2" aria-hidden><span>{fmt(lo)}</span><span>{fmt(hi)}</span></div>
+      <div className="flex justify-between font-mono text-2xs text-fg2" aria-hidden><span>{fmt(lo)}</span><span>{fmt(hi)}</span></div>
     </div>
   )
 }
@@ -168,32 +169,32 @@ function ModelTest({ brief, rec, pending, failed }: { brief: Brief; rec?: Record
     <Part id="rec-model" title={active ? 'The 30-day chance, in use and still scored' : 'The 30-day chance, a test in progress'}
       lede={active ? 'The 30-day model passed its three checks at its last monthly refit, so it sets the levels. Its forecasts are also written to the forward log before anything happens, the harder test still to come.'
         : `WarWatch has a model that gives each theatre a chance of a qualifying event in the next 30 days. It is switched on only if it passes its three checks at a monthly refit. ${g ? 'It has not passed them' : 'Its checks have not been run yet'}, so the app does not use it: no level, colour or headline comes from it. Here is where the test stands.`}>
-      {!g ? <p className={`${card} px-4 py-3 text-[13px] text-fg2`}>{gatesSentence(null, active)} No check results are in this data run.</p> : <>
+      {!g ? <p className={`${card} px-4 py-3 text-xs text-fg2`}>{gatesSentence(null, active)} No check results are in this data run.</p> : <>
         <div className={`${card} flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3`}>
-          <span className="inline-flex shrink-0 items-center rounded-full border border-line2 px-2.5 py-[3px] text-[12px] font-medium text-fg">{active ? 'In use' : 'Not in use'}</span>
-          <p className="min-w-[220px] flex-1 text-[13px] leading-[1.45] text-fg"><span className="num">{n} of 3</span> checks passed. {gatesSentence(g, active)}</p>
-          <p className="w-full text-[11.5px] text-fg2">Model {brief.model.version}{brief.model.fitted ? `, refitted ${shortDate(brief.model.fitted)}` : ''}. It is refitted and checked again every month.</p>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-line2 px-2.5 py-[3px] text-2xs font-medium text-fg">{active ? 'In use' : 'Not in use'}</span>
+          <p className="min-w-[220px] flex-1 text-xs leading-normal text-fg"><span className="num">{n} of 3</span> checks passed. {gatesSentence(g, active)}</p>
+          <p className="w-full text-2xs text-fg2">Model {brief.model.version}{brief.model.fitted ? `, refitted ${shortDate(brief.model.fitted)}` : ''}. It is refitted and checked again every month.</p>
         </div>
         <ul className="mt-3 grid gap-3 lg:grid-cols-3">
           {checks.map((c, i) => (
             <motion.li key={i} {...listAnim(i)} className={`${card} px-4 pb-3 pt-3.5`}>
-              <div className="flex items-center gap-2 text-[12px] font-medium text-fg">
+              <div className="flex items-center gap-2 text-2xs font-medium text-fg">
                 <span className="grid h-5 w-5 place-items-center rounded-full border border-line2" aria-hidden>{c.ok ? <Check size={12} strokeWidth={2.6} /> : <CircleDashed size={12} strokeWidth={2} />}</span>
                 {c.ok ? 'Passed' : c.ok === false ? 'Not passed' : 'Not run'}
               </div>
-              <h3 className="mt-2 text-[14px] font-medium leading-[1.3] text-fg">{c.title}</h3>
-              <p className="mt-1 text-[12.5px] leading-[1.45] text-fg2">{c.text}</p>
+              <h3 className="mt-2 text-sm font-medium leading-snug text-fg">{c.title}</h3>
+              <p className="mt-1 text-xs leading-normal text-fg2">{c.text}</p>
               {c.line}
             </motion.li>))}
         </ul>
       </>}
       <div className={`${card} mt-3 px-4 py-3.5`}>
-        <h3 className="text-[14px] font-medium text-fg"><Explain k="forward">The forward log</Explain></h3>
-        <p className="mt-1 max-w-[680px] text-[12.5px] leading-[1.45] text-fg2">Every day each forecast is written to a log before its outcome is known, and each line carries a fingerprint of the one before, so it cannot be changed afterwards. A forecast counts once its own horizon has passed{horizons(fw)} and the event list has caught up{fw[0] ? `, so a target gets its first scored report after ${fw[0].need} counted days${fw[0].read ? ` and its full read after ${fw[0].read}` : ''}` : ''}. This is the planned harder test, on forecasts nobody could tune after the fact. It does not switch the model on today: the monthly refit's three checks do.</p>
-        {pending ? <Skeleton lines={3} /> : !fw.length ? <p className="mt-2 text-[12.5px] text-fg2">{failed ? 'The forward log could not be loaded; the error is below.'
+        <h3 className="text-sm font-medium text-fg"><Explain k="forward">The forward log</Explain></h3>
+        <p className="mt-1 max-w-[680px] text-xs leading-normal text-fg2">Every day each forecast is written to a log before its outcome is known, and each line carries a fingerprint of the one before, so it cannot be changed afterwards. A forecast counts once its own horizon has passed{horizons(fw)} and the event list has caught up{fw[0] ? `, so a target gets its first scored report after ${fw[0].need} counted days${fw[0].read ? ` and its full read after ${fw[0].read}` : ''}` : ''}. This is the planned harder test, on forecasts nobody could tune after the fact. It does not switch the model on today: the monthly refit's three checks do.</p>
+        {pending ? <Skeleton lines={3} /> : !fw.length ? <p className="mt-2 text-xs text-fg2">{failed ? 'The forward log could not be loaded; the error is below.'
             : bad.length ? `The forward log could not be read in this data run. The reason given: ${why}.` : 'The forward log is not in this data run.'}</p>
           : <><ul className="mt-1">{fw.map(f => <ForwardRow key={f.k} f={f} />)}</ul>
-            {bad.length > 0 && <p className="mt-2 text-[12.5px] text-fg2">The log for {bad.map(f => f.name || f.k).join(', ')} could not be read in this data run. The reason given: {why}.</p>}</>}
+            {bad.length > 0 && <p className="mt-2 text-xs text-fg2">The log for {bad.map(f => f.name || f.k).join(', ')} could not be read in this data run. The reason given: {why}.</p>}</>}
       </div>
     </Part>
   )
@@ -215,15 +216,15 @@ function ForwardRow({ f }: { f: Forward }) {
   return (
     <li className="border-t border-line py-3 first:border-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="text-[13px] text-fg">{targetName(f)}<span className="text-fg2">, {role}</span></span>
-        <span className="num text-[12.5px] text-fg">{f.days} of {f.need} days</span>
+        <span className="text-xs text-fg">{targetName(f)}<span className="text-fg2">, {role}</span></span>
+        <span className="num text-xs text-fg">{f.days} of {f.need} days</span>
       </div>
       <div className="relative mt-2 h-1.5 rounded-full bg-z0" role="img" aria-label={`${f.days} counted days. The first report comes at ${f.need}${f.read ? `, the full read at ${f.read}` : ''}.`}>
-        <motion.i className="absolute inset-y-0 left-0 rounded-full bg-fg2" initial={{ width: 0 }} animate={{ width: `${f.days ? Math.max(1, pct(f.days)) : 0}%` }} transition={{ duration: .22, ease: [.2, .8, .2, 1] }} />
+        <motion.i className="absolute inset-0 origin-left rounded-full bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: (f.days ? Math.max(1, pct(f.days)) : 0) / 100 }} transition={{ duration: T.arrive, ease: EASE }} />
         {f.read && f.read > f.need && <i className="absolute -inset-y-1 w-px bg-fg3" style={{ left: `${pct(f.need)}%` }} />}
       </div>
-      {f.read && f.read > f.need && <div className="relative mt-1 h-3 font-mono text-[11px] text-fg2" aria-hidden><span className="absolute -translate-x-1/2" style={{ left: `${pct(f.need)}%` }}>{f.need}</span><span className="absolute right-0">{f.read}</span></div>}
-      <p className="mt-1.5 text-[11.5px] leading-[1.45] text-fg2">
+      {f.read && f.read > f.need && <div className="relative mt-1 h-3 font-mono text-2xs text-fg2" aria-hidden><span className="absolute -translate-x-1/2" style={{ left: `${pct(f.need)}%` }}>{f.need}</span><span className="absolute right-0">{f.read}</span></div>}
+      <p className="mt-1.5 text-2xs leading-normal text-fg2">
         {f.logged} {f.logged === 1 ? 'day' : 'days'} of forecasts logged{f.first ? ` since ${shortDate(f.first)}` : ''}; outcomes known to {shortDate(f.through)}.{' '}
         {f.days === 0 ? `None has been counted yet, because the outcomes are not known ${horizon(f)} days past any of them.` : ''}
         {f.chain === false ? ' The log\'s chain is broken, so its record cannot be trusted until it is checked.' : ''}
@@ -243,11 +244,11 @@ function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go })
   return (
     <Part id="rec-past" title="Before past events" scroll={false} aside={<span className="flex items-center gap-3">{brief.eventsThrough ? `Event list complete to ${shortDate(brief.eventsThrough)}` : ''}{!flow && <Pager {...p} label="events" keys />}</span>}
       lede={<>The newest events WarWatch is tested on, and what came before each in that theatre: the <Explain k="tripwire">tripwires</Explain> that started firing in the 7 days before, and each <Explain k="group">signal group</Explain>'s highest reading that week.</>}>
-      {!past ? <p className={`${card} px-4 py-3 text-[13px] text-fg2`}>This list is not in this data run.</p>
-        : !list.length ? <p className={`${card} px-4 py-3 text-[13px] text-fg2`}>No labelled event is in this data run.</p>
+      {!past ? <p className={`${card} px-4 py-3 text-xs text-fg2`}>This list is not in this data run.</p>
+        : !list.length ? <p className={`${card} px-4 py-3 text-xs text-fg2`}>No labelled event is in this data run.</p>
         : <ol ref={flow ? undefined : box} className={`${card} px-4 ${flow ? '' : 'min-h-0 flex-1 overflow-hidden'}`}>{(flow ? gr.shown : p.slice).map((e, i) => <PastRow key={i} e={e} name={name(e.theatre)} site={(e.site || '').split(';').filter(x => x && x !== e.theatre).map(name)} go={go} />)}</ol>}
       {flow && <More more={gr.more} step={gr.step} onClick={gr.grow} label="events" />}
-      {list.length > 0 && (flow ? <details className="mt-2 text-[11px] leading-[1.45] text-fg3"><summary className="flex min-h-11 cursor-pointer items-center text-[12px] text-fg2">How this list is built</summary><p>Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p></details> : <p className="mt-2 shrink-0 text-[11px] leading-[1.45] text-fg3">Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p>)}
+      {list.length > 0 && (flow ? <details className="mt-2 text-2xs leading-normal text-fg3"><summary className="flex min-h-11 cursor-pointer items-center text-2xs text-fg2">How this list is built</summary><p>Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p></details> : <p className="mt-2 shrink-0 text-2xs leading-normal text-fg3">Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60 days, so older events show the tripwires alone. They use the data as it stands today, including figures published or revised after the event. A tripwire counts when its replay on the stored history covers that date. An event that struck another theatre's ground is listed under the theatre that acted, with where it struck; the tripwire record counts it in both.</p>)}
     </Part>
   )
 }
@@ -260,14 +261,14 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
   const top = held.length ? held.reduce((a, b) => (e.groups[b]! > e.groups[a]! ? b : a)) : null
   return (
     <li className="grid min-h-[104px] grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-line py-2.5 first:border-0 max-[420px]:grid-cols-1 max-[420px]:gap-1">
-      <span className="num font-mono text-[11.5px] leading-[1.6] text-fg2">{shortDate(e.date)}{e.date.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ` ${e.date.slice(0, 4)}` : ''}</span>
+      <span className="num font-mono text-2xs leading-normal text-fg2">{shortDate(e.date)}{e.date.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ` ${e.date.slice(0, 4)}` : ''}</span>
       <div className="min-w-0">
-        <p className="text-[13px] leading-[1.4] text-fg"><Lnk to={{ v: 'theatre', id: e.theatre }} go={go} className="font-medium hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{name}</Lnk>{site.length > 0 && <span className="text-fg2">, in {site.join(' and ')}</span>} · {e.text}</p>
-        <p className="mt-1 text-[12px] leading-[1.45] text-fg2">{wires}</p>
+        <p className="text-xs leading-normal text-fg"><Lnk to={{ v: 'theatre', id: e.theatre }} go={go} className="font-medium hover:underline hover:decoration-line2 hover:underline-offset-[3px]">{name}</Lnk>{site.length > 0 && <span className="text-fg2">, in {site.join(' and ')}</span>} · {e.text}</p>
+        <p className="mt-1 text-2xs leading-normal text-fg2">{wires}</p>
         {top ? <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="grid w-[86px] grid-cols-5 gap-0.5" aria-hidden title={GROUPS.map(g => `${g} ${e.groups[g] == null ? 'no reading' : stepFixed(e.groups[g]!)}`).join(' · ')}>
-            {GROUPS.map(g => <i key={g} className="h-3 rounded-[2px]" style={{ background: groupTone(e.groups[g]) }} />)}</span>
-          <span className="text-[12px] text-fg2">Highest that week: {top} <span className="num text-fg">{stepFixed(e.groups[top]!)}</span> SD<span className="sr-only">. {GROUPS.map(g => `${g} ${e.groups[g] == null ? 'no reading' : stepFixed(e.groups[g]!)}`).join(', ')}.</span></span>
+            {GROUPS.map(g => <i key={g} className="h-3 rounded-r1" style={{ background: groupTone(e.groups[g]) }} />)}</span>
+          <span className="text-2xs text-fg2">Highest that week: {top} <span className="num text-fg">{stepFixed(e.groups[top]!)}</span> SD<span className="sr-only">. {GROUPS.map(g => `${g} ${e.groups[g] == null ? 'no reading' : stepFixed(e.groups[g]!)}`).join(', ')}.</span></span>
         </div> : null}
       </div>
     </li>
@@ -284,18 +285,18 @@ function TripwireRecord({ brief }: { brief: Brief }) {
   return (
     <Part id="rec-wires" title="The tripwire record" lede={<>Each <Explain k="tripwire">tripwire</Explain> replayed on the stored history of every theatre it watches. Most firings were not followed by an event: a lit tripwire is a reason to look closer, not a forecast.</>}>
       {q.isPending ? <Shape kind="rows" n={6} /> : q.isError && !q.data ? <Failed what="the tripwire record" error={q.error} retry={() => q.refetch()} className="my-3" /> : (
-        flow ? <ul className="grid grid-cols-2 gap-2 @min-[600px]:grid-cols-3"><li className="col-span-2 text-[12px] text-fg3 @min-[600px]:col-span-3">Firings followed by an event within 7 days, of all firings</li>{tells.map(x => { const r = x.record; return (
-          <li key={x.id} className={`${card} flex min-h-11 items-center justify-between gap-2 px-3 py-1.5`}><b className="min-w-0 text-[13px] font-medium leading-[1.2] text-fg">{wireName(x)}</b>
-            <span className="num shrink-0 text-[12px] text-fg2" aria-label={!r || r.episodes == null ? 'new, no record yet' : `${r.hits ?? 0} of ${r.episodes} firings followed by an event`}>{!r || r.episodes == null ? 'new' : <><span className="text-fg">{r.hits ?? 0}</span>/{r.episodes}</>}</span></li>) })}
+        flow ? <ul className="grid grid-cols-2 gap-2 @min-[600px]:grid-cols-3"><li className="col-span-2 text-2xs text-fg3 @min-[600px]:col-span-3">Firings followed by an event within 7 days, of all firings</li>{tells.map(x => { const r = x.record; return (
+          <li key={x.id} className={`${card} flex min-h-11 items-center justify-between gap-2 px-3 py-1.5`}><b className="min-w-0 text-xs font-medium leading-tight text-fg">{wireName(x)}</b>
+            <span className="num shrink-0 text-2xs text-fg2" aria-label={!r || r.episodes == null ? 'new, no record yet' : `${r.hits ?? 0} of ${r.episodes} firings followed by an event`}>{!r || r.episodes == null ? 'new' : <><span className="text-fg">{r.hits ?? 0}</span>/{r.episodes}</>}</span></li>) })}
 </ul> :
         <div className={`${card} px-4`}>
           <ul className="grid gap-x-6 min-[900px]:grid-cols-2">{tells.map(x => (
             <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2 max-[520px]:grid-cols-1 min-[900px]:[&:nth-child(-n+2)]:border-0 first:border-0">
-              <span className="min-w-0"><b className="block text-[13px] font-medium text-fg">{wireName(x)}</b><span className="block text-[12px] leading-[1.4] text-fg2">{recordLine(x)}</span></span>
-              <span className="num text-[12px] text-fg2 max-[520px]:mt-0.5">{x.record?.events ? <>Before <span className="text-fg">{x.record.caught ?? 0}</span> of {x.record.events} past events</> : 'No events in its span'}</span>
+              <span className="min-w-0"><b className="block text-xs font-medium text-fg">{wireName(x)}</b><span className="block text-2xs leading-normal text-fg2">{recordLine(x)}</span></span>
+              <span className="num text-2xs text-fg2 max-[520px]:mt-0.5">{x.record?.events ? <>Before <span className="text-fg">{x.record.caught ?? 0}</span> of {x.record.events} past events</> : 'No events in its span'}</span>
             </li>))}
           </ul>
-          {eps > 0 && <p className="border-t border-line py-2.5 text-[12px] text-fg2"><span className="num text-fg">{hits}</span> of <span className="num">{eps}</span> firings, across all of them, were followed by an event within 7 days.</p>}
+          {eps > 0 && <p className="border-t border-line py-2.5 text-2xs text-fg2"><span className="num text-fg">{hits}</span> of <span className="num">{eps}</span> firings, across all of them, were followed by an event within 7 days.</p>}
         </div>)}
     </Part>
   )
@@ -329,24 +330,24 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
     <Part id="rec-health" title="What WarWatch cannot see, and data health" lede="What the data does not reach, then how the sources held up at the last run." aside={<>As of the run at <span className="num">{fmtTime(parseGen(brief.generated), prefs.tz)}</span></>}>
       {rec.health.unavailable.length > 0 && <div className={`${card} mb-3 px-4 py-2`}>
         <ul className="grid gap-x-6 lg:grid-cols-2">{rec.health.unavailable.map((u, i) => <li key={i} className={`border-t border-line lg:[&:nth-child(-n+2)]:border-0 first:border-0 ${flow ? '' : 'py-2'}`}>{flow
-          ? <details><summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium text-fg">{u.n}</summary><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-fg2">{u.w}</span></details>
-          : <><b className="block text-[13px] font-medium text-fg">{u.n}</b><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-fg2">{u.w}</span></>}</li>)}</ul>
+          ? <details><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-fg">{u.n}</summary><span className="mt-0.5 block text-xs leading-normal text-fg2">{u.w}</span></details>
+          : <><b className="block text-xs font-medium text-fg">{u.n}</b><span className="mt-0.5 block text-xs leading-normal text-fg2">{u.w}</span></>}</li>)}</ul>
       </div>}
       {(() => { const health = <div className="grid gap-3 lg:grid-cols-2">
         <div className={`${card} px-4 py-3.5`}>
-          <h3 className="text-[14px] font-medium text-fg"><span className="num">{st.ok || 0}</span> of <span className="num">{total}</span> signals are scoring</h3>
+          <h3 className="text-sm font-medium text-fg"><span className="num">{st.ok || 0}</span> of <span className="num">{total}</span> signals are scored</h3>
           <div className="mt-3"><StatusBar st={st} /></div>
-          <dl className="mt-2">{statusRows(st).map(([k, label, n]) => <div key={k} className="flex justify-between gap-3 border-t border-line py-1.5 text-[12.5px] first:border-0"><dt className="text-fg2">{label}</dt><dd className="num text-fg">{n}</dd></div>)}</dl>
-          {stale.length > 0 && <p className="mt-1.5 text-[11.5px] leading-[1.45] text-fg2">{stale.length} {stale.length === 1 ? 'signal shows' : 'signals show'} the last good copy.{held > 0 && ` ${held} of them ${held === 1 ? 'is' : 'are'} recent enough to count.`}{expired > 0 && ` ${expired} ${expired === 1 ? 'is' : 'are'} too old, counted as failed and kept out of the score.`} <Lnk to={{ v: 'signals' }} go={go} className="lnk">Open Signals</Lnk></p>}
+          <dl className="mt-2">{statusRows(st).map(([k, label, n]) => <div key={k} className="flex justify-between gap-3 border-t border-line py-1.5 text-xs first:border-0"><dt className="text-fg2">{label}</dt><dd className="num text-fg">{n}</dd></div>)}</dl>
+          {stale.length > 0 && <p className="mt-1.5 text-2xs leading-normal text-fg2">{stale.length} {stale.length === 1 ? 'signal shows' : 'signals show'} the last good copy.{held > 0 && ` ${held} of them ${held === 1 ? 'is' : 'are'} recent enough to count.`}{expired > 0 && ` ${expired} ${expired === 1 ? 'is' : 'are'} too old, counted as failed and kept out of the score.`} <Lnk to={{ v: 'signals' }} go={go} className="lnk">Open Signals</Lnk></p>}
         </div>
         <div className={`${card} px-4 py-3.5`}>
-          <h3 className="text-[14px] font-medium text-fg">{sources.length ? `${sources.length} ${sources.length === 1 ? 'source' : 'sources'} reported a problem this run` : 'No source reported a problem this run'}</h3>
-          {sources.length > 0 && <ul className="mt-2">{sources.map((s, i) => <li key={i} className="border-t border-line py-2 text-[12.5px] leading-[1.45] first:border-0"><b className="font-medium text-fg">{s.source || 'Unnamed source'}</b><span className="block text-fg2">{s.why}</span></li>)}</ul>}
-          <p className="mt-2 text-[11.5px] text-fg2">The next run tries every source again.</p>
+          <h3 className="text-sm font-medium text-fg">{sources.length ? `${sources.length} ${sources.length === 1 ? 'source' : 'sources'} reported a problem this run` : 'No source reported a problem this run'}</h3>
+          {sources.length > 0 && <ul className="mt-2">{sources.map((s, i) => <li key={i} className="border-t border-line py-2 text-xs leading-normal first:border-0"><b className="font-medium text-fg">{s.source || 'Unnamed source'}</b><span className="block text-fg2">{s.why}</span></li>)}</ul>}
+          <p className="mt-2 text-2xs text-fg2">The next run tries every source again.</p>
         </div>
       </div>
       /* the phone keeps the run's data health one tap away, so the page stays near three screens */
-      return flow ? <details className={`${card} px-4 py-2.5`}><summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-[14px] font-medium text-fg">Data health at the last run<span className="num text-[12.5px] font-normal text-fg2">{st.ok || 0} of {total} scoring</span></summary>{health}</details> : health })()}
+      return flow ? <details className={`${card} px-4 py-2.5`}><summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-medium text-fg">Data health at the last run<span className="num text-xs font-normal text-fg2">{st.ok || 0} of {total} scoring</span></summary>{health}</details> : health })()}
     </Part>
   )
 }
@@ -367,18 +368,18 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
       <div className="grid gap-3 lg:grid-cols-2">
         <ol className={`${card} px-4 py-1`}>
           {steps.map(([a, b], i) => <li key={i} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2 border-t border-line py-2.5 first:border-0">
-            <span className="num font-mono text-[11.5px] leading-[1.6] text-fg2">{i + 1}</span>
-            <span><b className="block text-[13px] font-medium text-fg">{a}</b><span className="mt-0.5 block text-[12.5px] leading-[1.5] text-fg2">{b}</span></span></li>)}
+            <span className="num font-mono text-2xs leading-normal text-fg2">{i + 1}</span>
+            <span><b className="block text-xs font-medium text-fg">{a}</b><span className="mt-0.5 block text-xs leading-normal text-fg2">{b}</span></span></li>)}
         </ol>
         <div className={`${card} px-4 py-1`}>
-          <h3 className="pb-1 pt-2.5 text-[14px] font-medium text-fg">Sources and when they update</h3>
+          <h3 className="pb-1 pt-2.5 text-sm font-medium text-fg">Sources and when they update</h3>
           <ul>{rec.health.updates.map((u, i) => <li key={i} className="border-t border-line py-2.5">
-            <div className="flex flex-wrap justify-between gap-x-3 text-[12.5px]"><b className="font-medium text-fg">{u.s}</b><span className="text-fg2">{u.e}</span></div>
-            <p className="mt-0.5 text-[12px] leading-[1.45] text-fg2">{u.l}</p></li>)}
+            <div className="flex flex-wrap justify-between gap-x-3 text-xs"><b className="font-medium text-fg">{u.s}</b><span className="text-fg2">{u.e}</span></div>
+            <p className="mt-0.5 text-2xs leading-normal text-fg2">{u.l}</p></li>)}
           </ul>
         </div>
       </div>
-      <p className="mt-3 text-[12.5px] text-fg2">Read further: <a className="lnk" href="https://github.com/khourix/warwatch/blob/main/docs/METHODOLOGY.md" target="_blank" rel="noreferrer">METHODOLOGY.md</a>, <a className="lnk" href="https://github.com/khourix/warwatch/blob/main/docs/MODEL.md" target="_blank" rel="noreferrer">MODEL.md</a> and <a className="lnk" href="https://github.com/khourix/warwatch/blob/main/docs/BACKTEST_SUMMARY.md" target="_blank" rel="noreferrer">the backtest in plain words</a>.</p>
+      <p className="mt-3 text-xs text-fg2">Read further: <a className="lnk" href="https://github.com/khourix/warwatch/blob/main/docs/METHODOLOGY.md" target="_blank" rel="noreferrer">METHODOLOGY.md</a>, <a className="lnk" href="https://github.com/khourix/warwatch/blob/main/docs/MODEL.md" target="_blank" rel="noreferrer">MODEL.md</a> and <a className="lnk" href="https://github.com/khourix/warwatch/blob/main/docs/BACKTEST_SUMMARY.md" target="_blank" rel="noreferrer">the backtest in plain words</a>.</p>
     </Part>
   )
 }

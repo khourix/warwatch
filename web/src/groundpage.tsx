@@ -48,21 +48,21 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
   const ths = useMemo(() => brief.theatres.map(t => [t.id, short(t.name), bases.filter(b => b.theatres.includes(t.id)).length] as const).filter(x => x[2] > 0), [brief, bases])
   const nChecks = useMemo(() => new Set((live?.fires || []).filter(x => x.images?.a).map(x => x.images!.a)).size, [live])
   const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num font-normal">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num font-normal">{nChecks}</span></>]]} />
-  const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 pointer-coarse:h-11 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-[12.5px] text-fg">
+  const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 pointer-coarse:h-11 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-xs text-fg">
     <option value="all">All theatres</option>{ths.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
   const curB = order.find(b => b.id === cur)
   const pane = cur && <BasePeek id={cur} mb={curB} go={go} place={CHANGED.includes(curB?.state || '') ? `Changed, ${changed.findIndex(b => b.id === cur) + 1} of ${changed.length}` : `${at + 1} of ${order.length}`} prev={() => step(-1)} next={() => step(1)} />
   const sheet = <div className="flex min-h-0 flex-1 flex-col gap-3">
     {changed.length > 0 && !f && <section aria-label="Changed on radar" className="shrink-0">
-      <div className="mb-2 flex items-baseline justify-between gap-3"><h2 className="eyebrow">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2><span className="text-[11.5px] text-fg3">ring colour is the state · the picked base opens {phone ? 'over the sheet' : 'on the right'}</span></div>
+      <div className="mb-2 flex items-baseline justify-between gap-3"><h2 className="eyebrow">Changed on radar <b className="ml-1 text-fg">{changed.length}</b></h2><span className="text-2xs text-fg3">ring colour is the state · the picked base opens {phone ? 'over the sheet' : 'on the right'}</span></div>
       <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">{changed.map(b => <li key={b.id} className="w-[76px] shrink-0">
         <button onClick={() => setPick(b.id)} aria-pressed={cur === b.id} className="group block w-full text-left">
           <span className="block aspect-square overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}${cur === b.id ? ', 0 0 0 4px var(--sel)' : ''}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
-          <span className={`mt-1.5 block text-[11.5px] leading-[1.2] ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}>{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
+          <span className={`mt-1.5 block text-2xs leading-tight ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}>{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
         </button></li>)}</ul>
     </section>}
     <section aria-label={`All ${shown.length} by theatre`} className="flex min-h-0 flex-1 flex-col border-t border-line pt-2.5">
-      <div className="mb-2 flex shrink-0 items-baseline justify-between gap-3"><h2 className="eyebrow">All {shown.length} by theatre</h2><span className="flex items-center gap-3 text-[11.5px] text-fg3"><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[2px] bg-s3" />usual</span><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[2px] border border-dashed border-line2" />no recent pass</span></span></div>
+      <div className="mb-2 flex shrink-0 items-baseline justify-between gap-3"><h2 className="eyebrow">All {shown.length} by theatre</h2><span className="flex items-center gap-3 text-2xs text-fg3"><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-r1 bg-s3" />usual</span><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-r1 border border-dashed border-line2" />no recent pass</span></span></div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
         <ContactSheet groups={groups.map(g => ({ label: g.label, tiles: g.tiles.map(b => ({ id: b.id, name: b.name, img: b.thumb ? asset(b.thumb) : null, ring: RING[b.state], dashed: b.state === 'nodata' || !b.thumb })) }))}
           picked={cur} onPick={id => setPick(id)} size={phone ? 24 : 26} />
@@ -77,13 +77,13 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
       {phone ? <PhoneSheet changed={f ? [] : changed} groups={groups} go={go} />
         : <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,32%)] gap-3">
           <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-3.5">{sheet}</div>
-          <aside aria-label="The picked base" className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-3.5">{pane || <p className="text-[12.5px] text-fg3">No base matches.</p>}</aside>
+          <aside aria-label="The picked base" className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-3.5">{pane || <p className="text-xs text-fg3">No base matches.</p>}</aside>
         </div>}
     </div>
   if (phone) return (
     <div className="px-3 pb-4 pt-3">
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-[22px] font-semibold leading-none tracking-[-0.028em]">Ground</h1>
+        <h1 className="text-lg font-semibold leading-none tracking-tighter">Ground</h1>
         {tabs}
         {tab === 'bases' && <span className="ml-auto">{select}</span>}
       </div>
@@ -94,9 +94,9 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
   return (
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pb-2 pt-3' : 'px-5 pb-4 pt-4'}`}>
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className={`font-semibold leading-none tracking-[-0.028em] ${phone ? 'text-[22px]' : 'text-[27px]'}`}>Ground</h1>
+        <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Ground</h1>
         {tabs}
-        {!phone && <p className="min-w-0 text-[13px] text-fg2">{tab === 'bases' ? 'Sentinel-1 radar passes most bases every two to three days.' : tab === 'heat' ? 'Unusual heat checked on a Sentinel-2 picture.' : `What the map data holds near each strait.`}</p>}
+        {!phone && <p className="min-w-0 text-xs text-fg2">{tab === 'bases' ? 'Sentinel-1 radar passes most bases every two to three days.' : tab === 'heat' ? 'Unusual heat checked on a Sentinel-2 picture.' : `What the map data holds near each strait.`}</p>}
         {tab === 'bases' && <span className="ml-auto">{select}</span>}
       </div>
       {body}
@@ -116,17 +116,17 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
         <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[600px]:grid-cols-5">{changed.map(b => <li key={b.id}>
           <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
             <span className="block aspect-[4/3] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: `0 0 0 2px ${RING[b.state]}` }}>{b.thumb && <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
-            <span className="mt-1.5 block text-[12px] leading-[1.25] text-fg">{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
+            <span className="mt-1.5 block text-2xs leading-tight text-fg">{b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}</span>
           </Lnk></li>)}</ul>
       </section>}
       <section aria-label="Every base by theatre" className="border-t border-line pt-3">
         <h2 className="eyebrow mb-2">All {groups.reduce((a, g) => a + g.tiles.length, 0)} by theatre</h2>
         <div className="grid gap-3">{groups.map(g => (
           <div key={g.id}>
-            <Lnk to={{ v: 'theatre', id: g.id, tab: 'ground' }} go={go} className="flex min-h-11 items-center justify-between gap-3 text-[13px] text-fg">
+            <Lnk to={{ v: 'theatre', id: g.id, tab: 'ground' }} go={go} className="flex min-h-11 items-center justify-between gap-3 text-xs text-fg">
               <b className="font-medium">{g.label}</b><span className="text-fg2">{g.tiles.length} {g.tiles.length === 1 ? 'base' : 'bases'} ›</span></Lnk>
             <ul className="grid grid-cols-7 gap-1.5 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">{g.tiles.slice(0, PER).map(b => <li key={b.id}>
-              <Lnk to={{ v: 'base', id: b.id }} go={go} label={b.name} className={`block aspect-square overflow-hidden rounded-[4px] ${b.state === 'nodata' || !b.thumb ? 'border border-dashed border-line2' : 'bg-s3'}`}
+              <Lnk to={{ v: 'base', id: b.id }} go={go} label={b.name} className={`block aspect-square overflow-hidden rounded-r1 ${b.state === 'nodata' || !b.thumb ? 'border border-dashed border-line2' : 'bg-s3'}`}
                 style={{ boxShadow: RING[b.state] ? `0 0 0 2px ${RING[b.state]}` : undefined }}>
                 {b.thumb && b.state !== 'nodata' && <img src={asset(b.thumb)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}
               </Lnk></li>)}</ul>
@@ -169,8 +169,8 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
   return (
     <section aria-labelledby="g-heat" className={phone ? 'flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <h2 id="g-heat" className="sr-only">Heat with a satellite picture</h2>
-      {checks.length === 0 ? <p className="mt-2 text-[12.5px] text-fg3">No unusual fire has a Sentinel-2 check in this data run.</p> : <>
-        <p className="shrink-0 max-w-[90ch] text-[12.5px] leading-[1.5] text-fg2">
+      {checks.length === 0 ? <p className="mt-2 text-xs text-fg3">No unusual fire has a Sentinel-2 check in this data run.</p> : <>
+        <p className="shrink-0 max-w-[90ch] text-xs leading-normal text-fg2">
           {plural(checks.length, 'check', 'checks')} at {plural(places, 'place', 'places')} with unusual heat ({plural(spots, 'hot spot', 'hot spots')} seen by NASA VIIRS) compare a clear Sentinel-2 picture from after the fire with one from before, where there was one: {n('scar')} {n('scar') === 1 ? 'shows' : 'show'} a <Explain k="scar">burn scar</Explain>, {n('unclear')} {n('unclear') === 1 ? 'is' : 'are'} unclear and {n('none')} {n('none') === 1 ? 'shows' : 'show'} no burn scar.
           {' '}The verdict is an automatic reading, not a person's: it measures how much ground turned dark in short-wave infrared over the central kilometre. A burn scar shows that something burned, not what caused it.</p>
         <ul ref={box} className={`mt-3 grid content-start gap-4 ${phone ? '' : 'min-h-0 flex-1 overflow-hidden'}`} style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
@@ -179,15 +179,15 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
               <li key={im.a} className="min-w-0 rounded-r3 border border-line bg-s1 p-2.5">
                 <Compare before={im.b && im.bd ? { src: im.b, date: im.bd } : null} after={{ src: im.a, date: im.ad || f.date }} what="Sentinel-2 picture" name={`${place}, ${shortDate(day)}`} className="" lazy words={['Before', 'After']} />
                 <div className="px-0.5 pt-2.5">
-                  <h3 className="flex items-start gap-1.5 text-[13px] font-medium leading-[1.3] text-fg"><Flame size={13} aria-hidden className="mt-[2px] shrink-0" style={{ color: heatColour(f.score, f.class) }} /><span className="min-w-0">{place}<span className="num font-normal text-fg2">, {shortDate(day)}</span></span></h3>
-                  <p className="num mt-0.5 text-[11.5px] text-fg3">{[th ? short(th.name) : '', first === last ? (first === day ? '' : `seen ${shortDate(first)}`) : `seen ${shortDate(first)} to ${shortDate(last)}`, `${spots > 1 ? 'strongest ' : ''}${Math.round(mw)} MW`, spots > 1 ? plural(spots, 'hot spot', 'hot spots') : f.night ? 'night' : ''].filter(Boolean).join(' · ')}</p>
-                  <p className="mt-1.5 text-[12px] leading-[1.4] text-fg"><b className="font-medium">{v}</b><span className="text-fg2">: {means}.</span></p>
-                  {f.why && <p className="mt-1 line-clamp-3 text-[11.5px] leading-[1.45] text-fg3">{plainDates(f.why)}</p>}
-                  <a href={routeHref({ v: 'map' })} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openFire(f, go) }} className="lnk mt-1.5 inline-block text-[12px]">Show it on the map</a>
+                  <h3 className="flex items-start gap-1.5 text-xs font-medium leading-snug text-fg"><Flame size={13} aria-hidden className="mt-[2px] shrink-0" style={{ color: heatColour(f.score, f.class) }} /><span className="min-w-0">{place}<span className="num font-normal text-fg2">, {shortDate(day)}</span></span></h3>
+                  <p className="num mt-0.5 text-2xs text-fg3">{[th ? short(th.name) : '', first === last ? (first === day ? '' : `seen ${shortDate(first)}`) : `seen ${shortDate(first)} to ${shortDate(last)}`, `${spots > 1 ? 'strongest ' : ''}${Math.round(mw)} MW`, spots > 1 ? plural(spots, 'hot spot', 'hot spots') : f.night ? 'night' : ''].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-1.5 text-2xs leading-normal text-fg"><b className="font-medium">{v}</b><span className="text-fg2">: {means}.</span></p>
+                  {f.why && <p className="mt-1 line-clamp-3 text-2xs leading-normal text-fg3">{plainDates(f.why)}</p>}
+                  <a href={routeHref({ v: 'map' })} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openFire(f, go) }} className="lnk mt-1.5 inline-block text-2xs">Show it on the map</a>
                 </div>
               </li>) })}
         </ul>
-        <div className="mt-2 flex shrink-0 items-center justify-between gap-3"><p className="text-[11px] text-fg3">Pictures 2.5 km across. Contains modified Copernicus Sentinel data.</p>{!phone && <Pager {...p} label="checks" keys />}</div>
+        <div className="mt-2 flex shrink-0 items-center justify-between gap-3"><p className="text-2xs text-fg3">Pictures 2.5 km across. Contains modified Copernicus Sentinel data.</p>{!phone && <Pager {...p} label="checks" keys />}</div>
       </>}
     </section>
   )
@@ -224,22 +224,22 @@ function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; 
   return (
     <section aria-labelledby="g-choke" className={phone ? 'flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <h2 id="g-choke" className="sr-only">Chokepoints</h2>
-      <p className="shrink-0 max-w-[110ch] text-[12.5px] leading-[1.5] text-fg2">What the map data holds within {fmtDist(NM, units)} of each strait or canal. These are counts now, with no usual level to compare them with yet, so none of them is marked as unusual.
-        <span className="mt-1 block text-[11.5px] text-fg3">Military and coast-guard ships: US Navy positions from USNI News (approximate, weekly) and military or law-enforcement ships heard on AIS. Dark ships and loitering carrier vessels are from Global Fishing Watch, about five days behind, and only in the waters it is asked about. Sea warnings are NGA navigational warnings. News reports are unverified.</span></p>
+      <p className="shrink-0 max-w-[110ch] text-xs leading-normal text-fg2">What the map data holds within {fmtDist(NM, units)} of each strait or canal. These are counts now, with no usual level to compare them with yet, so none of them is marked as unusual.
+        <span className="mt-1 block text-2xs text-fg3">Military and coast-guard ships: US Navy positions from USNI News (approximate, weekly) and military or law-enforcement ships heard on AIS. Dark ships and loitering carrier vessels are from Global Fishing Watch, about five days behind, and only in the waters it is asked about. Sea warnings are NGA navigational warnings. News reports are unverified.</span></p>
       <ul className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'min-h-0 flex-1 grid-cols-4 content-start overflow-y-auto'}`}>
         {rows.map(({ c, gfw, counts }) => { const th = brief.theatres.find(t => t.id === c.theatre), empty = counts.every(x => !x[0]); return (
           <li key={c.name} className="flex flex-col rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3">
-            <h3 className="text-[13.5px] font-medium text-fg">{c.name}</h3>
-            <p className="text-[11.5px] text-fg3">{th ? short(th.name) : ''}{th ? ' · ' : ''}within {fmtDist(NM, units)}</p>
-            {empty ? <p className="mt-2.5 text-[12px] text-fg3">Nothing in the map data within {fmtDist(NM, units)} now.</p>
+            <h3 className="text-sm font-medium text-fg">{c.name}</h3>
+            <p className="text-2xs text-fg3">{th ? short(th.name) : ''}{th ? ' · ' : ''}within {fmtDist(NM, units)}</p>
+            {empty ? <p className="mt-2.5 text-2xs text-fg3">Nothing in the map data within {fmtDist(NM, units)} now.</p>
               : <dl className="mt-2">{counts.map(([n, what, src]) => (
                 <div key={what} className="flex items-baseline justify-between gap-3 border-t border-line py-[5px] first:border-0">
-                  <dt className="min-w-0 text-[12px] leading-[1.3] text-fg2">{what === 'ships dark on radar' ? <Explain k="dark">ships dark on radar</Explain> : what === 'loitering carrier vessels' ? <Explain k="loiter">loitering carrier vessels</Explain> : what}{src && <span className="text-fg3"> {src}</span>}</dt>
-                  <dd className="num shrink-0 text-[15px] font-medium text-fg">{n}</dd>
+                  <dt className="min-w-0 text-2xs leading-snug text-fg2">{what === 'ships dark on radar' ? <Explain k="dark">ships dark on radar</Explain> : what === 'loitering carrier vessels' ? <Explain k="loiter">loitering carrier vessels</Explain> : what}{src && <span className="text-fg3"> {src}</span>}</dt>
+                  <dd className="num shrink-0 text-md font-medium text-fg">{n}</dd>
                 </div>))}</dl>}
-            {!gfw && <p className="mt-1.5 text-[11.5px] leading-[1.4] text-fg3">Dark ships and loitering are not covered here.</p>}
+            {!gfw && <p className="mt-1.5 text-2xs leading-normal text-fg3">Dark ships and loitering are not covered here.</p>}
             <span className="flex-1" />
-            <a href={routeHref({ v: 'map' })} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openPlace(c.ll, go) }} className="lnk mt-2 inline-flex items-center gap-1 self-start text-[12px]"><MapPin size={12} aria-hidden />Show on the map</a>
+            <a href={routeHref({ v: 'map' })} onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openPlace(c.ll, go) }} className="lnk mt-2 inline-flex items-center gap-1 self-start text-2xs"><MapPin size={12} aria-hidden />Show on the map</a>
           </li>) })}
       </ul>
     </section>

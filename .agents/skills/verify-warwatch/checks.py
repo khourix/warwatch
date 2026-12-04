@@ -342,11 +342,13 @@ WEB = os.path.join(ROOT, "web")
 
 
 def c_app_unit(r):
+    lint = sh(["node", os.path.join(WEB, "scripts", "lint-tokens.mjs")], log=os.path.join(r.ev, "app-lint-tokens.log"), cwd=WEB)
+    assert lint.returncode == 0, "raw sizes, durations, corners or layers in web/src: " + (lint.stdout.strip().splitlines() or ["?"])[0]
     p = sh(["node", "--experimental-strip-types", "--test", *sorted(glob.glob(os.path.join(WEB, "tests", "*.test.ts")))],
            log=os.path.join(r.ev, "app-unit.log"), cwd=WEB)
     passed = re.findall(r"^# pass (\d+)", p.stdout, re.M)
     assert p.returncode == 0, f"exit {p.returncode}; see app-unit.log"
-    return f"{passed[-1] if passed else '?'} app unit tests OK (addresses)"
+    return f"token lint clean; {passed[-1] if passed else '?'} app unit tests OK"
 
 
 def c_app_build(r):

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { X } from 'lucide-react'
 import { ROOT, short, type Route } from './data'
 import { useFollow, forgetFollows, permission, askPermission, permissionLine, WHERE, type Permission } from './follow'
+import { EASE, T } from './motion'
 
 /* Settings: a small sheet, not a page (theme, time, units, motion, map, the board's order). Saved in this browser only; nothing
    here changes the data. With storage blocked (a private window) every choice still works, for this visit. */
@@ -118,44 +119,44 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .15 }} onClick={onClose}>
+        <motion.div className="fixed inset-0 z-overlay flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.hover }} onClick={onClose}>
           <motion.div ref={box} role="dialog" aria-modal="true" aria-labelledby="set-h" onClick={e => e.stopPropagation()}
-            initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }} transition={{ duration: .2, ease: [.2, .8, .2, 1] }}
-            className="scroll-thin max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl border border-line2 bg-s1 px-5 pt-4 shadow-[var(--shadow)] sm:rounded-r3" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}>
-            <div className="mb-1 flex items-center justify-between"><h2 id="set-h" className="text-[17px] font-semibold">Settings</h2><button ref={first} onClick={onClose} aria-label="Close settings" className="-mr-2 grid h-11 w-11 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"><X size={17} /></button></div>
+            initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }} transition={{ duration: T.arrive, ease: EASE }}
+            className="scroll-thin max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-t-r3 border border-line2 bg-s1 px-5 pt-4 shadow-[var(--shadow)] sm:rounded-r3" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}>
+            <div className="mb-1 flex items-center justify-between"><h2 id="set-h" className="text-md font-semibold">Settings</h2><button ref={first} onClick={onClose} aria-label="Close settings" className="-mr-2 grid h-11 w-11 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"><X size={17} /></button></div>
             {/* the installed app has no Reload button of its own (proposal 33) */}
             <div className="flex items-center justify-between gap-4 border-t border-line py-3">
-              <div className="min-w-0 flex-1"><span className="block text-[13.5px] text-fg">Refresh</span><span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">Load the latest run now. WarWatch also checks every few minutes.</span></div>
-              <button onClick={() => location.reload()} className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-line px-3 text-[12.5px] text-fg hover:border-line2">Refresh</button>
+              <div className="min-w-0 flex-1"><span className="block text-sm text-fg">Refresh</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">Load the latest run now. WarWatch also checks every few minutes.</span></div>
+              <button onClick={() => location.reload()} className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-line px-3 text-xs text-fg hover:border-line2">Refresh</button>
             </div>
             {rows.map(([name, hint, k, opts]) => (
               <div key={k} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
-                <div className="min-w-[180px] flex-1"><span id={`set-${k}`} className="block text-[13.5px] text-fg">{name}</span><span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">{hint}</span></div>
-                <span className="inline-flex shrink-0 rounded-r2 border border-line p-0.5 text-[12.5px]" role="radiogroup" aria-labelledby={`set-${k}`}
+                <div className="min-w-[180px] flex-1"><span id={`set-${k}`} className="block text-sm text-fg">{name}</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">{hint}</span></div>
+                <span className="inline-flex shrink-0 rounded-r2 border border-line p-0.5 text-xs" role="radiogroup" aria-labelledby={`set-${k}`}
                   onKeyDown={e => { const i = opts.findIndex(o => o[0] === prefs[k]); const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % opts.length : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i - 1 + opts.length) % opts.length : null
                     if (to == null) return; e.preventDefault(); set({ [k]: opts[to][0] } as Partial<Prefs>); (e.currentTarget.children[to] as HTMLElement)?.focus() }}>
                   {opts.map(([v, label]) => <button key={String(v)} role="radio" aria-checked={prefs[k] === v} tabIndex={prefs[k] === v ? 0 : -1} onClick={() => set({ [k]: v } as Partial<Prefs>)}
-                    className={`min-h-9 pointer-coarse:min-h-11 rounded-[6px] px-2.5 transition-colors duration-[120ms] ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}>{label}</button>)}
+                    className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-2.5 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}>{label}</button>)}
                 </span>
               </div>
             ))}
             <div className="border-t border-line py-3"><NotifySwitch /></div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
-              <div className="min-w-[180px] flex-1"><span className="block text-[13.5px] text-fg">Wall</span><span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">Watch in large type for a spare screen, updating itself. Escape leaves it.</span></div>
-              <a href={new URL('wall/', ROOT).href} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onClose(); go({ v: 'wall' }) }} className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-[12.5px]">Open</a>
+              <div className="min-w-[180px] flex-1"><span className="block text-sm text-fg">Wall</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">Watch in large type for a spare screen, updating itself. Escape leaves it.</span></div>
+              <a href={new URL('wall/', ROOT).href} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onClose(); go({ v: 'wall' }) }} className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-xs">Open</a>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
-              <div className="min-w-[180px] flex-1"><span className="block text-[13.5px] text-fg">Classic page</span><span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">The old dashboard stays available until 7 Dec 2026.</span></div>
-              <a href={new URL('classic/', ROOT).href} className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-[12.5px]">Open</a>
+              <div className="min-w-[180px] flex-1"><span className="block text-sm text-fg">Classic page</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">The old dashboard stays available until 7 Dec 2026.</span></div>
+              <a href={new URL('classic/', ROOT).href} className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-xs">Open</a>
             </div>
             <div className="border-t border-line py-3">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="min-w-[180px] flex-1"><span className="block text-[13.5px] text-fg">What this browser remembers</span><span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">These settings, the theatres you follow and whether to notify, the map layers, your last visit, the read marks on the bell and recent searches. They stay in this browser and are never sent anywhere.</span></div>
-                {confirm ? <span className="flex gap-1.5"><button onClick={() => setConfirm(false)} className="min-h-9 rounded-r2 border border-line px-2.5 text-[12.5px] text-fg2 hover:text-fg">Keep</button>
-                  <button onClick={forget} className="min-h-9 rounded-r2 border border-sel bg-sel px-2.5 text-[12.5px] font-medium text-selink">Clear it all</button></span>
-                  : <button onClick={() => setConfirm(true)} className="min-h-9 rounded-r2 border border-line px-2.5 text-[12.5px] text-fg hover:border-line2">Clear</button>}
+                <div className="min-w-[180px] flex-1"><span className="block text-sm text-fg">What this browser remembers</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">These settings, the theatres you follow and whether to notify, the map layers, your last visit, the read marks on the bell and recent searches. They stay in this browser and are never sent anywhere.</span></div>
+                {confirm ? <span className="flex gap-1.5"><button onClick={() => setConfirm(false)} className="min-h-9 rounded-r2 border border-line px-2.5 text-xs text-fg2 hover:text-fg">Keep</button>
+                  <button onClick={forget} className="min-h-9 rounded-r2 border border-sel bg-sel px-2.5 text-xs font-medium text-selink">Clear it all</button></span>
+                  : <button onClick={() => setConfirm(true)} className="min-h-9 rounded-r2 border border-line px-2.5 text-xs text-fg hover:border-line2">Clear</button>}
               </div>
-              <p role="status" className="mt-1.5 text-[11.5px] text-fg2 empty:hidden">{cleared || ''}</p>
+              <p role="status" className="mt-1.5 text-2xs text-fg2 empty:hidden">{cleared || ''}</p>
             </div>
           </motion.div>
         </motion.div>
@@ -185,16 +186,16 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
     <div>
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <span id="notify-h" className="block text-[13.5px] text-fg">Notify me</span>
-          {!compact && <span className="mt-0.5 block text-[11.5px] leading-[1.4] text-fg2">When a theatre you follow rises to Watch or above, or a tripwire turns on there. {ids.length ? `You follow ${ids.length} ${ids.length === 1 ? 'theatre' : 'theatres'}.` : 'Follow a theatre with the pin on its row or its page.'}</span>}
+          <span id="notify-h" className="block text-sm text-fg">Notify me</span>
+          {!compact && <span className="mt-0.5 block text-2xs leading-normal text-fg2">When a theatre you follow rises to Watch or above, or a tripwire turns on there. {ids.length ? `You follow ${ids.length} ${ids.length === 1 ? 'theatre' : 'theatres'}.` : 'Follow a theatre with the pin on its row or its page.'}</span>}
         </div>
         <button role="switch" aria-checked={on} aria-labelledby="notify-h" aria-describedby={line ? 'notify-why' : undefined} onClick={flip} disabled={busy || cannot}
-          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-[120ms] after:absolute after:-inset-2 after:content-[''] disabled:opacity-50 ${on ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}>
-          <i className={`absolute top-[3px] h-5 w-5 rounded-full transition-[left] duration-[150ms] ${on ? 'left-[23px] bg-selink' : 'left-[3px] bg-fg2'}`} aria-hidden />
+          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-hover after:absolute after:-inset-2 after:content-[''] disabled:opacity-50 ${on ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}>
+          <i className={`absolute top-[3px] h-5 w-5 rounded-full transition-[left] duration-hover ${on ? 'left-[23px] bg-selink' : 'left-[3px] bg-fg2'}`} aria-hidden />
         </button>
       </div>
-      {!cannot && <p className="mt-1.5 text-[11.5px] leading-[1.4] text-fg2">{WHERE} A closed page cannot notify.</p>}
-      {line && <p id="notify-why" role="status" className="mt-1 text-[11.5px] leading-[1.4] text-fg">{line}</p>}
+      {!cannot && <p className="mt-1.5 text-2xs leading-normal text-fg2">{WHERE} A closed page cannot notify.</p>}
+      {line && <p id="notify-why" role="status" className="mt-1 text-2xs leading-normal text-fg">{line}</p>}
     </div>
   )
 }
@@ -215,13 +216,13 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
   const name = id ? names[id] || '' : ''
   return (
     <AnimatePresence>
-      {id && <motion.div ref={box} role="dialog" aria-labelledby="follow-h" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .18, ease: [.2, .8, .2, 1] }}
-        className="fixed bottom-[84px] left-1/2 z-[55] w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rounded-r3 border border-line2 bg-s1 px-4 pb-3 pt-3 shadow-[var(--shadow)] min-[900px]:bottom-6">
+      {id && <motion.div ref={box} role="dialog" aria-labelledby="follow-h" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }}
+        className="fixed bottom-[84px] left-1/2 z-overlay w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rounded-r3 border border-line2 bg-s1 px-4 pb-3 pt-3 shadow-[var(--shadow)] min-[900px]:bottom-6">
         <div className="flex items-start justify-between gap-3">
-          <h2 id="follow-h" className="text-[14px] font-medium text-fg">Following {name ? short(name) : `${ids.length} ${ids.length === 1 ? 'theatre' : 'theatres'}`}</h2>
+          <h2 id="follow-h" className="text-sm font-medium text-fg">Following {name ? short(name) : `${ids.length} ${ids.length === 1 ? 'theatre' : 'theatres'}`}</h2>
           <button onClick={close} aria-label="Close" className="-mr-2 -mt-1.5 grid h-9 w-9 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"><X size={15} /></button>
         </div>
-        <p className="mb-2.5 mt-0.5 text-[12.5px] leading-[1.45] text-fg2">It sits at the top of the board, in this browser only. You can also be notified when its level rises to Watch or above, or a tripwire turns on there.</p>
+        <p className="mb-2.5 mt-0.5 text-xs leading-normal text-fg2">It sits at the top of the board, in this browser only. You can also be notified when its level rises to Watch or above, or a tripwire turns on there.</p>
         <NotifySwitch compact />
       </motion.div>}
     </AnimatePresence>

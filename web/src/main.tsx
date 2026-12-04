@@ -6,6 +6,10 @@ import App from './App'
 import { PrefsProvider } from './settings'
 import { Boundary } from './ui'
 import { ROOT } from './data'
+import { applyTokens } from './motion'
+
+/* the motion and layer tokens onto the root, once, before anything draws (motion.ts, audit D1) */
+applyTokens()
 
 // The data is rebuilt every 30 minutes; refetch on focus after 5 so a tab left open catches the next run.
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: true, retry: 1 } } })

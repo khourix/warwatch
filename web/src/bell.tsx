@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp } from 'lucide-react'
 import { ago, daysBetween, parseGen, feedDetail, isKey, type Brief, type FeedItem, type LiveMap, type Route } from './data'
 import { toRoute } from './views'
+import { EASE, T } from './motion'
 
 /* The bell: the week's changes from the same stream as What changed (contract.tier), newest first, with live alerts on top
    (emergency squawks, incidents at sea). Only key changes and live alerts from the last 48 hours that have not been opened count on
@@ -60,34 +61,34 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
     <div ref={box} className={phone ? '' : 'pointer-events-auto relative'}>
       <button onClick={() => { if (onOpen) { markAll(); onOpen() } else setOpen(o => !o) }} aria-expanded={onOpen ? undefined : open} aria-label={unread ? `What changed, ${unread} new` : 'What changed'} className={`${btn} relative`}>
         <Bell size={phone ? 16 : 15} />
-        {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-[12px] font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-2xs font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div role="dialog" aria-label="What changed" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .16, ease: [.22, 1, .36, 1] }}
-            className={`z-40 flex flex-col overflow-hidden rounded-2xl border border-line2 bg-panel shadow-[var(--shadow)] ${phone ? 'fixed inset-x-2 top-[60px] max-h-[72vh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[440px]'}`}>
+          <motion.div role="dialog" aria-label="What changed" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
+            className={`z-overlay flex flex-col overflow-hidden rounded-r3 border border-line2 bg-panel shadow-[var(--shadow)] ${phone ? 'fixed inset-x-2 top-[60px] max-h-[72vh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[440px]'}`}>
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-              <div><div className="text-[14px] font-medium">What changed</div><div className="text-[11.5px] text-fg3">This week, newest first. The badge counts new key changes only.</div></div>
-              {unread > 0 ? <button onClick={markAll} className="shrink-0 text-[12px] lnk">Mark all as read</button> : <span className="shrink-0 text-[12px] text-fg3">All read</span>}
+              <div><div className="text-sm font-medium">What changed</div><div className="text-2xs text-fg3">This week, newest first. The badge counts new key changes only.</div></div>
+              {unread > 0 ? <button onClick={markAll} className="shrink-0 text-2xs lnk">Mark all as read</button> : <span className="shrink-0 text-2xs text-fg3">All read</span>}
             </div>
-            <div className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-line px-3 py-2 text-[12px]">
+            <div className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-line px-3 py-2 text-2xs">
               {tabs.map(t => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`shrink-0 rounded-full px-2 py-1 ${tab === t ? 'bg-sel text-selink' : 'text-fg2 hover:text-fg'}`}>
                 {t} <span className={`num ${tab === t ? 'text-selink/75' : 'text-fg3'}`}>{t === 'All' ? all.length : all.filter(n => n.key).length}</span></button>)}
             </div>
             <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-2">
-              {list.length === 0 && <p className="px-4 py-6 text-[13px] text-fg3">{tab === 'Key' ? 'No key change this week: no tripwire, build-up change, base changed on two passes or raised advice.' : 'Nothing new this week: no tripwire, base change, unusual fire, official step or live alert.'}</p>}
+              {list.length === 0 && <p className="px-4 py-6 text-xs text-fg3">{tab === 'Key' ? 'No key change this week: no tripwire, build-up change, base changed on two passes or raised advice.' : 'Nothing new this week: no tripwire, base change, unusual fire, official step or live alert.'}</p>}
               {groups.map(([g, L]) => L.length > 0 && <div key={g}>
                 <div className="eyebrow px-4 pb-1 pt-3">{g}</div>
                 <ul className="px-2">
                   {L.map(n => { const [I, tone] = KIND[n.kind] ?? KIND.official, isNew = fresh(n) && !read.has(n.id); return (
                     <li key={n.id}>
-                      <button onClick={() => { const s = new Set(read); s.add(n.id); setRead(s); save(s); setOpen(false); go(n.to) }} className="flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-hover">
-                        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line" style={{ color: tone }}><I size={14} /></span>
+                      <button onClick={() => { const s = new Set(read); s.add(n.id); setRead(s); save(s); setOpen(false); go(n.to) }} className="flex w-full items-start gap-3 rounded-r3 px-2 py-2 text-left hover:bg-hover">
+                        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-r2 border border-line" style={{ color: tone }}><I size={14} /></span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] leading-snug text-fg">{isNew && <i className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" aria-label="new" />}{name(n.theatre) && <b className="font-medium">{name(n.theatre)} · </b>}{n.title}</span>
-                          <span className="block text-[11.5px] text-fg3">{n.detail}</span>
+                          <span className="block text-xs leading-snug text-fg">{isNew && <i className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" aria-label="new" />}{name(n.theatre) && <b className="font-medium">{name(n.theatre)} · </b>}{n.title}</span>
+                          <span className="block text-2xs text-fg3">{n.detail}</span>
                         </span>
-                        <span className="num shrink-0 pt-0.5 text-[12px] text-fg3">{n.live ? 'Now' : ago(now, n.date)}</span>
+                        <span className="num shrink-0 pt-0.5 text-2xs text-fg3">{n.live ? 'Now' : ago(now, n.date)}</span>
                       </button>
                     </li>) })}
                 </ul>

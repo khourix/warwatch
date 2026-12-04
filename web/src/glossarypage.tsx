@@ -22,19 +22,19 @@ export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?
   const terms = useMemo(() => ORDER.filter(k => !q || `${TERMS[k].term} ${TERMS[k].says}`.toLowerCase().includes(q.toLowerCase().trim())), [q])
   const pick = (k: string) => go({ v: 'glossary', term: k })
   const item = (k: string, label: ReactNode, aside?: ReactNode) => <li key={k}><a href={`#${k}`} onClick={e => { e.preventDefault(); pick(k); setIndex(false) }} aria-current={at === k ? 'true' : undefined}
-    className={`flex min-h-8 items-center justify-between gap-2 rounded-r2 px-2.5 py-1 text-[13.5px] transition-colors duration-[120ms] ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{label}{aside}</a></li>
+    className={`flex min-h-8 items-center justify-between gap-2 rounded-r2 px-2.5 py-1 text-sm transition-colors duration-hover ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{label}{aside}</a></li>
   const nav = (
     <nav aria-label="Guide index" className="flex h-full min-h-0 flex-col">
-      <h1 className={`font-semibold leading-none tracking-[-0.028em] ${phone ? 'text-[22px]' : 'text-[27px]'}`}>Guide</h1>
+      <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Guide</h1>
       <label className="mt-3 flex h-9 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="text-fg3" aria-hidden />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a word" aria-label="Find a word in the guide" className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-fg3" /></label>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a word" aria-label="Find a word in the guide" className="w-full bg-transparent text-sm outline-none placeholder:text-fg3" /></label>
       <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
         {!q && <><p className="eyebrow mb-1 px-2.5">Start here</p>
           <ul>{item('read', 'How to read it')}
-            <li><button onClick={() => dispatchEvent(new Event('ww-tour'))} className="flex min-h-8 w-full items-center justify-between rounded-r2 px-2.5 text-left text-[13.5px] text-fg2 hover:bg-s2 hover:text-fg">Take the tour<Play size={12} aria-hidden /></button></li>
+            <li><button onClick={() => dispatchEvent(new Event('ww-tour'))} className="flex min-h-8 w-full items-center justify-between rounded-r2 px-2.5 text-left text-sm text-fg2 hover:bg-s2 hover:text-fg">Take the tour<Play size={12} aria-hidden /></button></li>
             {item('keys', 'Keyboard')}</ul></>}
         <p className="eyebrow mb-1 mt-4 px-2.5">Words and numbers</p>
-        <ul>{terms.map(k => item(k, TERMS[k].term))}{!terms.length && <li className="px-2.5 py-2 text-[12.5px] text-fg3">No word matches.</li>}</ul>
+        <ul>{terms.map(k => item(k, TERMS[k].term))}{!terms.length && <li className="px-2.5 py-2 text-xs text-fg3">No word matches.</li>}</ul>
         {!q && <><p className="eyebrow mb-1 mt-4 px-2.5">Sources and credits</p><ul>{item('sources', 'Every source and its licence')}</ul></>}
       </div>
     </nav>
@@ -45,7 +45,7 @@ export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?
   const nxName = nx === 'sources' ? 'Every source and its licence' : nx ? TERMS[nx as TermKey]?.term : null
   if (phone) return (
     <div className="flex flex-col px-3 pb-4 pt-3">
-      {index ? nav : <><button onClick={() => setIndex(true)} className="tap mb-2 inline-flex h-9 shrink-0 items-center gap-1.5 self-start text-[13px] text-fg2"><ArrowLeft size={14} aria-hidden />Guide index</button><div className="pb-1">{page}</div>
+      {index ? nav : <><button onClick={() => setIndex(true)} className="tap mb-2 inline-flex h-9 shrink-0 items-center gap-1.5 self-start text-xs text-fg2"><ArrowLeft size={14} aria-hidden />Guide index</button><div className="pb-1">{page}</div>
         {nx && nxName ? <Door to={{ v: 'glossary', term: nx }} go={go} label={nxName} sub="Next in the Guide" /> : <Door to={{ v: 'brief' }} go={go} label="World" sub="Back to the board" />}</>}
     </div>
   )
@@ -93,52 +93,52 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
     <div className="grid gap-3.5">
       <section id="read" aria-labelledby="read-h">
         <p className="eyebrow">How to read it</p>
-        <h2 id="read-h" className={`mt-1.5 max-w-[60ch] font-serif font-normal leading-[1.3] text-fg [text-wrap:pretty] ${phone ? 'text-[17px]' : 'text-[21px]'}`}>Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there, set by hand. <b className="font-semibold">Build-up</b> says whether the signals are rising, worked out from the data each run.</h2>
+        <h2 id="read-h" className={`mt-1.5 max-w-[60ch] font-serif font-normal leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-lg'}`}>Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there, set by hand. <b className="font-semibold">Build-up</b> says whether the signals are rising, worked out from the data each run.</h2>
       </section>
       {top && brief && <section className={tiles} aria-label="A board row, live">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="eyebrow">A board row, live: {short(top.name)} today</h3><span className="text-[11.5px] text-fg3">point at a part and it lights up; press it to see it lit on the real board</span></div>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="eyebrow">A board row, live: {short(top.name)} today</h3><span className="text-2xs text-fg3">point at a part and it lights up; press it to see it lit on the real board</span></div>
         <div data-lit={lit ?? undefined} className="guide-row overflow-hidden rounded-r2 border border-line2 bg-s2"><BoardRow t={top} i={0} rise={false} on={false} at={false} line go={go} day={null} /></div>
         <div role="group" aria-label="The parts of a board row" className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-5'}`}>
           {CALLOUTS.map(([k, h, says], i) => <div key={k} onPointerEnter={() => setLit(k)} onPointerLeave={() => setLit(null)} onFocus={() => setLit(k)} onBlur={() => setLit(null)} tabIndex={0}
             role="button" onClick={() => showOnBoard(top.id, k, go)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showOnBoard(top.id, k, go) } }}
-            className={`cursor-pointer rounded-r2 px-2 py-1.5 outline-none transition-colors duration-[120ms] ${lit === k ? 'bg-s3' : ''}`}>
-            <span className={`grid h-5 w-5 place-items-center rounded-full border text-[11px] font-medium ${lit === k ? 'border-sel bg-sel text-selink' : 'border-fg3 text-fg'}`}>{i + 1}</span>
-            <b className="mt-1.5 block text-[13px] font-medium text-fg">{h}</b><span className="mt-0.5 block text-[12px] leading-[1.4] text-fg2">{says}</span><span className="sr-only">Show it on the board.</span></div>)}
+            className={`cursor-pointer rounded-r2 px-2 py-1.5 outline-none transition-colors duration-hover ${lit === k ? 'bg-s3' : ''}`}>
+            <span className={`grid h-5 w-5 place-items-center rounded-full border text-2xs font-medium ${lit === k ? 'border-sel bg-sel text-selink' : 'border-fg3 text-fg'}`}>{i + 1}</span>
+            <b className="mt-1.5 block text-xs font-medium text-fg">{h}</b><span className="mt-0.5 block text-2xs leading-normal text-fg2">{says}</span><span className="sr-only">Show it on the board.</span></div>)}
         </div>
       </section>}
       <div className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-3'}`}>
         {brief && <section className={tiles} aria-label="The four build-up levels">
-          <div className="flex items-baseline justify-between gap-2"><h3 className="eyebrow">The four build-up levels</h3><span className="text-[11px] text-fg3">a dot per theatre, today</span></div>
+          <div className="flex items-baseline justify-between gap-2"><h3 className="eyebrow">The four build-up levels</h3><span className="text-2xs text-fg3">a dot per theatre, today</span></div>
           <div className="relative mt-4 h-8" aria-hidden>
             {brief.theatres.filter(t => t.score != null).map(t => <i key={t.id} title={`${short(t.name)}, ${Math.round(t.score!)}`} className="absolute top-1 h-2 w-2 -translate-x-1/2 rounded-full border border-s1 bg-fg2" style={{ left: `${Math.max(1, Math.min(99, t.score!))}%` }} />)}
             <span className="absolute inset-x-0 bottom-1 flex h-2 overflow-hidden rounded-full"><i className="bg-z0" style={{ width: `${W}%` }} /><i className="bg-z1" style={{ width: `${(E ?? (W + C) / 2) - W}%` }} /><i className="bg-z2" style={{ width: `${C - (E ?? (W + C) / 2)}%` }} /><i className="flex-1 bg-z3" /></span>
           </div>
-          <div className="relative mt-1.5 h-8 text-[11.5px]">
+          <div className="relative mt-1.5 h-8 text-2xs">
             {([['Steady', 0, `below ${W}`], ['Watch', W, String(W)], ['Elevated', E ?? (W + C) / 2, E ? String(Math.round(E)) : ''], ['Critical', C, String(C)]] as [string, number, string][]).map(([l, x, v], i) =>
-              <span key={l} className="absolute leading-[1.25]" style={i === 3 ? { right: 0, textAlign: 'right' } : { left: `${x}%` }}><b className="block font-medium text-fg">{l}</b><span className="num text-fg3">{v}</span></span>)}
+              <span key={l} className="absolute leading-tight" style={i === 3 ? { right: 0, textAlign: 'right' } : { left: `${x}%` }}><b className="block font-medium text-fg">{l}</b><span className="num text-fg3">{v}</span></span>)}
           </div>
           <h3 className="eyebrow mt-4">The three Now marks</h3>
-          <ul className="mt-1.5">{nows.map(([k, n]) => <li key={k} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-[12.5px]"><NowMark now={k} word={false} /><b className="font-medium text-fg">{NOW_WORD[k]}</b><span className="text-fg2">{NOW_SAYS[k]}</span><span className="num text-fg3">{n} {n === 1 ? 'theatre' : 'theatres'}</span></li>)}</ul>
-          <p className="mt-2 text-[12px] leading-[1.45] text-fg2">Amber and orange are used for build-up only. A war can read Steady, and a calm place can be building up.</p>
+          <ul className="mt-1.5">{nows.map(([k, n]) => <li key={k} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-xs"><NowMark now={k} word={false} /><b className="font-medium text-fg">{NOW_WORD[k]}</b><span className="text-fg2">{NOW_SAYS[k]}</span><span className="num text-fg3">{n} {n === 1 ? 'theatre' : 'theatres'}</span></li>)}</ul>
+          <p className="mt-2 text-2xs leading-normal text-fg2">Amber and orange are used for build-up only. A war can read Steady, and a calm place can be building up.</p>
         </section>}
         <section className={tiles} aria-label="Tripwires">
           <h3 className="eyebrow mb-2">Tripwires</h3>
-          {tq.data && <><LightPanel tells={tq.data.tells} cols={4} small /><p className="mt-1.5 text-[11.5px] text-fg3">{tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} lit</p></>}
-          <p className="mt-2 text-[12px] leading-[1.45] text-fg2">Twelve fixed rules per theatre. A light is on when its rule was met in the last 7 days. A lit tripwire is a reason to look closer, not a forecast.</p>
-          <Lnk to={{ v: 'glossary', term: 'tripwire' }} go={go} className="lnk mt-1 inline-block text-[12px]">More on tripwires</Lnk>
+          {tq.data && <><LightPanel tells={tq.data.tells} cols={4} small /><p className="mt-1.5 text-2xs text-fg3">{tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} lit</p></>}
+          <p className="mt-2 text-2xs leading-normal text-fg2">Twelve fixed rules per theatre. A light is on when its rule was met in the last 7 days. A lit tripwire is a reason to look closer, not a forecast.</p>
+          <Lnk to={{ v: 'glossary', term: 'tripwire' }} go={go} className="lnk mt-1 inline-block text-2xs">More on tripwires</Lnk>
         </section>
         <section className={tiles} aria-label="Evidence grades">
           <h3 className="eyebrow mb-2">Evidence grades on reports</h3>
-          <dl className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">{(['official', 'corroborated', 'single', 'claim'] as Grade[]).map(g => <div key={g} className="contents"><dt><span className={gradeClass(g)}>{GRADE_WORD[g]}</span></dt><dd className="text-[12px] leading-[1.35] text-fg2">{GRADE_SAYS[g]}</dd></div>)}</dl>
+          <dl className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">{(['official', 'corroborated', 'single', 'claim'] as Grade[]).map(g => <div key={g} className="contents"><dt><span className={gradeClass(g)}>{GRADE_WORD[g]}</span></dt><dd className="text-2xs leading-snug text-fg2">{GRADE_SAYS[g]}</dd></div>)}</dl>
           {report && <><h3 className="eyebrow mb-1.5 mt-3">On a real report</h3>
-            <div className="rounded-r2 border border-line bg-s2 px-3 py-2"><p className="flex flex-wrap items-center gap-2 text-[11px] text-fg3"><span className={gradeClass(report.g)}>{GRADE_WORD[report.g]}</span>{[report.x.d && shortDate(report.x.d.slice(0, 10)), report.x.loc].filter(Boolean).join(' · ')}</p>
-              <p className="mt-1 text-[12.5px] leading-[1.3] text-fg">{(report.x.t || '').replace(/ - [^-]*$/, '')}</p></div></>}
-          <p className="mt-2 text-[11.5px] text-fg3">Graded by source, not checked by WarWatch.</p>
+            <div className="rounded-r2 border border-line bg-s2 px-3 py-2"><p className="flex flex-wrap items-center gap-2 text-2xs text-fg3"><span className={gradeClass(report.g)}>{GRADE_WORD[report.g]}</span>{[report.x.d && shortDate(report.x.d.slice(0, 10)), report.x.loc].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 text-xs leading-snug text-fg">{(report.x.t || '').replace(/ - [^-]*$/, '')}</p></div></>}
+          <p className="mt-2 text-2xs text-fg3">Graded by source, not checked by WarWatch.</p>
         </section>
       </div>
       <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-r3 border border-line bg-s1 px-4 py-2.5">
         <button onClick={() => dispatchEvent(new Event('ww-tour'))} className="tap grid h-9 w-9 place-items-center rounded-full bg-sel text-selink" aria-label="Take the tour"><Play size={14} fill="currentColor" className="translate-x-px" /></button>
-        <p className="text-[13.5px]"><b className="font-medium">Take the tour</b> <span className="text-fg2">· four steps on the real screen, under a minute</span></p>
+        <p className="text-sm"><b className="font-medium">Take the tour</b> <span className="text-fg2">· four steps on the real screen, under a minute</span></p>
         <Keys className="ml-auto" items={[[['?'], 'this guide'], [['⌘K'], 'search'], [['↑', '↓'], 'theatres'], [['←', '→'], 'days'], [['Esc'], 'back']]} />
       </section>
     </div>
@@ -152,12 +152,12 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
   return (
     <article id={k} aria-labelledby={`${k}-h`} className="max-w-[68ch]">
       <p className="eyebrow">Words and numbers</p>
-      <h2 id={`${k}-h`} className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em] text-fg">{t.term}</h2>
-      <p className="mt-3 font-serif text-[19px] leading-[1.45] text-fg [text-wrap:pretty]">{t.says}</p>
-      <p className="mt-3 text-[13.5px] leading-[1.55] text-fg2">{t.from}</p>
-      <p className="mt-4 text-[12.5px] text-fg2">The same sentences open when you tap a dotted term anywhere in the app. How the numbers have done is on the <Lnk to={{ v: 'record' }} go={go} className="lnk">Record</Lnk>.</p>
-      <div className="mt-5 flex gap-2">{near.map(n => <Lnk key={n} to={{ v: 'glossary', term: n }} go={go} className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-[12.5px] text-fg2 hover:border-line2 hover:text-fg">{TERMS[n].term}</Lnk>)}
-        <Lnk to={{ v: 'glossary', term: 'read' }} go={go} className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-[12.5px] text-fg2 hover:border-line2 hover:text-fg">How to read it</Lnk></div>
+      <h2 id={`${k}-h`} className="mt-1.5 text-xl font-semibold tracking-tighter text-fg">{t.term}</h2>
+      <p className="mt-3 font-serif text-lg leading-normal text-fg [text-wrap:pretty]">{t.says}</p>
+      <p className="mt-3 text-sm leading-normal text-fg2">{t.from}</p>
+      <p className="mt-4 text-xs text-fg2">The same sentences open when you tap a dotted term anywhere in the app. How the numbers have done is on the <Lnk to={{ v: 'record' }} go={go} className="lnk">Record</Lnk>.</p>
+      <div className="mt-5 flex gap-2">{near.map(n => <Lnk key={n} to={{ v: 'glossary', term: n }} go={go} className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-xs text-fg2 hover:border-line2 hover:text-fg">{TERMS[n].term}</Lnk>)}
+        <Lnk to={{ v: 'glossary', term: 'read' }} go={go} className="inline-flex h-8 items-center rounded-r2 border border-line px-3 text-xs text-fg2 hover:border-line2 hover:text-fg">How to read it</Lnk></div>
     </article>
   )
 }
@@ -169,10 +169,10 @@ const KEYS: [string[], string][] = [[['↑', '↓'], 'Move through rows on the b
 function KeysPart() {
   return (
     <section id="keys" aria-labelledby="keys-h" className="max-w-[72ch]">
-      <p className="eyebrow">Start here</p><h2 id="keys-h" className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em]">Keyboard</h2>
-      <p className="mt-2 text-[13.5px] text-fg2">The same keys work on every page. Each pane names the ones it answers in a line at its foot.</p>
+      <p className="eyebrow">Start here</p><h2 id="keys-h" className="mt-1.5 text-xl font-semibold tracking-tighter">Keyboard</h2>
+      <p className="mt-2 text-sm text-fg2">The same keys work on every page. Each pane names the ones it answers in a line at its foot.</p>
       <dl className="mt-4 rounded-r3 border border-line bg-s1 px-4">{KEYS.map(([ks, what]) => <div key={what} className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-t border-line py-2.5 first:border-0">
-        <dt className="flex gap-1">{ks.map(x => <kbd key={x} className="grid h-6 min-w-6 place-items-center rounded-[5px] border border-line2 px-1.5 font-mono text-[11.5px] text-fg">{x}</kbd>)}</dt><dd className="text-[13px] text-fg2">{what}</dd></div>)}</dl>
+        <dt className="flex gap-1">{ks.map(x => <kbd key={x} className="grid h-6 min-w-6 place-items-center rounded-r1 border border-line2 px-1.5 font-mono text-2xs text-fg">{x}</kbd>)}</dt><dd className="text-xs text-fg2">{what}</dd></div>)}</dl>
     </section>
   )
 }
@@ -197,16 +197,16 @@ const SOURCES: [string, string, string, string][] = [
 function Sources() {
   return (
     <section id="sources" aria-labelledby="src-h">
-      <p className="eyebrow">Sources and credits</p><h2 id="src-h" className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em]">Every source and its licence</h2>
-      <p className="mt-2 text-[13px] text-fg2">WarWatch only reads public data. Each signal's own page links to where it comes from.</p>
+      <p className="eyebrow">Sources and credits</p><h2 id="src-h" className="mt-1.5 text-xl font-semibold tracking-tighter">Every source and its licence</h2>
+      <p className="mt-2 text-xs text-fg2">WarWatch only reads public data. Each signal's own page links to where it comes from.</p>
       <ul className="mt-3 grid gap-x-6 rounded-r3 border border-line bg-s1 px-4 min-[1100px]:grid-cols-2">
         {SOURCES.map(([name, what, terms, url]) => (
           <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2 min-[1100px]:[&:nth-child(-n+2)]:border-0 first:border-0">
-            <span className="min-w-0"><a href={url} target="_blank" rel="noreferrer" className="lnk text-[13px] text-fg">{name}</a><span className="block text-[12px] leading-[1.35] text-fg2">{what}</span></span>
-            <span className="text-right text-[11.5px] text-fg3">{terms}</span>
+            <span className="min-w-0"><a href={url} target="_blank" rel="noreferrer" className="lnk text-xs text-fg">{name}</a><span className="block text-2xs leading-snug text-fg2">{what}</span></span>
+            <span className="text-right text-2xs text-fg3">{terms}</span>
           </li>))}
       </ul>
-      <p className="mt-3 text-[12px] leading-[1.5] text-fg3">Contains modified Copernicus Sentinel data. News reports are linked, never copied, and are graded by who published them, not checked. WarWatch is not affiliated with any source above.</p>
+      <p className="mt-3 text-2xs leading-normal text-fg3">Contains modified Copernicus Sentinel data. News reports are linked, never copied, and are graded by who published them, not checked. WarWatch is not affiliated with any source above.</p>
     </section>
   )
 }

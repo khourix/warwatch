@@ -5,6 +5,7 @@ import { Link2, ArrowRight } from 'lucide-react'
 import { levelVar, levelWord, zColor, routeHref, shortDate, parseGen, NOW_WORD, type Now, type Level, type Route } from './data'
 import { term, type TermKey } from './glossary'
 import { usePrefs, fmtTime } from './settings'
+import { EASE, T } from './motion'
 
 export function Mark({ size = 22, live = true }: { size?: number; live?: boolean }) {
   // The trace-W: a reading that dips, rises and dips again, ending in the live dot (a CSS pulse, so reduced motion stops it).
@@ -17,7 +18,7 @@ export function Mark({ size = 22, live = true }: { size?: number; live?: boolean
 }
 /* compact: below 360 px the name is read out but not drawn, so the phone bar's buttons fit */
 export function Wordmark({ size = 15.5, mark = true, compact = false }: { size?: number; mark?: boolean; compact?: boolean }) {
-  return <span className="flex shrink-0 items-center gap-2 text-fg">{mark && <Mark size={size + 6} />}<span className={`font-semibold tracking-[-0.02em] ${compact ? 'max-[359px]:sr-only' : ''}`} style={{ fontSize: size }}>WarWatch</span></span>
+  return <span className="flex shrink-0 items-center gap-2 text-fg">{mark && <Mark size={size + 6} />}<span className={`font-semibold tracking-tighter ${compact ? 'max-[359px]:sr-only' : ''}`} style={{ fontSize: size }}>WarWatch</span></span>
 }
 
 /* copying a link: the clipboard where the browser allows it, else the older copy command; false when neither works */
@@ -30,14 +31,14 @@ export async function copyText(t: string): Promise<boolean> {
 }
 /* the Copy link button on a dossier or page: the shell copies the address with the view in it (App.tsx, ww-copy-link) */
 export function CopyLink({ className = '' }: { className?: string }) {
-  return <button type="button" onClick={() => dispatchEvent(new Event('ww-copy-link'))} className={`tap inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-r2 border border-line px-2.5 text-[12px] text-fg2 transition-colors duration-[120ms] hover:border-line2 hover:text-fg ${className}`}><Link2 size={13} aria-hidden />Copy link</button>
+  return <button type="button" onClick={() => dispatchEvent(new Event('ww-copy-link'))} className={`tap inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-r2 border border-line px-2.5 text-2xs text-fg2 transition-colors duration-hover hover:border-line2 hover:text-fg ${className}`}><Link2 size={13} aria-hidden />Copy link</button>
 }
 
 export function LevelChip({ level, size = 'sm' }: { level: Level; size?: 'sm' | 'lg' }) {
   const i = ['Normal', 'Watch', 'Elevated', 'Critical'].indexOf(level)
   return (
-    <span className={`inline-flex items-center gap-2 rounded-full border border-line2 ${size === 'lg' ? 'px-2.5 py-1 text-[13px]' : 'px-2 py-[2px] text-[12px]'} font-medium`} style={{ color: levelVar(level) }}>
-      <span className="flex gap-[3px]" aria-hidden>{[0, 1, 2, 3].map(k => <i key={k} className={`${size === 'lg' ? 'h-2.5 w-[5px]' : 'h-2 w-1'} rounded-[1.5px]`} style={{ background: k <= i && i > 0 ? 'currentColor' : 'var(--line2)' }} />)}</span>
+    <span className={`inline-flex items-center gap-2 rounded-full border border-line2 ${size === 'lg' ? 'px-2.5 py-1 text-xs' : 'px-2 py-[2px] text-2xs'} font-medium`} style={{ color: levelVar(level) }}>
+      <span className="flex gap-[3px]" aria-hidden>{[0, 1, 2, 3].map(k => <i key={k} className={`${size === 'lg' ? 'h-2.5 w-[5px]' : 'h-2 w-1'} rounded-r1`} style={{ background: k <= i && i > 0 ? 'currentColor' : 'var(--line2)' }} />)}</span>
       <span>{levelWord(level)}</span>
     </span>
   )
@@ -64,7 +65,7 @@ export function Strip({ h, n = 60 }: { h: number[]; n?: number }) {
   const v = h.slice(-n)
   return (
     <span className="grid h-5 w-full gap-px" style={{ gridTemplateColumns: `repeat(${v.length || 1}, minmax(0,1fr))` }}>
-      {v.map((z, i) => <i key={i} className="rounded-[1px]" style={{ background: z >= .3 ? zColor(z * 1.6) : 'var(--line)' }} title={`${v.length - i - 1} days ago`} />)}
+      {v.map((z, i) => <i key={i} className="rounded-r1" style={{ background: z >= .3 ? zColor(z * 1.6) : 'var(--line)' }} title={`${v.length - i - 1} days ago`} />)}
     </span>
   )
 }
@@ -72,7 +73,7 @@ export function Strip({ h, n = 60 }: { h: number[]; n?: number }) {
 export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="border-t border-line px-5 py-4">
-      <div className="mb-3 flex items-baseline justify-between gap-3"><h3 className="eyebrow">{title}</h3>{aside && <span className="text-[12px] text-fg3">{aside}</span>}</div>
+      <div className="mb-3 flex items-baseline justify-between gap-3"><h3 className="eyebrow">{title}</h3>{aside && <span className="text-2xs text-fg3">{aside}</span>}</div>
       {children}
     </section>
   )
@@ -88,13 +89,13 @@ export function Tabs({ tabs, value, onChange, id, panel, sticky, label }: { tabs
     e.preventDefault(); onChange(tabs[to][0]); refs.current[to]?.focus()
   }
   return (
-    <div role="tablist" aria-label={label} className={`flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] ${sticky ? 'sticky top-[var(--stick,0px)] z-[3] border-b border-line bg-s1' : ''}`}>
+    <div role="tablist" aria-label={label} className={`flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] ${sticky ? 'sticky top-[var(--stick,0px)] z-raised border-b border-line bg-s1' : ''}`}>
       {tabs.map(([k, label, n], i) => (
         <button key={k} ref={el => { refs.current[i] = el }} role="tab" id={`${id}-tab-${k}`} aria-selected={value === k} aria-controls={panel ? `${id}-panel` : undefined} tabIndex={value === k ? 0 : -1}
           onClick={() => onChange(k)} onKeyDown={e => key(e, i)}
-          className={`relative shrink-0 px-2.5 pb-2.5 pt-2 text-[13.5px] max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}>
-          {label}{n != null && <span className="num ml-1.5 font-mono text-[12px] text-fg3">{n}</span>}
-          {value === k && <motion.i layoutId={'tab-' + id} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" transition={{ duration: .18, ease: [.2, .8, .2, 1] }} />}
+          className={`relative shrink-0 px-2.5 pb-2.5 pt-2 text-sm max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}>
+          {label}{n != null && <span className="num ml-1.5 font-mono text-2xs text-fg3">{n}</span>}
+          {value === k && <motion.i layoutId={'tab-' + id} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
         </button>
       ))}
     </div>
@@ -121,7 +122,7 @@ export function Lnk({ to, go, className, children, label, style }: { to: Route; 
 
 /* A tag under a dossier's name: ink text; a data mark (a level, a lit tripwire, a base change) shows as a small dot before it */
 export function Tag({ mark, children }: { mark?: string; children: ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full border border-line2 px-2 py-[2px] text-[11.5px] text-fg2">{mark && <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark }} aria-hidden />}{children}</span>
+  return <span className="inline-flex items-center gap-1.5 rounded-full border border-line2 px-2 py-[2px] text-2xs text-fg2">{mark && <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark }} aria-hidden />}{children}</span>
 }
 
 /* Three facts in a row under a hairline: the value, then what it is */
@@ -130,8 +131,8 @@ export function Facts({ items, className = '' }: { items: [ReactNode, ReactNode]
     <dl className={`grid grid-cols-3 border-t border-line pt-2.5 ${className}`}>
       {items.map(([v, label], i) => (
         <div key={i} className={`flex min-w-0 flex-col-reverse justify-end ${i ? 'border-l border-line pl-3' : ''}`}>
-          <dt className="mt-1 text-[11px] leading-[1.3] text-fg3">{label}</dt>
-          <dd className="num text-[17px] font-medium leading-none tracking-[-0.02em] text-fg">{v}</dd>
+          <dt className="mt-1 text-2xs leading-snug text-fg3">{label}</dt>
+          <dd className="num text-md font-medium leading-none tracking-tighter text-fg">{v}</dd>
         </div>))}
     </dl>
   )
@@ -141,7 +142,7 @@ export function Facts({ items, className = '' }: { items: [ReactNode, ReactNode]
 export function Block({ title, aside, children, id }: { title: ReactNode; aside?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <section className="border-b border-line px-5 pb-4 pt-3.5" aria-labelledby={id}>
-      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><h2 id={id} className="text-[12.5px] font-semibold leading-[1.2] text-fg">{title}</h2>{aside && <span className="text-[11.5px] text-fg3">{aside}</span>}</div>
+      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><h2 id={id} className="text-xs font-semibold leading-tight text-fg">{title}</h2>{aside && <span className="text-2xs text-fg3">{aside}</span>}</div>
       {children}
     </section>
   )
@@ -149,15 +150,15 @@ export function Block({ title, aside, children, id }: { title: ReactNode; aside?
 
 /* The closing note of a dossier: dashed, quiet */
 export function Note({ children }: { children: ReactNode }) {
-  return <div className="mx-5 my-5 rounded-r2 border border-dashed border-line2 px-3 py-2.5 text-[11.5px] leading-[1.5] text-fg3 [&_b]:font-medium [&_b]:text-fg2">{children}</div>
+  return <div className="mx-5 my-5 rounded-r2 border border-dashed border-line2 px-3 py-2.5 text-2xs leading-normal text-fg3 [&_b]:font-medium [&_b]:text-fg2">{children}</div>
 }
 
-export const listAnim = (i: number) => ({ initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 8) * .02, duration: .2, ease: [.22, 1, .36, 1] as any } })
+export const listAnim = (i: number) => ({ initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 8) * .02, duration: T.arrive, ease: EASE } })
 
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
     <div className="space-y-2.5 px-5 py-5" aria-busy="true" aria-label="Loading">
-      {Array.from({ length: lines }).map((_, i) => <div key={i} className="h-3.5 animate-pulse rounded bg-[var(--line)]" style={{ width: `${92 - i * 14}%` }} />)}
+      {Array.from({ length: lines }).map((_, i) => <div key={i} className="ww-hold h-3.5 rounded-r1 bg-[var(--line)]" style={{ width: `${92 - i * 14}%` }} />)}
     </div>
   )
 }
@@ -165,8 +166,16 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
 /* Loading in the shape of what will land (proposal 16), so nothing shifts when the data arrives:
    page: a title, its counts and two panes; theatre: the two chips, the question, the tabs and the tile grid; tiles: a grid of boxes;
    rows: list rows at the list's own height; block: one pane. */
+/* the map's pane before the map library has drawn (audit D4): the ocean's colour and a still globe outline, faded in once */
+export function MapHold() {
+  return <div className="ww-hold absolute inset-0 grid place-items-center bg-[var(--ocean)]" aria-busy="true" aria-label="Loading the map">
+    <i className="aspect-square w-[min(56%,56vh)] rounded-full border border-line bg-[var(--land)] opacity-60" aria-hidden />
+  </div>
+}
+
 export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'rows' | 'block'; n?: number }) {
-  const b = 'animate-pulse rounded-r2 bg-[var(--line)] opacity-60'
+  /* still, never pulsing ("nothing loops", audit D4): the shape fades in once, a moment after the page asks, so a quick load shows nothing */
+  const b = 'ww-hold rounded-r2 bg-[var(--line)]'
   const box = (c = '') => <div className={`${b} ${c}`} />
   const body = kind === 'page' ? <div className="flex h-full flex-col gap-3 px-5 py-4">
       <div className="flex items-center gap-6">{box('h-7 w-32')}{box('h-5 w-20')}{box('h-5 w-20')}{box('h-5 w-20')}</div>
@@ -222,29 +231,29 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
     </button>
     <span id={id} hidden>{t.says} {t.from}{when ? ` Updated ${when}.` : ''}</span>
     {open && sheet && createPortal(
-      <motion.div role="dialog" aria-label={t.term} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: .2, ease: [.2, .8, .2, 1] }}
+      <motion.div role="dialog" aria-label={t.term} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: T.arrive, ease: EASE }}
         onPointerDown={e => e.preventDefault()} ref={tip as unknown as React.Ref<HTMLDivElement>}
-        className="fixed inset-x-0 bottom-0 z-[70] rounded-t-2xl border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-[14px] leading-[1.5] text-fg2 shadow-[var(--shadow)]">
-        <div className="flex items-start justify-between gap-3"><b className="pt-2 text-[16px] font-semibold text-fg">{t.term}</b>
+        className="fixed inset-x-0 bottom-0 z-top rounded-t-r3 border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-sm leading-normal text-fg2 shadow-[var(--shadow)]">
+        <div className="flex items-start justify-between gap-3"><b className="pt-2 text-md font-semibold text-fg">{t.term}</b>
           <button type="button" onClick={() => { setPinned(false); setHover(false) }} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line2 text-fg" aria-label="Close">✕</button></div>
         <p className="mt-1">{t.says}</p><p className="mt-1.5">{t.from}</p>
-        {when && <p className="num mt-1.5 text-[12.5px]">Updated {when}</p>}
+        {when && <p className="num mt-1.5 text-xs">Updated {when}</p>}
         <a href={routeHref({ v: 'glossary', term: k })} onClick={e => { e.preventDefault(); setPinned(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
-          className="lnk mt-2.5 inline-flex min-h-11 items-center text-[14px]">In the glossary</a>
+          className="lnk mt-2.5 inline-flex min-h-11 items-center text-sm">In the glossary</a>
       </motion.div>, document.body)}
     {open && !sheet && createPortal(
-      <motion.span ref={tip} aria-hidden initial={{ opacity: 0, y: pos?.up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .14, ease: [.2, .8, .2, 1] }}
+      <motion.span ref={tip} aria-hidden initial={{ opacity: 0, y: pos?.up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.hover, ease: EASE }}
         onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
-        className="fixed z-[70] block w-[min(300px,calc(100vw-32px))] rounded-r2 border border-line2 bg-s2 px-3 py-2.5 text-left text-[12.5px] font-normal not-italic leading-[1.45] tracking-normal text-fg2 shadow-[var(--shadow)]"
+        className="fixed z-top block w-[min(300px,calc(100vw-32px))] rounded-r2 border border-line2 bg-s2 px-3 py-2.5 text-left text-xs font-normal not-italic leading-normal tracking-normal text-fg2 shadow-[var(--shadow)]"
         style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
         <b className="block font-sans font-medium text-fg">{t.term}</b>
         <span className="mt-0.5 block font-sans">{t.says}</span>
         <span className="mt-1 block font-sans">{t.from}</span>
-        {when && <span className="num mt-1.5 block font-sans text-[11.5px] text-fg2">Updated {when}</span>}
+        {when && <span className="num mt-1.5 block font-sans text-2xs text-fg2">Updated {when}</span>}
         {/* the term's place in the glossary; mousedown keeps the focus on the term, so the card stays open until the click lands */}
         <a href={routeHref({ v: 'glossary', term: k })} tabIndex={-1} onMouseDown={e => e.preventDefault()}
           onClick={e => { e.preventDefault(); setPinned(false); setHover(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
-          className="lnk mt-1.5 block font-sans text-[12px]">In the glossary</a>
+          className="lnk mt-1.5 block font-sans text-2xs">In the glossary</a>
       </motion.span>, document.body)}
   </>
 }
@@ -270,12 +279,12 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
     if (this.props.quiet) return null
     const updated = updatedSince(this.state.error)
     const body = <>
-      <p className="text-[13px] leading-[1.45] text-fg">{updated ? `WarWatch was updated since this page was opened, so ${this.props.what} could not load.` : `Something went wrong while showing ${this.props.what}.`}</p>
-      <p className="mt-0.5 text-[12.5px] leading-[1.45] text-fg2">{updated ? 'Reload to get the new version.' : this.props.top ? 'Reloading usually fixes it.' : 'The rest of the page still works. Reloading usually fixes it.'}</p>
-      <button type="button" onClick={() => location.reload()} className="tap mt-2.5 min-h-9 rounded-r2 border border-line2 px-3 text-[12.5px] font-medium text-fg hover:border-fg3">Reload</button>
+      <p className="text-xs leading-normal text-fg">{updated ? `WarWatch was updated since this page was opened, so ${this.props.what} could not load.` : `Something went wrong while showing ${this.props.what}.`}</p>
+      <p className="mt-0.5 text-xs leading-normal text-fg2">{updated ? 'Reload to get the new version.' : this.props.top ? 'Reloading usually fixes it.' : 'The rest of the page still works. Reloading usually fixes it.'}</p>
+      <button type="button" onClick={() => location.reload()} className="tap mt-2.5 min-h-9 rounded-r2 border border-line2 px-3 text-xs font-medium text-fg hover:border-fg3">Reload</button>
     </>
     return this.props.float
-      ? <div role="alert" className="fixed inset-x-3 bottom-[84px] z-[80] mx-auto max-w-[440px] rounded-r3 border border-line2 bg-s1 px-4 py-3 shadow-[var(--shadow)] min-[900px]:bottom-6">{body}</div>
+      ? <div role="alert" className="fixed inset-x-3 bottom-[84px] z-top mx-auto max-w-[440px] rounded-r3 border border-line2 bg-s1 px-4 py-3 shadow-[var(--shadow)] min-[900px]:bottom-6">{body}</div>
       : <div role="alert" className={`${this.props.at ?? 'm-5'} rounded-r3 border border-line bg-s1 px-4 py-3`}>{body}</div>
   }
 }
@@ -297,11 +306,11 @@ export function Failed({ what, error, retry, back, className = 'm-5' }: { what: 
   useEffect(() => { if (!busy) return; const t = setTimeout(() => setBusy(false), 4000); return () => clearTimeout(t) }, [busy])
   return (
     <div role="alert" className={`${className} rounded-r3 border border-line bg-s2 px-4 py-3`}>
-      <p className="text-[13.5px] font-medium leading-[1.4] text-fg">Could not load {what}.</p>
-      <p className="mt-0.5 text-[12.5px] leading-[1.45] text-fg2">{failReason(error)}</p>
+      <p className="text-sm font-medium leading-normal text-fg">Could not load {what}.</p>
+      <p className="mt-0.5 text-xs leading-normal text-fg2">{failReason(error)}</p>
       {(retry || back) && <div className="mt-2.5 flex flex-wrap gap-2">
-        {retry && <button type="button" disabled={busy} onClick={() => { setBusy(true); retry() }} className="tap min-h-9 rounded-r2 bg-sel px-3 text-[12.5px] font-medium text-selink disabled:opacity-60">{busy ? 'Trying again…' : 'Try again'}</button>}
-        {back && <button type="button" onClick={back[1]} className="tap min-h-9 rounded-r2 border border-line2 px-3 text-[12.5px] text-fg hover:border-fg3">{back[0]}</button>}
+        {retry && <button type="button" disabled={busy} onClick={() => { setBusy(true); retry() }} className="tap min-h-9 rounded-r2 bg-sel px-3 text-xs font-medium text-selink disabled:opacity-60">{busy ? 'Trying again…' : 'Try again'}</button>}
+        {back && <button type="button" onClick={back[1]} className="tap min-h-9 rounded-r2 border border-line2 px-3 text-xs text-fg hover:border-fg3">{back[0]}</button>}
       </div>}
     </div>
   )
@@ -316,9 +325,9 @@ export function useOnline() {
 /* The door at the end of a page (proposal 18, rule 5): reaching the bottom is never a stop */
 export function Door({ to, go, label, sub, className = '' }: { to: Route; go: (r: Route) => void; label: ReactNode; sub?: ReactNode; className?: string }) {
   return (
-    <Lnk to={to} go={go} className={`group mt-4 flex min-h-14 items-center gap-3 rounded-r3 border border-line2 bg-s2 px-4 py-3 text-left transition-colors duration-[120ms] hover:border-fg3 ${className}`}>
-      <span className="min-w-0 flex-1"><span className="eyebrow block">Next</span><span className="mt-1 block text-[15px] font-medium leading-[1.25] text-fg">{label}</span>{sub && <span className="mt-0.5 block text-[12px] leading-[1.35] text-fg2">{sub}</span>}</span>
-      <ArrowRight size={18} aria-hidden className="shrink-0 text-fg2 transition-transform duration-[120ms] group-hover:translate-x-0.5" />
+    <Lnk to={to} go={go} className={`group mt-4 flex min-h-14 items-center gap-3 rounded-r3 border border-line2 bg-s2 px-4 py-3 text-left transition-colors duration-hover hover:border-fg3 ${className}`}>
+      <span className="min-w-0 flex-1"><span className="eyebrow block">Next</span><span className="mt-1 block text-md font-medium leading-tight text-fg">{label}</span>{sub && <span className="mt-0.5 block text-2xs leading-snug text-fg2">{sub}</span>}</span>
+      <ArrowRight size={18} aria-hidden className="shrink-0 text-fg2 transition-transform duration-hover group-hover:translate-x-0.5" />
     </Lnk>
   )
 }

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { useRecord, parseGen, type Brief, type Route } from './data'
 import { usePrefs, fmtTime } from './settings'
 import { fmtAsOf } from './ui'
+import { EASE, T } from './motion'
 
 /* Data health in view: the top bar's readout says how old the data is and how many sources reported a problem; opening it lists
    the signals scoring, collecting and failed, each source's problem and how often each source updates. Read from brief.health
@@ -50,8 +51,8 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
   return (
     <div ref={box} className="relative">
       <button ref={btn} onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className={phone ? 'relative flex h-9 items-center gap-1.5 rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] px-2.5 text-[11.5px] text-fg2 backdrop-blur'
-          : 'flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-r2 px-2 text-[12px] text-fg2 transition-colors duration-[120ms] hover:bg-s2 hover:text-fg'}>
+        className={phone ? 'relative flex h-9 items-center gap-1.5 rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] px-2.5 text-2xs text-fg2 backdrop-blur'
+          : 'flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-r2 px-2 text-2xs text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'}>
         <span className={`relative h-[7px] w-[7px] shrink-0 rounded-full ${trouble ? 'border-[1.5px] border-fg' : 'bg-ok'}`} aria-hidden />
         <span className="sr-only">{say}</span>
         {phone ? <span className="num whitespace-nowrap" aria-hidden>{ageShort(age)}</span>
@@ -59,31 +60,31 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div ref={panel} tabIndex={-1} role="dialog" aria-label="Data health" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .16, ease: [.2, .8, .2, 1] }}
-            className={`z-40 flex flex-col overflow-hidden rounded-r3 border border-line2 bg-s1 text-left shadow-[var(--shadow)] outline-none ${phone ? 'fixed inset-x-2 top-[60px] max-h-[74dvh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[420px]'}`}>
+          <motion.div ref={panel} tabIndex={-1} role="dialog" aria-label="Data health" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
+            className={`z-overlay flex flex-col overflow-hidden rounded-r3 border border-line2 bg-s1 text-left shadow-[var(--shadow)] outline-none ${phone ? 'fixed inset-x-2 top-[60px] max-h-[74dvh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[420px]'}`}>
             <div className="shrink-0 border-b border-line px-4 py-3">
-              <h2 className="text-[14px] font-medium text-fg">Data health</h2>
-              <p className="mt-0.5 text-[12px] leading-[1.45] text-fg2">This run was built {fmtAsOf(brief.generated, prefs.tz)}, {ageWords(age)}. A new run is due every {brief.health?.everyMinutes ?? EVERY} minutes{late ? ', so this data is later than it should be' : ''}.</p>
+              <h2 className="text-sm font-medium text-fg">Data health</h2>
+              <p className="mt-0.5 text-2xs leading-normal text-fg2">This run was built {fmtAsOf(brief.generated, prefs.tz)}, {ageWords(age)}. A new run is due every {brief.health?.everyMinutes ?? EVERY} minutes{late ? ', so this data is later than it should be' : ''}.</p>
             </div>
             <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-3">
               {st ? <section className="pt-3">
                 <h3 className="eyebrow mb-2 !text-fg2">Signals</h3>
                 <StatusBar st={st} />
-                <dl className="mt-1.5">{statusRows(st).map(([k, label, n]) => <div key={k} className="flex justify-between gap-3 py-1 text-[12.5px]"><dt className="text-fg2">{label}</dt><dd className="num text-fg">{n}</dd></div>)}</dl>
-              </section> : <p className="pt-3 text-[12.5px] text-fg2">This data run does not say how its sources did.</p>}
+                <dl className="mt-1.5">{statusRows(st).map(([k, label, n]) => <div key={k} className="flex justify-between gap-3 py-1 text-xs"><dt className="text-fg2">{label}</dt><dd className="num text-fg">{n}</dd></div>)}</dl>
+              </section> : <p className="pt-3 text-xs text-fg2">This data run does not say how its sources did.</p>}
               {brief.health && <section className="mt-2 border-t border-line pt-3">
-                {sources.length > 0 && <p className="mb-1 text-[12px] leading-[1.45] text-fg2">Not all of these lost data: some fell back to another feed, and some are WarWatch's own caches.</p>}
+                {sources.length > 0 && <p className="mb-1 text-2xs leading-normal text-fg2">Not all of these lost data: some fell back to another feed, and some are WarWatch's own caches.</p>}
                 <h3 className="eyebrow mb-1.5 !text-fg2">{sources.length ? `Sources that reported a problem, ${sources.length}` : 'Sources'}</h3>
-                {sources.length ? <ul>{sources.map((s, i) => <li key={i} className="py-1.5 text-[12.5px] leading-[1.45]"><b className="font-medium text-fg">{s.source || 'Unnamed source'}</b><span className="block text-fg2">{s.why}</span></li>)}</ul>
-                  : <p className="text-[12.5px] text-fg2">No source reported a problem this run.</p>}
+                {sources.length ? <ul>{sources.map((s, i) => <li key={i} className="py-1.5 text-xs leading-normal"><b className="font-medium text-fg">{s.source || 'Unnamed source'}</b><span className="block text-fg2">{s.why}</span></li>)}</ul>
+                  : <p className="text-xs text-fg2">No source reported a problem this run.</p>}
               </section>}
               <section className="mt-2 border-t border-line pt-3">
                 <h3 className="eyebrow mb-1.5 !text-fg2">How often sources update</h3>
-                {rec.isPending ? <p className="text-[12.5px] text-fg2">Loading…</p> : rec.isError && !rec.data ? <p className="text-[12.5px] text-fg2">The update notes could not be loaded.</p>
-                  : <ul>{rec.data.health.updates.map((u, i) => <li key={i} className="py-1.5 text-[12px] leading-[1.4]"><span className="flex flex-wrap justify-between gap-x-3"><b className="font-medium text-fg">{u.s}</b><span className="text-fg2">{u.e}</span></span><span className="block text-fg2">{u.l}</span></li>)}</ul>}
+                {rec.isPending ? <p className="text-xs text-fg2">Loading…</p> : rec.isError && !rec.data ? <p className="text-xs text-fg2">The update notes could not be loaded.</p>
+                  : <ul>{rec.data.health.updates.map((u, i) => <li key={i} className="py-1.5 text-2xs leading-normal"><span className="flex flex-wrap justify-between gap-x-3"><b className="font-medium text-fg">{u.s}</b><span className="text-fg2">{u.e}</span></span><span className="block text-fg2">{u.l}</span></li>)}</ul>}
               </section>
             </div>
-            <div className="shrink-0 border-t border-line px-4 py-2.5 text-[12.5px]"><button onClick={() => { setOpen(false); go({ v: 'record' }); requestAnimationFrame(() => document.getElementById('rec-health')?.scrollIntoView({ block: 'start' })) }} className="lnk">Data health on the Record page</button></div>
+            <div className="shrink-0 border-t border-line px-4 py-2.5 text-xs"><button onClick={() => { setOpen(false); go({ v: 'record' }); requestAnimationFrame(() => document.getElementById('rec-health')?.scrollIntoView({ block: 'start' })) }} className="lnk">Data health on the Record page</button></div>
           </motion.div>
         )}
       </AnimatePresence>

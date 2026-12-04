@@ -18,7 +18,6 @@
   --ocean: #06090e; --land: #0f151e; --land2: #18212e; --border: #2a3545; --grat: rgba(160,190,230,.04);
   --sel: #e8ecf2; --sel-ink: #080b11;
   --shadow: 0 18px 50px -18px rgba(0,0,0,.8);
-  --ease: cubic-bezier(.2,.8,.2,1);
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -47,15 +46,31 @@
   --color-z2t: var(--z2-text); --color-z3t: var(--z3-text);
   --color-happened: var(--happened); --color-cool: var(--cool); --color-ok: var(--ok);
   --color-sel: var(--sel); --color-selink: var(--sel-ink);
+  /* Corners (audit D1): 4, 8 and 12 px, and the pill (rounded-full). No other radius exists. */
+  --radius-*: initial;
   --radius-r1: 4px; --radius-r2: 8px; --radius-r3: 12px;
+  /* Motion (audit D1): the brand curve is the default for every transition; the durations and the curve come from motion.ts,
+     which writes --t-hover, --t-leave, --t-arrive, --t-travel and --ease on the root before the first render */
+  --ease-*: initial;
+  --default-transition-timing-function: var(--ease);
+  --default-transition-duration: var(--t-hover);
+  /* Type (audit B1): seven named steps in rem, and nothing else, so a reader's own text size applies. 12 px is the floor on a
+     laptop; on a phone the three small steps move up one (below), so nothing there is under 13 px and body text is 16 px.
+     Line heights and letter spacing are named too. scripts/lint-tokens.mjs rejects a raw size anywhere in src/. */
+  --text-*: initial;
+  --text-2xs: .75rem; --text-xs: .8125rem; --text-sm: .875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.6875rem; --text-2xl: 2.5rem;
+  --leading-none: 1; --leading-tight: 1.2; --leading-snug: 1.35; --leading-normal: 1.45;
+  --tracking-tighter: -.028em; --tracking-tight: -.012em; --tracking-normal: 0; --tracking-wide: .09em;
 }
+/* phones: the small steps one up (13, 14 and 16 px) */
+@media (max-width: 899px) { :root { --text-2xs: .8125rem; --text-xs: .875rem; --text-sm: 1rem; } }
 
 html, body, #root { height: 100%; }
 body { overflow: hidden; overscroll-behavior: none; }
 #root { position: fixed; inset: 0; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 400 13.5px/1.45 var(--font-sans); letter-spacing: -.003em; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 var(--text-sm)/var(--leading-normal) var(--font-sans); letter-spacing: -.003em; -webkit-font-smoothing: antialiased; }
 .num { font-variant-numeric: tabular-nums; }
-.eyebrow { font: 500 11px/1 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--fg3); }
+.eyebrow { font: 500 var(--text-2xs)/var(--leading-none) var(--font-mono); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--fg3); }
 .hair { border-color: var(--line); }
 .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
 :focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; border-radius: 4px; }
@@ -63,7 +78,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 400 13.5px/1.45
 [cmdk-input]:focus-visible { outline: none; }
 button { cursor: pointer; }
 /* a link inside text: the text colour, underlined, never blue */
-.lnk { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; transition: text-decoration-color .12s var(--ease); }
+.lnk { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; transition: text-decoration-color var(--t-hover) var(--ease); }
 .lnk:hover { text-decoration-color: var(--fg2); }
 
 /* phones and any touch screen (proposal 33): a control drawn smaller than 44 px still answers a touch 44 px tall, centred on it (.tap) */
@@ -72,10 +87,13 @@ button { cursor: pointer; }
   .tap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(44px, 100%); transform: translateY(-50%); }
 }
 /* nothing loops: a quiet page stays still. The old breathing dot, ping ring and pulsing mark are gone (the classes stay inert). */
-@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+/* a loading placeholder stays still: it fades in once, a leave's length after the page asks, so a quick load never flashes it, and
+   then holds (audit D4; the old pulsing placeholders and the unused shimmer are gone) */
+@keyframes ww-appear { from { opacity: 0; } to { opacity: .6; } }
+.ww-hold { opacity: .6; animation: ww-appear var(--t-arrive) var(--ease) var(--t-leave) both; }
 /* board rows rise in, 20 ms apart, on first paint only */
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise .2s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 20ms); }
+.rise { animation: rise var(--t-arrive) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 20ms); } /* tokens: a 20 ms stagger between rows, not a duration */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -85,7 +103,7 @@ button { cursor: pointer; }
 }
 
 /* MapLibre controls in the theme's colours (its own styles load with the map, after these, so these name the map first to win) */
-.maplibregl-map .maplibregl-ctrl-attrib, .maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact { background: color-mix(in oklab, var(--bg) 85%, transparent) !important; color: var(--fg3); font: 11px var(--font-sans); border: 1px solid var(--line); }
+.maplibregl-map .maplibregl-ctrl-attrib, .maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact { background: color-mix(in oklab, var(--bg) 85%, transparent) !important; color: var(--fg3); font: var(--text-2xs) var(--font-sans); border: 1px solid var(--line); }
 .maplibregl-map .maplibregl-ctrl-attrib a { color: var(--fg2); }
 .maplibregl-map .maplibregl-ctrl-attrib-button { filter: var(--attrib-icon, invert(.75)); background-color: transparent !important; }
 :root[data-theme="light"] { --attrib-icon: none; }
@@ -95,36 +113,33 @@ button { cursor: pointer; }
 .ww-wide .maplibregl-ctrl-bottom-left { bottom: var(--time-h, 0px); left: 6px; }
 
 /* a lit tripwire's lamp: a soft ring of its own colour, lit once on arrival (reduced motion keeps it still) */
-.tw-lit { box-shadow: 0 0 0 3px color-mix(in srgb, var(--z2) 22%, transparent), 0 0 9px var(--z2); animation: ignite .22s var(--ease) both; }
+.tw-lit { box-shadow: 0 0 0 3px color-mix(in srgb, var(--z2) 22%, transparent), 0 0 9px var(--z2); animation: ignite var(--t-arrive) var(--ease) both; }
 @keyframes ignite { 0% { box-shadow: 0 0 0 0 transparent; transform: scale(.4); } 60% { transform: scale(1.12); } 100% { transform: none; } }
 
 /* a dossier's tab bar sticks to the top of its scroll panel: keep focused content clear of it when tabbing backwards */
 [data-scroll]:has([role="tablist"].sticky) { scroll-padding-top: 52px; }
 
-/* Motion tokens (one set for the whole app). instant 80 ms: hover, focus, pressed. quick 120 ms ease-out: toggles, chips, tips.
-   base 200 ms: a page or a sheet, a number rolling. move 280 ms: rows reordering. camera 600 to 1200 ms by distance: map flights.
-   wash 1.8 s, once: a value a new run changed. Reduced motion turns every move into a cut (the rules above). */
-:root { --t-instant: 120ms; --t-quick: 120ms; --t-base: 240ms; --t-move: 400ms; --t-wash: 1.8s; --ease-out: cubic-bezier(.2,.8,.2,1); }
 @keyframes ww-wash { from { background: color-mix(in srgb, var(--happened) 14%, transparent); } to { background: transparent; } }
-.ww-wash { animation: ww-wash var(--t-wash) var(--ease-out) both; }
+/* a value a new run changed washes once, over four and a half travels (1.8 s) */
+.ww-wash { animation: ww-wash calc(var(--t-travel) * 4.5) var(--ease) both; }
 
 /* ---------------------------------------------------------------- motion system (proposal 16) */
 /* Four durations and one curve. 120 ms: hover, press, a switch. 180 ms: a tab's underline, chips, anything leaving. 240 ms: a pane,
    a drawer or a sheet arriving. 400 ms: anything that travels (a row re-ranking, the tour's spotlight). Nothing loops. With reduced
    motion every move becomes a cross-fade or nothing. */
-:root { --t-hover: 120ms; --t-leave: 180ms; --t-arrive: 240ms; --t-travel: 400ms; --ease: cubic-bezier(.2,.8,.2,1); }
+/* (the tokens themselves are in motion.ts) */
 /* a tripwire that lights pops once and sends out one ring, then rests as a steady light */
 @keyframes lamp-pop { 0% { transform: scale(.4); } 55% { transform: scale(1.25); } 100% { transform: none; } }
 @keyframes lamp-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--z2) 70%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }
-.lamp-pop { animation: lamp-pop 500ms var(--ease) both, lamp-ring 900ms var(--ease) 1 both; box-shadow: 0 0 6px var(--z2); }
+.lamp-pop { animation: lamp-pop var(--t-travel) var(--ease) both, lamp-ring calc(var(--t-travel) * 2) var(--ease) 1 both; box-shadow: 0 0 6px var(--z2); }
 /* a line draws itself once when its pane opens */
 @keyframes ww-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.ww-draw { stroke-dasharray: 1; animation: ww-draw 600ms var(--ease) both; }
+.ww-draw { stroke-dasharray: 1; animation: ww-draw calc(var(--t-travel) * 1.5) var(--ease) both; }
 @media (prefers-reduced-motion: reduce) { .lamp-pop, .ww-draw, .rise, .tw-lit { animation: none !important; } }
 :root[data-motion="reduced"] .lamp-pop, :root[data-motion="reduced"] .ww-draw { animation: none !important; }
 /* the Guide's live row: pointing at a callout lights its part in the row (the row's own columns, in BOARD_COLS order) */
 .guide-row > div { border-top: 0; }
-.guide-row button:first-of-type > *, [data-row] button:first-of-type > * { transition: box-shadow var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease); border-radius: 4px; }
+.guide-row button:first-of-type > *, [data-row] button:first-of-type > * { transition: box-shadow var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease); border-radius: var(--radius-r1); }
 :is(.guide-row, [data-row])[data-lit="1"] button:first-of-type > :nth-child(1), :is(.guide-row, [data-row])[data-lit="3"] button:first-of-type > :nth-child(3), :is(.guide-row, [data-row])[data-lit="4"] button:first-of-type > :nth-child(4),
 :is(.guide-row, [data-row])[data-lit="5"] button:first-of-type > :nth-child(5), :is(.guide-row, [data-row])[data-lit="5"] button:first-of-type > :nth-child(6), :is(.guide-row, [data-row])[data-lit="7"] button:first-of-type > :nth-child(7) {
   box-shadow: 0 0 0 3px var(--s2), 0 0 0 4.5px var(--sel);
@@ -143,3 +158,14 @@ button { cursor: pointer; }
 a[target="_blank"]:not(:has(svg)):not(:has(img))::after { content: "\2197"; display: inline-block; margin-left: .2em; font-size: .85em; text-decoration: none; color: var(--fg3); }
 /* under 800 px tall a laptop page or pane scrolls down instead of cutting its last tile (proposal 32) */
 @custom-variant short (@media (max-height: 799px) and (min-width: 900px));
+
+/* Named durations and layers as utilities (audit D1): duration-hover, -leave, -arrive, -travel; z-raised, -sticky, -chrome, -overlay, -top */
+@utility duration-hover { transition-duration: var(--t-hover); }
+@utility duration-leave { transition-duration: var(--t-leave); }
+@utility duration-arrive { transition-duration: var(--t-arrive); }
+@utility duration-travel { transition-duration: var(--t-travel); }
+@utility z-raised { z-index: var(--z-raised); }
+@utility z-sticky { z-index: var(--z-sticky); }
+@utility z-chrome { z-index: var(--z-chrome); }
+@utility z-overlay { z-index: var(--z-overlay); }
+@utility z-top { z-index: var(--z-top); }

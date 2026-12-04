@@ -7,11 +7,11 @@ import { wireName, type Tell } from './data'
    three moves: pinned tabs, a pager or day stepper, or a drawer. A list of like things may scroll inside its own pane (version B of
    the rule), always with a count beside it. These are the parts every page is built from; ?kit shows each of them.
 
-   Motion (styles.css has the same numbers as tokens): 120 ms hover, press, a switch; 180 ms a tab underline, chips, anything
-   leaving; 240 ms a pane, a drawer, a sheet arriving; 400 ms re-rank, row to dossier, anything that travels. One easing curve.
-   Nothing loops, and nothing moves unless you acted or the data changed. Reduced motion turns every move into a short cross-fade. */
-export const EASE = [.2, .8, .2, 1] as const
-export const T = { hover: .12, leave: .18, arrive: .24, travel: .4 } as const
+   Motion comes from motion.ts (audit D1): 120 ms hover, press, a switch; 180 ms a tab underline, chips, anything leaving; 240 ms
+   a pane, a drawer, a sheet arriving; 400 ms re-rank, row to dossier, anything that travels. One easing curve. Nothing loops, and
+   nothing moves unless you acted or the data changed. Reduced motion turns every move into a short cross-fade. */
+export { EASE, T } from './motion'
+import { EASE, EASE_CSS, MS, T } from './motion'
 
 /* ---------------------------------------------------------------- Pane */
 /* A fixed-height region: a title row (with an aside), optional pinned tabs, a body that fills the rest, and a foot line for the
@@ -22,11 +22,11 @@ export function Pane({ title, aside, tabs, foot, children, className = '', bodyC
   return (
     <section aria-label={label} aria-labelledby={!label && title ? id : undefined} className={`flex min-h-0 min-w-0 flex-col rounded-r3 border border-line bg-s1 ${className}`}>
       {(title || aside) && <div className="flex min-w-0 shrink-0 items-baseline justify-between gap-x-3 px-4 pb-2 pt-3">
-        {title && <h2 id={id} className="eyebrow min-w-0 truncate">{title}</h2>}{aside && <span className="min-w-0 shrink-0 text-right text-[11.5px] text-fg3">{aside}</span>}
+        {title && <h2 id={id} className="eyebrow min-w-0 truncate">{title}</h2>}{aside && <span className="min-w-0 shrink-0 text-right text-2xs text-fg3">{aside}</span>}
       </div>}
       {tabs}
       <div data-pane-body className={`relative min-h-0 flex-1 ${scroll ? 'scroll-thin overflow-y-auto overflow-x-hidden' : 'overflow-hidden'} ${bodyClass}`}>{children}</div>
-      {foot && <div className="flex min-h-9 shrink-0 items-center gap-2 border-t border-line px-4 py-1.5 text-[11.5px] text-fg3">{foot}</div>}
+      {foot && <div className="flex min-h-9 shrink-0 items-center gap-2 border-t border-line px-4 py-1.5 text-2xs text-fg3">{foot}</div>}
     </section>
   )
 }
@@ -60,12 +60,12 @@ export function Pager({ from, to, total, prev, next, page, pages, label = 'items
 }) {
   useArrowKeys(keys && pages > 1, prev, next)
   if (total === 0) return null
-  const btn = 'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 transition-colors duration-[120ms] hover:border-line2 hover:text-fg disabled:opacity-35 disabled:hover:border-line'
+  const btn = 'tap grid h-7 w-7 place-items-center rounded-r1 border border-line text-fg2 transition-colors duration-hover hover:border-line2 hover:text-fg disabled:opacity-35 disabled:hover:border-line'
   const P = vertical ? ChevronUp : ChevronLeft, N = vertical ? ChevronDown : ChevronRight
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 ${className}`} role="group" aria-label={`${label} pages`}>
       {dots && pages > 1 && pages <= 12 && <span className="mr-1 flex gap-1" aria-hidden>{Array.from({ length: pages }, (_, i) => <i key={i} className={`h-1.5 w-1.5 rounded-full ${i === page ? 'bg-fg' : 'bg-line2'}`} />)}</span>}
-      <span className="num whitespace-nowrap text-[11.5px] text-fg3" aria-live="polite">{total <= to - from ? `${total} ${total === 1 ? label.replace(/s$/, '') : label}` : `${from + 1}–${to} of ${total}`}</span>
+      <span className="num whitespace-nowrap text-2xs text-fg3" aria-live="polite">{total <= to - from ? `${total} ${total === 1 ? label.replace(/s$/, '') : label}` : `${from + 1}–${to} of ${total}`}</span>
       {pages > 1 && <>
         <button type="button" onClick={prev} disabled={page === 0} aria-label={`Previous ${label}`} className={btn}><P size={13} aria-hidden /></button>
         <button type="button" onClick={next} disabled={page >= pages - 1} aria-label={`Next ${label}`} className={btn}><N size={13} aria-hidden /></button>
@@ -94,8 +94,8 @@ export function useArrowKeys(on: boolean, prev: () => void, next: () => void, ax
 /* the hint line at the foot of a pane: the same five keys work on every page, and each pane names the ones it answers */
 export function Keys({ items, className = '' }: { items: [string[], string][]; className?: string }) {
   return (
-    <span className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-fg3 max-[899px]:hidden pointer-coarse:hidden ${className}`} aria-hidden>
-      {items.map(([ks, what]) => <span key={what} className="inline-flex items-center gap-1">{ks.map(k => <kbd key={k} className="grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-line2 px-1 font-mono text-[11px] leading-none text-fg2">{k}</kbd>)}<span className="ml-0.5">{what}</span></span>)}
+    <span className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg3 max-[899px]:hidden pointer-coarse:hidden ${className}`} aria-hidden>
+      {items.map(([ks, what]) => <span key={what} className="inline-flex items-center gap-1">{ks.map(k => <kbd key={k} className="grid h-[18px] min-w-[18px] place-items-center rounded-r1 border border-line2 px-1 font-mono text-2xs leading-none text-fg2">{k}</kbd>)}<span className="ml-0.5">{what}</span></span>)}
     </span>
   )
 }
@@ -115,7 +115,7 @@ export function Drawer({ open, onClose, label, children, side = 'right', width =
   return (
     <AnimatePresence>
       {open && <motion.aside role="complementary" aria-label={label} initial={{ x: dx, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE } }}
-        className={`absolute inset-y-0 z-30 flex flex-col border-line bg-s1 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'} ${className}`} style={{ width }}>
+        className={`absolute inset-y-0 z-chrome flex flex-col border-line bg-s1 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'} ${className}`} style={{ width }}>
         {children}
       </motion.aside>}
     </AnimatePresence>
@@ -141,7 +141,7 @@ export function LightPanel({ tells, unknown = false, cols = 4, onPick, picked, c
       {tells.map(x => { const on = x.on, pop = on && (first || fresh(x.id)), Tag = onPick ? 'button' : 'span'; return (
         <li key={x.id} className="min-w-0">
           <Tag {...(onPick ? { type: 'button' as const, onClick: () => onPick(x.id), 'aria-pressed': picked === x.id } : {})} title={`${x.name}${on ? ', lit' : ''}`}
-            className={`flex h-full w-full min-w-0 items-start rounded-r2 border text-left leading-[1.2] transition-colors duration-[120ms] flex-col ${small ? 'gap-0.5 px-2 py-1 text-[11px]' : 'gap-1 px-2.5 py-2 text-[12px]'}
+            className={`flex h-full w-full min-w-0 items-start rounded-r2 border text-left leading-tight transition-colors duration-hover flex-col ${small ? 'gap-0.5 px-2 py-1 text-2xs' : 'gap-1 px-2.5 py-2 text-2xs'}
               ${on ? 'border-[color-mix(in_srgb,var(--z2)_55%,transparent)] bg-[color-mix(in_srgb,var(--z2)_10%,transparent)] font-medium text-fg' : 'border-line text-fg3'} ${picked === x.id ? 'outline outline-1 outline-sel' : ''} ${onPick ? 'hover:border-line2' : ''}`}>
             <i aria-hidden className={`relative block h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] ${on ? `border-z2 bg-z2 ${pop ? 'lamp-pop' : ''}` : unknown ? 'border-dashed border-line2' : 'border-line2'}`} />
             <span className="min-w-0 break-normal">{wireName(x)}</span><span className="sr-only">{unknown ? ', not kept' : on ? ', lit' : ', not lit'}</span>
@@ -156,13 +156,13 @@ export function LightPanel({ tells, unknown = false, cols = 4, onPick, picked, c
 export function ScoreTile({ q, figure, unit, scale, meaning, mark, className = '' }: { q: ReactNode; figure: ReactNode; unit?: ReactNode; scale?: ReactNode; meaning?: ReactNode; mark?: ReactNode; className?: string }) {
   return (
     <div className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-4 pb-3.5 pt-3 ${className}`}>
-      {mark && <div className="mb-1.5 flex items-center gap-2 text-[12px] text-fg2">{mark}</div>}
-      <h3 className="text-[13.5px] font-medium leading-[1.3] text-fg">{q}</h3>
-      <p className="num mt-2 text-[30px] font-medium leading-none tracking-[-0.03em] text-fg">{figure}</p>
-      {unit && <p className="mt-1 text-[11.5px] leading-[1.35] text-fg3">{unit}</p>}
+      {mark && <div className="mb-1.5 flex items-center gap-2 text-2xs text-fg2">{mark}</div>}
+      <h3 className="text-sm font-medium leading-snug text-fg">{q}</h3>
+      <p className="num mt-2 text-xl font-medium leading-none tracking-tighter text-fg">{figure}</p>
+      {unit && <p className="mt-1 text-2xs leading-snug text-fg3">{unit}</p>}
       {scale && <div className="mt-2">{scale}</div>}
       <span className="flex-1" />
-      {meaning && <p data-meaning className="mt-2 text-[12px] leading-[1.4] text-fg2">{meaning}</p>}
+      {meaning && <p data-meaning className="mt-2 text-2xs leading-normal text-fg2">{meaning}</p>}
     </div>
   )
 }
@@ -174,12 +174,12 @@ export function StatusFilter({ parts, value, onChange, label }: { parts: { k: st
   return (
     <div role="group" aria-label={label} className="min-w-0">
       <div className="flex h-2.5 gap-[3px]" aria-hidden>
-        {parts.filter(p => p.n > 0).map(p => <button key={p.k} type="button" tabIndex={-1} onClick={() => onChange(value === p.k ? null : p.k)} className={`h-full rounded-[3px] transition-opacity duration-[120ms] ${value && value !== p.k ? 'opacity-30' : ''}`}
+        {parts.filter(p => p.n > 0).map(p => <button key={p.k} type="button" tabIndex={-1} onClick={() => onChange(value === p.k ? null : p.k)} className={`h-full rounded-r1 transition-opacity duration-hover ${value && value !== p.k ? 'opacity-30' : ''}`}
           style={{ flexGrow: p.n, flexBasis: 0, minWidth: 8, background: p.open ? 'transparent' : p.tone, boxShadow: p.open ? 'inset 0 0 0 1px var(--line2)' : undefined }} />)}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1">
         {parts.map(p => <button key={p.k} type="button" aria-pressed={value === p.k} disabled={!p.n} onClick={() => onChange(value === p.k ? null : p.k)}
-          className={`tap inline-flex items-center gap-1.5 rounded-r1 text-[12.5px] transition-colors duration-[120ms] disabled:opacity-40 ${value === p.k ? 'text-fg underline decoration-line2 underline-offset-4' : value ? 'text-fg3 hover:text-fg2' : 'text-fg2 hover:text-fg'}`}>
+          className={`tap inline-flex items-center gap-1.5 rounded-r1 text-xs transition-colors duration-hover disabled:opacity-40 ${value === p.k ? 'text-fg underline decoration-line2 underline-offset-4' : value ? 'text-fg3 hover:text-fg2' : 'text-fg2 hover:text-fg'}`}>
           <i aria-hidden className="h-2 w-2 rounded-full" style={{ background: p.open ? 'transparent' : p.tone, boxShadow: p.open ? 'inset 0 0 0 1px var(--fg3)' : undefined }} /><b className="num font-medium text-fg">{p.n}</b>{p.word}</button>)}
       </div>
       <span className="sr-only">{Math.round(total)} in all.</span>
@@ -195,11 +195,11 @@ export function ContactSheet({ groups, picked, onPick, size = 26 }: { groups: { 
     <div role="list" className="grid gap-y-1.5" style={{ gridTemplateColumns: 'minmax(84px, 128px) 26px minmax(0, 1fr)' }}>
       {groups.map(g => (
         <div key={g.label} role="listitem" className="contents">
-          <span className="truncate pt-[3px] text-[12.5px] text-fg2">{g.label}</span>
-          <span className="num pt-[4px] text-right text-[11.5px] text-fg3">{g.tiles.length}</span>
+          <span className="truncate pt-[3px] text-xs text-fg2">{g.label}</span>
+          <span className="num pt-[4px] text-right text-2xs text-fg3">{g.tiles.length}</span>
           <span className="ml-3 flex flex-wrap gap-[3px]">
             {g.tiles.map(t => <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={picked === t.id} aria-label={t.name} title={t.name}
-              className={`relative shrink-0 overflow-hidden rounded-[3px] transition-transform duration-[120ms] hover:scale-110 ${t.dashed ? 'border border-dashed border-line2' : 'bg-s3'} ${picked === t.id ? 'outline outline-2 outline-offset-1 outline-sel' : ''}`}
+              className={`relative shrink-0 overflow-hidden rounded-r1 transition-transform duration-hover hover:scale-110 ${t.dashed ? 'border border-dashed border-line2' : 'bg-s3'} ${picked === t.id ? 'outline outline-2 outline-offset-1 outline-sel' : ''}`}
               style={{ width: size, height: size, boxShadow: t.ring ? `0 0 0 2px ${t.ring}` : undefined }}>
               {t.img && !t.dashed && <img src={t.img} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}
             </button>)}
@@ -212,9 +212,9 @@ export function ContactSheet({ groups, picked, onPick, size = 26 }: { groups: { 
 /* ---------------------------------------------------------------- Segmented switch */
 export function Segs<K extends string>({ items, value, onChange, label, className = '', size = 'md' }: { items: [K, ReactNode][]; value: K; onChange: (k: K) => void; label: string; className?: string; size?: 'sm' | 'md' }) {
   return (
-    <span role="group" aria-label={label} className={`inline-flex shrink-0 rounded-r2 border border-line p-0.5 ${size === 'sm' ? 'text-[11.5px]' : 'text-[12.5px]'} ${className}`}>
+    <span role="group" aria-label={label} className={`inline-flex shrink-0 rounded-r2 border border-line p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`}>
       {items.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
-        className={`tap relative whitespace-nowrap rounded-[6px] ${size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1'} transition-colors duration-[120ms] ${value === k ? 'bg-sel font-medium text-selink' : 'text-fg2 hover:text-fg'}`}>{l}</button>)}
+        className={`tap relative whitespace-nowrap rounded-r2 ${size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1'} transition-colors duration-hover ${value === k ? 'bg-sel font-medium text-selink' : 'text-fg2 hover:text-fg'}`}>{l}</button>)}
     </span>
   )
 }
@@ -270,19 +270,19 @@ export function CoachMark({ target, step, of, title, body, onBack, onNext, onClo
     return { left: Math.max(16, Math.min(innerWidth - W - 16, r.left)), top: below ? r.bottom + 12 : Math.max(16, r.top - 252) }
   })()
   return (
-    <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={`Tour, step ${step} of ${of}`}>
+    <div className="fixed inset-0 z-top" role="dialog" aria-modal="true" aria-label={`Tour, step ${step} of ${of}`}>
       <motion.div className="absolute rounded-r3 border-2 border-sel" initial={false}
         animate={r ? { left: r.left - pad, top: r.top - pad, width: r.width + pad * 2, height: r.height + pad * 2, opacity: 1 } : { opacity: 0 }}
         transition={{ duration: T.travel, ease: EASE }} style={{ boxShadow: '0 0 0 9999px color-mix(in oklab, var(--bg) 72%, transparent)' }} />
       <motion.div ref={card} key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.arrive, ease: EASE }}
         className="absolute rounded-r3 border border-line2 bg-s1 px-5 pb-4 pt-4 shadow-[var(--shadow)]" style={{ width: W, ...pos }}>
         <div className="flex items-center justify-between"><span className="eyebrow">Tour · {step} of {of}</span><DrawerClose onClose={onClose} label="Skip the tour" /></div>
-        <h2 className="mt-1.5 font-serif text-[21px] leading-[1.25] text-fg [text-wrap:pretty]">{title}</h2>
-        <p className="mt-2 text-[13px] leading-[1.5] text-fg2">{body}</p>
+        <h2 className="mt-1.5 font-serif text-lg leading-tight text-fg [text-wrap:pretty]">{title}</h2>
+        <p className="mt-2 text-xs leading-normal text-fg2">{body}</p>
         <div className="mt-4 flex items-center gap-2">
           <span className="flex flex-1 gap-1" aria-hidden>{Array.from({ length: of }, (_, i) => <i key={i} className={`h-1.5 w-1.5 rounded-full ${i + 1 === step ? 'bg-fg' : 'bg-line2'}`} />)}</span>
-          {onBack && <button type="button" onClick={onBack} className="tap h-9 rounded-full border border-line2 px-3.5 text-[13px] text-fg2 hover:text-fg">Back</button>}
-          <button type="button" data-next onClick={onNext} className="tap h-9 rounded-full bg-sel px-4 text-[13px] font-medium text-selink">{last ? 'Done' : 'Next'}</button>
+          {onBack && <button type="button" onClick={onBack} className="tap h-9 rounded-full border border-line2 px-3.5 text-xs text-fg2 hover:text-fg">Back</button>}
+          <button type="button" data-next onClick={onNext} className="tap h-9 rounded-full bg-sel px-4 text-xs font-medium text-selink">{last ? 'Done' : 'Next'}</button>
         </div>
       </motion.div>
     </div>
@@ -328,7 +328,7 @@ export function useGrow<T>(items: T[], first = 8, step = 20, reset?: unknown) {
 }
 export function More({ more, step = 20, onClick, label = 'more', className = '' }: { more: number; step?: number; onClick: () => void; label?: string; className?: string }) {
   if (more <= 0) return null
-  return <button type="button" onClick={onClick} className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-line text-[13px] font-medium text-fg hover:border-line2 ${className}`}>
+  return <button type="button" onClick={onClick} className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-line text-xs font-medium text-fg hover:border-line2 ${className}`}>
     Show {Math.min(step, more)} {label}<span className="num font-normal text-fg3">· {more} left</span></button>
 }
 /* The pinned chips of a phone page: each jumps down to its section (sections carry the id and a scroll margin), and the chip of
@@ -359,9 +359,9 @@ export function JumpChips({ items, label }: { items: [string, ReactNode][]; labe
     setAt(id)
   }
   return (
-    <nav ref={ref} aria-label={label} className="sticky top-[var(--ph,56px)] z-[15] -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2">
+    <nav ref={ref} aria-label={label} className="sticky top-[var(--ph,56px)] z-sticky -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2">
       {items.map(([id, l]) => <button key={id} type="button" onClick={() => jump(id)} aria-current={at === id ? 'true' : undefined}
-        className={`tap h-8 rounded-full border px-2.5 text-[12.5px] transition-colors duration-[120ms] ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`}>{l}</button>)}
+        className={`tap h-8 rounded-full border px-2.5 text-xs transition-colors duration-hover ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`}>{l}</button>)}
     </nav>
   )
 }
@@ -382,12 +382,12 @@ export function useTravel<E extends HTMLElement>(id: string, off: boolean) {
       const r = el.getBoundingClientRect(); if (!r.width || !r.height) return
       const cs = getComputedStyle(el), ghost = document.createElement('span')
       ghost.textContent = el.textContent
-      Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, margin: '0', zIndex: '80', pointerEvents: 'none', whiteSpace: 'nowrap',
+      Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, margin: '0', zIndex: 'var(--z-top)', pointerEvents: 'none', whiteSpace: 'nowrap',
         font: cs.font, letterSpacing: cs.letterSpacing, color: cs.color, transformOrigin: 'left top', lineHeight: cs.lineHeight })
       document.body.appendChild(ghost); el.style.opacity = '0'
       const s = t.r.height / r.height
       const a = ghost.animate([{ transform: `translate(${t.r.left - r.left}px, ${t.r.top - r.top}px) scale(${s})` }, { transform: 'none' }],
-        { duration: T.travel * 1000, easing: 'cubic-bezier(.2,.8,.2,1)' })
+        { duration: MS.travel, easing: EASE_CSS })
       const done = () => { ghost.remove(); el.style.opacity = '' }
       a.onfinish = done; a.oncancel = done
     })

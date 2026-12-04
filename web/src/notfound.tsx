@@ -19,15 +19,15 @@ export function NotFound({ kind, id, go, phone = false }: { kind: Missing; id?: 
   const [label, to] = LIST[kind]
   /* the tab's title says so too; App reads the mark when it sets the title */
   useEffect(() => { const d = document.documentElement.dataset; d.nf = '1'; document.title = 'Not found · WarWatch'; return () => { delete d.nf } }, [])
-  const btn = 'tap inline-flex min-h-10 items-center gap-1.5 rounded-r2 px-3.5 text-[13px]'
+  const btn = 'tap inline-flex min-h-10 items-center gap-1.5 rounded-r2 px-3.5 text-xs'
   return (
     <section aria-labelledby="nf-h" className={`mx-auto w-full max-w-[600px] ${phone ? 'px-4 pb-6 pt-5' : 'px-6 pt-[12vh]'}`}>
       <p className="eyebrow">Not found</p>
-      <h1 id="nf-h" className={`mt-2 font-semibold leading-[1.15] tracking-[-0.025em] ${phone ? 'text-[22px]' : 'text-[27px]'}`}>
+      <h1 id="nf-h" className={`mt-2 font-semibold leading-tight tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>
         {kind === 'page' ? 'There is no page at this address.' : <>There is no {kind}{id ? <> called “<span className="[overflow-wrap:anywhere]">{id}</span>”</> : ''} in WarWatch.</>}
       </h1>
-      <p className="mt-2 max-w-[56ch] font-serif text-[16px] leading-[1.45] text-fg2 [text-wrap:pretty]">
-        {kind === 'page' && id ? <><span className="font-mono text-[13px]">{id}</span> is not an address WarWatch knows. </> : null}
+      <p className="mt-2 max-w-[56ch] font-serif text-md leading-normal text-fg2 [text-wrap:pretty]">
+        {kind === 'page' && id ? <><span className="font-mono text-xs">{id}</span> is not an address WarWatch knows. </> : null}
         The link may be mistyped, or it may point at something WarWatch no longer watches. Search for it, or start from a list.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
