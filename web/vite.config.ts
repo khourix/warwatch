@@ -17,7 +17,16 @@ function siteData(): Plugin {
         if (!/^\/(data|img)\//.test(url) && !/^\/[\w.-]+\.(svg|png)$/.test(url)) return next()
         const file = path.join(root, decodeURIComponent(url))
         if (!file.startsWith(root) || !fs.existsSync(file)) return next()
-        res.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.png') ? 'image/png' : 'image/jpeg')
+        res.setHeader(
+          'Content-Type',
+          file.endsWith('.json')
+            ? 'application/json'
+            : file.endsWith('.svg')
+              ? 'image/svg+xml'
+              : file.endsWith('.png')
+                ? 'image/png'
+                : 'image/jpeg',
+        )
         fs.createReadStream(file).pipe(res)
       })
     },
@@ -28,7 +37,8 @@ function siteData(): Plugin {
 // from index.html with the page, not when the CSS is read, so the dispatch does not reflow when they arrive on a slow connection.
 // A font that fetch-fonts.mjs could not download is not in the build and is simply not preloaded. The links go at the end of the
 // head, after the <base> pages.py adds, so they resolve against the site root on every address.
-const PRELOAD = /^assets\/(switzer-normal|sentient-normal|sentient-italic)-[\w-]+\.woff2$/
+/* the serif italic is not preloaded (audit P5): few pages use it, and it loads when one does */
+const PRELOAD = /^assets\/(switzer-normal|sentient-normal)-[\w-]+\.woff2$/
 function preloadFonts(): Plugin {
   return {
     name: 'ww-preload-fonts',
@@ -36,9 +46,14 @@ function preloadFonts(): Plugin {
       order: 'post',
       handler(_html, ctx) {
         if (!ctx.bundle) return
-        return Object.keys(ctx.bundle).filter(f => PRELOAD.test(f)).sort().map(f => ({
-          tag: 'link', injectTo: 'head' as const, attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: './' + f },
-        }))
+        return Object.keys(ctx.bundle)
+          .filter(f => PRELOAD.test(f))
+          .sort()
+          .map(f => ({
+            tag: 'link',
+            injectTo: 'head' as const,
+            attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: './' + f },
+          }))
       },
     },
   }

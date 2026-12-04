@@ -1,6 +1,6 @@
 # Taiwan's daily PLA counts against past events
 
-Written by `warwatch/sourcestudy.py pla`. Daily counts of PLA aircraft and naval vessels around Taiwan from Taiwan's Ministry of National Defense (back-filled from August 2022), scored as the live build scores a daily count and tested on the Taiwan events with the indicator study's method.
+Written by `warwatch/studies/sourcestudy.py pla`. Daily counts of PLA aircraft and naval vessels around Taiwan from Taiwan's Ministry of National Defense (back-filled from August 2022), scored as the live build scores a daily count and tested on the Taiwan events with the indicator study's method.
 
 Hit = z reached 2 in the 30 days before an event; false-alarm rate = share of calm 30-day windows where it did.
 

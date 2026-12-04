@@ -21,7 +21,7 @@ plan's 2018–2021 calibration step is therefore dropped. Those years are only t
 **Theatres per box.** ukraine → ukraine; europe_east → europe_east; iran → iran, iraq, gulf; yemen → yemen;
 israel → israel, lebanon, syria; korea → korea; libya → libya. Each theatre is scored on its box's series.
 
-**Scoring and test.** As for Wikipedia and Senkaku (`warwatch/sourcestudy.py test`): scored day by day as the live build
+**Scoring and test.** As for Wikipedia and Senkaku (`warwatch/studies/sourcestudy.py test`): scored day by day as the live build
 scores a daily count (`stats.score_series`), a day's count public the next day. For each event, take the highest z in the
 30 days before it, and compare with calm 30-day windows of the same theatre. One family, pooled over the theatres above.
 

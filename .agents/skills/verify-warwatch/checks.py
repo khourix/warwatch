@@ -7,7 +7,6 @@ Evidence goes to <repo>/.verify-evidence/<YYYYmmdd-HHMMSS>/. Standard library on
 import datetime as dt
 import glob
 import hashlib
-import html.parser
 import json
 import os
 import re
@@ -133,27 +132,32 @@ def c_render(r):
     p = sh([sys.executable, "warwatch/run.py", "--demo", "buildup", "--out", os.path.join(r.site, "index.html")],
            log=os.path.join(r.ev, "render.log"), env={"WARWATCH_HISTORY": os.path.join(r.tmp, "history-render")})
     assert p.returncode == 0, f"run.py --demo buildup exit {p.returncode}; see render.log"
-    missing = [f for f in ("index.html", "feed.xml", "audit.json", "index.json", "series.json") if not os.path.isfile(os.path.join(r.site, f))]
+    missing = [f for f in OUTPUTS if not os.path.isfile(os.path.join(r.site, f))]
     assert not missing, "missing " + ", ".join(missing)
     for f in ("audit.json", "index.json", "feed.xml"):
         shutil.copyfile(os.path.join(r.site, f), os.path.join(r.ev, "demo-" + f))
-    return "index.html, feed.xml, audit.json, index.json, series.json written"
+    return ", ".join(OUTPUTS) + " written (the page itself is the app: see app-pages)"
 
 
-def page_data(site):
-    with open(os.path.join(site, "index.html"), encoding="utf-8") as f:
-        page = f.read()
-    assert "__DATA__" not in page and "__GENERATED__" not in page, "template placeholder left in index.html"
-    return page
+# what run.py writes; the old one-file page (index.html, series.json) retired on 7 Dec 2026 (audit S3)
+OUTPUTS = ("feed.xml", "audit.json", "index.json", "data/v1/brief.json")
+
+
+def data_files(site):
+    """Every JSON file of the data contract (data/v1/), which the app reads."""
+    return sorted(glob.glob(os.path.join(site, "data", "v1", "**", "*.json"), recursive=True))
 
 
 def c_parse(r):
-    page_data(r.site)
-    for f in ("audit.json", "index.json", "series.json"):
+    for f in ("audit.json", "index.json"):
         with open(os.path.join(r.site, f)) as fh:
             json.load(fh)
+    files = data_files(r.site)
+    for f in files:
+        with open(f) as fh:
+            json.load(fh)
     items = ET.parse(os.path.join(r.site, "feed.xml")).getroot().findall(".//item")
-    return f"audit.json, index.json, series.json parse; feed.xml parses ({len(items)} items)"
+    return f"audit.json, index.json and {len(files)} data/v1 files parse; feed.xml parses ({len(items)} items)"
 
 
 def c_levels(r):
@@ -166,48 +170,6 @@ def c_levels(r):
     for v in areas.values():
         count[v["level"]] = count.get(v["level"], 0) + 1
     return f"{len(areas)} areas, all with a level {count}"
-
-
-class Links(html.parser.HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.refs = []
-
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        for k in ("href", "src"):
-            if k in a and tag in ("a", "link", "script", "img"):
-                self.refs.append((tag, k, a[k]))
-
-
-def local_ok(site, ref):
-    path = ref.split("#")[0].split("?")[0]
-    return not path or os.path.isfile(os.path.join(site, path))
-
-
-def c_links_static(r):
-    p = Links()
-    p.feed(page_data(r.site))
-    bad = [x for x in p.refs if not x[2] or x[2].strip() in ("#", "undefined", "null")]
-    bad += [x for x in p.refs if x[2] and not re.match(r"^(https?:|mailto:|data:|#|\$\{)", x[2]) and not local_ok(r.site, x[2])]
-    assert not bad, f"bad links in index.html: {bad[:5]}"
-    return f"{len(p.refs)} links in the template, local files present"
-
-
-def chrome():
-    for c in [os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-              *sorted(glob.glob(os.path.expanduser("~/Library/Caches/ms-playwright/chromium-*/chrome-mac*/*.app/Contents/MacOS/*")), reverse=True),
-              shutil.which("google-chrome"), shutil.which("chromium"), shutil.which("chromium-browser")]:
-        if c and os.path.isfile(c) and os.access(c, os.X_OK):
-            return c
-    return None
-
-
-def headless(r, *args, timeout=120):
-    prof = tempfile.mkdtemp(dir=r.tmp)
-    cmd = [chrome(), "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars",
-           f"--user-data-dir={prof}", "--allow-file-access-from-files", "--virtual-time-budget=15000", *args]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
 def walk_urls(x, path=""):
@@ -224,64 +186,15 @@ def walk_urls(x, path=""):
 
 
 def c_links_data(r):
-    m = re.search(r'<script id="data" type="application/json">(.*?)</script>', page_data(r.site), re.S)
-    assert m, "no inline data block in index.html"
-    data = json.loads(m.group(1))
-    with open(os.path.join(r.site, "series.json")) as f:
-        urls = list(walk_urls(data)) + list(walk_urls(json.load(f), "series.json"))
+    urls = []
+    for f in data_files(r.site):
+        with open(f) as fh:
+            urls += list(walk_urls(json.load(fh), os.path.relpath(f, r.site)))
     bad = [(k, v) for k, v in urls if v not in (None, "") and not re.match(r"^https?://[^\s/]+\.[^\s]+$", str(v))]
     assert not bad, f"{len(bad)} malformed source links: {bad[:5]}"
     have = [v for _, v in urls if v]
-    assert have, "no source links in the page data"
-    return f"{len(have)} source links in the page data, all http(s) URLs"
-
-
-ROUTES = ("", "#iran", "#iran/signals", "#ukraine/about", "#signals", "#record", "#settings/method")
-
-
-def c_links_rendered(r):
-    if not chrome():
-        return "FAIL", "no Chrome or Chromium found; set CHROME=/path/to/chrome"
-    url = "file://" + os.path.join(r.site, "index.html")
-    hrefs, navs, bad = 0, set(), []
-    for route in ROUTES:
-        p = headless(r, "--dump-dom", url + route)
-        assert p.returncode == 0 and "<html" in p.stdout, f"dump-dom {route or 'overview'} failed"
-        if not route:
-            with open(os.path.join(r.ev, "dom-overview.html"), "w") as f:
-                f.write(p.stdout)
-        lp = Links()
-        lp.feed(p.stdout)
-        for tag, k, ref in lp.refs:
-            if tag != "a":
-                continue
-            hrefs += 1
-            if not ref or "undefined" in ref or "null" == ref or "${" in ref:
-                bad.append(f"{route or 'overview'}: href={ref!r}")
-            elif not re.match(r"^(https?:|mailto:|data:|#)", ref) and not local_ok(r.site, ref):
-                bad.append(f"{route or 'overview'}: {ref} not in the site folder")
-        for nav in re.findall(r'data-nav="([^"]*)"', p.stdout.split('<script id="data"')[0]):
-            if "${" in nav:
-                continue   # inside a page script template, not rendered
-            navs.add(nav)
-            if not nav.strip() or "undefined" in nav or "null" in nav:
-                bad.append(f"{route or 'overview'}: data-nav={nav!r}")
-    assert navs, "rendered page has no navigation targets: the page script did not run"
-    assert not bad, f"{len(bad)} empty or broken links: {bad[:5]}"
-    return f"{len(ROUTES)} routes rendered: {hrefs} hrefs and {len(navs)} distinct nav targets, none empty, local files present"
-
-
-def c_screenshot(r):
-    if not chrome():
-        return "FAIL", "no Chrome or Chromium found; set CHROME=/path/to/chrome"
-    url = "file://" + os.path.join(r.site, "index.html")
-    shots = []
-    for route, name in (("", "overview"), ("#iran", "iran")):
-        out = os.path.join(r.ev, f"screenshot-{name}.png")
-        headless(r, f"--screenshot={out}", "--window-size=1440,1800", url + route)
-        assert os.path.isfile(out) and os.path.getsize(out) > 20_000, f"screenshot {name} missing or blank"
-        shots.append(f"{os.path.basename(out)} {os.path.getsize(out) // 1024} KB")
-    return ", ".join(shots)
+    assert have, "no source links in the data"
+    return f"{len(have)} source links in data/v1, all http(s) URLs"
 
 
 def c_model_ran_key(r):
@@ -336,6 +249,62 @@ def c_no_writes(r):
     return "forward/, warwatch/history/ and git status unchanged"
 
 
+# ---------- the app (audit S1): the React app people use, built, written per address, and opened in a browser ----------
+
+WEB = os.path.join(ROOT, "web")
+
+
+def c_app_unit(r):
+    lint = sh(["node", os.path.join(WEB, "scripts", "lint-tokens.mjs")], log=os.path.join(r.ev, "app-lint-tokens.log"), cwd=WEB)
+    assert lint.returncode == 0, "raw sizes, durations, corners or layers in web/src: " + (lint.stdout.strip().splitlines() or ["?"])[0]
+    bin_ = os.path.join(WEB, "node_modules", ".bin")
+    fmt = sh([os.path.join(bin_, "prettier"), "--check", "."], log=os.path.join(r.ev, "app-prettier.log"), cwd=WEB)
+    assert fmt.returncode == 0, "files not in Prettier's style; run npm run format in web/ (see app-prettier.log)"
+    es = sh([os.path.join(bin_, "eslint"), "."], log=os.path.join(r.ev, "app-eslint.log"), cwd=WEB)
+    assert es.returncode == 0, "ESLint found problems; see app-eslint.log"
+    p = sh(["node", "--experimental-strip-types", "--test", *sorted(glob.glob(os.path.join(WEB, "tests", "*.test.ts")))],
+           log=os.path.join(r.ev, "app-unit.log"), cwd=WEB)
+    passed = re.findall(r"^# pass (\d+)", p.stdout, re.M)
+    assert p.returncode == 0, f"exit {p.returncode}; see app-unit.log"
+    return f"token lint, Prettier and ESLint clean; {passed[-1] if passed else '?'} app unit tests OK"
+
+
+def c_app_build(r):
+    if not os.path.isdir(os.path.join(WEB, "node_modules")):
+        return "FAIL", "web/node_modules is missing: run npm ci in web/ once (needs the network)"
+    r.dist = os.path.join(r.tmp, "dist")
+    bin_ = os.path.join(WEB, "node_modules", ".bin")
+    p = sh([os.path.join(bin_, "tsc"), "--noEmit"], log=os.path.join(r.ev, "app-typecheck.log"), cwd=WEB)
+    assert p.returncode == 0, "type check failed; see app-typecheck.log"
+    p = sh([os.path.join(bin_, "vite"), "build", "--outDir", r.dist, "--emptyOutDir"], log=os.path.join(r.ev, "app-build.log"), cwd=WEB)
+    assert p.returncode == 0 and os.path.isfile(os.path.join(r.dist, "index.html")), "vite build failed; see app-build.log"
+    return f"type check and build OK ({len(os.listdir(os.path.join(r.dist, 'assets')))} files in assets/)"
+
+
+def c_app_pages(r):
+    r.app = os.path.join(r.tmp, "app-site")
+    shutil.copytree(r.site, r.app)
+    p = sh([sys.executable, os.path.join(WW, "pages.py"), r.app, r.dist], log=os.path.join(r.ev, "app-pages.log"))
+    assert p.returncode == 0, f"pages.py exit {p.returncode}; see app-pages.log"
+    for f in ("index.html", "404.html", "iran/index.html", "signals/index.html", "robots.txt", "sitemap.xml"):
+        assert os.path.isfile(os.path.join(r.app, f)), f"pages.py wrote no {f}"
+    with open(os.path.join(r.app, "index.html"), encoding="utf-8") as f:
+        assert 'id="root"' in f.read(), "index.html is not the app"
+    return p.stdout.strip()
+
+
+def c_app_smoke(r):
+    out = os.path.join(r.ev, "smoke")
+    p = sh(["node", os.path.join(WEB, "scripts", "smoke.mjs"), r.app, "--out", out], log=os.path.join(r.ev, "app-smoke.log"), cwd=WEB, timeout=1200)
+    fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
+    assert p.returncode == 0, f"{len(fails)} failure(s), first: {fails[0] if fails else p.stderr.strip()[-200:]}; see app-smoke.log"
+    shots = glob.glob(os.path.join(out, "*.png"))
+    assert len(shots) >= 40, f"only {len(shots)} screenshots"
+    for name in ("laptop-dark-world", "laptop-dark-theatre", "phone-dark-world"):
+        shutil.copyfile(os.path.join(out, name + ".png"), os.path.join(r.ev, f"screenshot-app-{name}.png"))
+    return f"every route at laptop and phone size in both themes: no console error, no page scroll on a laptop, no serious accessibility issue, scripts in budget ({len(shots)} screenshots)"
+
+
 # ---------- live-read ----------
 
 def live_audit(r):
@@ -367,8 +336,9 @@ def c_live_model_ran(r):
 
 QUICK = [("never-guard", c_never_guard), ("unit-tests", c_unit_tests)]
 FULL = QUICK + [("render-demo", c_render), ("outputs-parse", c_parse), ("every-area-level", c_levels),
-                ("links-template", c_links_static), ("links-data", c_links_data), ("links-rendered", c_links_rendered), ("screenshot", c_screenshot),
+                ("links-data", c_links_data),
                 ("audit-model-ran", c_model_ran_key), ("model-runs", c_model_runs), ("forward-chain", c_forward_chain),
+                ("app-unit", c_app_unit), ("app-build", c_app_build), ("app-pages", c_app_pages), ("app-smoke", c_app_smoke),
                 ("no-writes", c_no_writes)]
 LIVE_READ = [("live-fresh", c_live_fresh), ("live-model-ran", c_live_model_ran)]
 
@@ -383,9 +353,14 @@ def main(argv):
     r.before = snapshot()
     print(f"verify-warwatch {level} at {sh(['git', 'rev-parse', '--short', 'HEAD']).stdout.strip()}")
     for name, fn in checks:
-        if name in ("outputs-parse", "every-area-level", "links-template", "links-data", "links-rendered",
-                                               "screenshot", "audit-model-ran") and not getattr(r, "site", None):
+        if name in ("outputs-parse", "every-area-level", "links-data", "audit-model-ran") and not getattr(r, "site", None):
             r.check(name, lambda: ("SKIP", "render-demo failed"))
+            continue
+        if name in ("app-pages", "app-smoke") and not (getattr(r, "site", None) and getattr(r, "dist", None)):
+            r.check(name, lambda: ("SKIP", "render-demo or app-build failed"))
+            continue
+        if name == "app-smoke" and not getattr(r, "app", None):
+            r.check(name, lambda: ("SKIP", "app-pages failed"))
             continue
         r.check(name, lambda fn=fn: fn(r))
     return r.finish()

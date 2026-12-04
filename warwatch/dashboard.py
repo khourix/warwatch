@@ -1,9 +1,8 @@
-"""One self-contained interactive HTML file: no server, no build, no cost.
+"""The run's data, laid out for the app and the feed: build_data() gathers the scores, series, map layers and history that
+contract.py writes as data/v1/, and feed_xml() writes This week for feed readers.
 
-Python scores and lays out the data; the page template (page.html) draws it in the
-browser: a zoomable map with layers, five clickable signal groups per theatre and a
-detail view for every signal (description, links, raw values, history, standard deviations).
-The data travels as one JSON block inside the page.
+Until December 2026 this file also drew the old one-file page (page.html). That page retired on 7 Dec 2026 (audit S3);
+the app in web/ is the only page, and pages.py writes it at every address.
 """
 import datetime as dt
 import json
@@ -529,7 +528,8 @@ def feed_items(data, days=8):
 
 
 def feed_xml(data, site="https://khourix.github.io/warwatch/"):
-    """An RSS 2.0 feed of the This-week items, written next to the page so anyone can subscribe without a server."""
+    """An RSS 2.0 feed of the This-week items, written next to the page so anyone can subscribe without a server. Each item links to
+    its theatre's own address (/warwatch/iran/), not the old page's #iran (audit B3)."""
     from email.utils import format_datetime
     from xml.sax.saxutils import escape
 
@@ -539,7 +539,7 @@ def feed_xml(data, site="https://khourix.github.io/warwatch/"):
         except ValueError:
             return ""
     items = "".join(
-        f"<item><title>{escape(f['title'])}</title><link>{escape(site)}#{escape(f['t'])}</link><description>{escape(f['sub'])}</description>"
+        f"<item><title>{escape(f['title'])}</title><link>{escape(site)}{escape(f['t'])}/</link><description>{escape(f['sub'])}</description>"
         f"<guid isPermaLink=\"false\">{escape(f['t'] + '|' + f['d'] + '|' + f['title'])}</guid><pubDate>{when(f['d'])}</pubDate></item>"
         for f in feed_items(data))
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>WarWatch: this week</title>'
@@ -563,51 +563,3 @@ def model_json(m):
     g = m["global"]
     return {"v": m["version"], "fitted": m["fitted"], "active": m["active"], "bands": m["bands"], "gates": m["gates"],
             "any": _r(g["p_any"], 4), "mm": _r(g["p_market_moving"], 4), "clim": g["clim"]}
-
-
-def render(result, generated, demo=False, extras=None, topo=None):
-    return page_html(build_data(result, generated, demo, extras, topo), generated)
-
-
-INLINE_PTS = 60     # points per series kept in the page; the rest are in series.json
-
-
-def split_series(data):
-    """Moves each series' older points and its score history out of the page data and returns them as {id: {pts, zh}},
-    for series.json. Actions and ratings keep their whole history inline: the page words their steps from it."""
-    full = {}
-    for s in data["series"]:
-        if s.get("tf"):
-            continue
-        x = {}
-        if len(s.get("pts") or []) > INLINE_PTS:
-            x["pts"] = s["pts"]
-            s["pts"] = s["pts"][-INLINE_PTS:]
-        if s.get("zh"):
-            x["zh"] = s.pop("zh")
-        if x:
-            full[s["id"]] = x
-    return full
-
-
-def page_html(data, generated, out_dir=None):
-    """The page with its data inlined. With out_dir, the full series histories go to out_dir/series.json, which the page
-    loads after its first paint, so the first load carries about a third of the data."""
-    if out_dir:
-        import copy
-        from urllib.parse import quote
-        data = copy.deepcopy(data)
-        with open(os.path.join(out_dir, "series.json"), "w", encoding="utf-8") as f:
-            json.dump(split_series(data), f, separators=(",", ":"), ensure_ascii=False)
-        data["split"] = "series.json?v=" + quote(generated, safe="")
-    blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028")
-    with open(os.path.join(HERE, "page.html"), encoding="utf-8") as f:
-        page = f.read()
-    import share
-    from html import escape
-    head, f = share.summary(data)
-    about = f"Early warning for {f['theatres']} theatres in {len(data.get('regions') or [])} regions, from {f['signals']} public signals. Updated every 30 minutes."
-    for k, v in (("__ABOUT__", about), ("__SHARE__", head + " " + about), ("__OGALT__", "WarWatch: " + head),
-                 ("__OGV__", "".join(c for c in generated if c.isdigit()))):
-        page = page.replace(k, escape(v))
-    return page.replace("__DATA__", blob).replace("__GENERATED__", generated)

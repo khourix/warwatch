@@ -380,13 +380,9 @@ class TestGeoAndPage(unittest.TestCase):
         self.assertLess(pr.xy(5, 48)[1], pr.xy(5, 42)[1])
         self.assertFalse(pr.inside(30, 45))
 
-    def test_page_renders_without_map_or_live_layers(self):
+    def test_data_builds_without_map_or_live_layers(self):
         res = run.evaluate(demo.scenario("buildup"))
-        page = dashboard.render(res, "now", demo=True)
-        self.assertIn('id="data"', page)
-        self.assertNotIn("__DATA__", page)
-        blob = page.split('type="application/json">')[1].split("</script>")[0]
-        d = json.loads(blob.replace("\\u003c", "<"))
+        d = json.loads(json.dumps(dashboard.build_data(res, "now", True, None, None)))
         self.assertEqual(set(d["theatres"]), set(C.THEATRES))
         self.assertEqual(len(d["series"]), len(catalog.SERIES))
         self.assertIsNone(d["map"])
@@ -485,21 +481,6 @@ class TestGeoAndPage(unittest.TestCase):
         self.assertEqual(contract.day_wires(data, "iran"), [["2026-10-21", ["sea", "wave"]], ["2026-10-23", ["sea"]]])
         self.assertEqual(contract.day_wires(data, "israel"), [])
 
-    def test_series_history_splits_into_series_json(self):
-        res = run.evaluate(demo.scenario("buildup"))
-        d = dashboard.build_data(res, "2026-10-11 03:51 UTC", True, None, None)
-        out = tempfile.mkdtemp()
-        page = dashboard.page_html(d, "2026-10-11 03:51 UTC", out_dir=out)
-        inline = json.loads(page.split('type="application/json">')[1].split("</script>")[0].replace("\\u003c", "<"))
-        with open(os.path.join(out, "series.json")) as f:
-            full = json.load(f)
-        self.assertTrue(inline["split"].startswith("series.json?v="))
-        self.assertTrue(all(len(s.get("pts") or []) <= dashboard.INLINE_PTS or s.get("tf") for s in inline["series"]))
-        self.assertFalse(any("zh" in s for s in inline["series"] if not s.get("tf")))
-        daily = next(s for s in d["series"] if s.get("zh") and len(s["pts"]) > dashboard.INLINE_PTS)
-        self.assertEqual(full[daily["id"]]["pts"], daily["pts"])     # the caller's data is left whole
-        self.assertNotIn("split", d)
-
     def test_feed_is_valid_rss(self):
         import xml.etree.ElementTree as ET
         res = run.evaluate(demo.scenario("buildup"))
@@ -508,6 +489,10 @@ class TestGeoAndPage(unittest.TestCase):
         self.assertEqual(root.tag, "rss")
         self.assertEqual(len(root.findall("./channel/item")), len(dashboard.feed_items(d)))
         self.assertIn("Tripwires, official steps", root.find("./channel/description").text)
+        # each item links to its theatre's own address, not the old page's #theatre (audit B3)
+        for link in root.findall("./channel/item/link"):
+            self.assertNotIn("#", link.text)
+            self.assertRegex(link.text, r"^https://khourix\.github\.io/warwatch/[a-z_]+/$")
 
     def test_region_map_has_countries(self):
         topo = geo.load()
@@ -1933,17 +1918,13 @@ class ShareCard(unittest.TestCase):
         self.assertTrue(head.startswith("Four theatres are above steady, led by Israel."), head)
         self.assertEqual(f["theatres"], len(C.THEATRES) - 1)     # the global row is not a theatre
 
-    def test_card_and_page_tags_render(self):
+    def test_card_renders(self):
         import share
         d = self._data({"yemen": "Elevated"})
         card = share.card_html(d, None)
         self.assertIn("Yemen is the only theatre above steady.", card)
         self.assertIn("24 Oct 2026 · 01:17 UTC", card)
         self.assertIn("Updated every 30 minutes", share.card_html(d, None, fallback=True))
-        page = dashboard.page_html(d, "2026-10-24 01:17 UTC")
-        self.assertNotRegex(page, r"__(ABOUT|SHARE|OGALT|OGV)__")
-        self.assertIn('og.jpg?v=202610240117"', page)
-        self.assertIn('<meta property="og:description" content="Yemen is the only theatre above steady.', page)
 
     def _quiet(self, scores, active=False):
         """Every theatre quiet, with these readings (others None), and the forecast model on or off."""
@@ -1987,7 +1968,11 @@ class ShareCard(unittest.TestCase):
         self.assertEqual(b["counts"]["strong"], f["strong"])
         card = share.card_html(d, None)
         self.assertIn(head, card)
-        self.assertIn(f"{f['theatres']} theatres · {f['signals']} public signals", card)
+        self.assertIn(f"{f['theatres']} theatres · {share.signals_phrase(f)}", card)
+        # one signal count (audit B2): every public signal, and how many are scored, the same numbers the brief carries
+        self.assertEqual(f["signals"], len(d["series"]))
+        self.assertEqual((b["counts"]["signals"], b["counts"]["scored"]), (f["signals"], f["scored"]))
+        self.assertRegex(share.signals_phrase(f), r"^[\d,]+ public signals, [\d,]+ scored$")
         self.assertIn("Dispatch · 24 Oct 2026 · 01:17 UTC", card)
 
     def test_card_uses_the_midnight_colours_and_keeps_numbers_in_ink(self):
@@ -2555,13 +2540,13 @@ class TheatreCards(unittest.TestCase):
 
 
 class Pages(unittest.TestCase):
-    """The switch-over (pages.py): the app at the root, a page per address with its own tags, the old page at classic/."""
+    """The switch-over (pages.py): the app at the root and a page per address with its own tags. The old page retired on
+    7 Dec 2026 (audit S3); its address, classic/, sends its links on like next/."""
 
     @classmethod
     def setUpClass(cls):
         import contract
         cls.data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-10-24 01:17 UTC", True, demo.extras("buildup"), None)
-        cls.old = dashboard.page_html(cls.data, "2026-10-24 01:17 UTC")
         cls.files = contract.files(cls.data)
         with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "web", "index.html"), encoding="utf-8") as f:
             cls.shell = f.read()
@@ -2570,8 +2555,6 @@ class Pages(unittest.TestCase):
         import contract
         site, dist = tempfile.mkdtemp(), tempfile.mkdtemp()
         contract.write(site, self.data)
-        with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
-            f.write(self.old)
         os.makedirs(os.path.join(dist, "assets"))
         with open(os.path.join(dist, "index.html"), "w", encoding="utf-8") as f:
             f.write(self.shell.replace("</body>", '<div id="root"></div></body>') if 'id="root"' not in self.shell else self.shell)
@@ -2635,10 +2618,7 @@ class Pages(unittest.TestCase):
         self.assertIn('<meta name="robots" content="noindex">', self._read(site, "404.html"))
         self.assertIn("location.replace('../' + location.hash)", self._read(site, "next", "index.html"))
         self.assertTrue(os.path.exists(os.path.join(site, "assets", "app.js")))
-        old = self._read(site, "classic", "index.html")
-        self.assertIn('<base href="../">', old)
-        self.assertIn("It stays here until 7 Dec 2026", old)
-        self.assertEqual(old.count("__DATA__"), 0)
+        self.assertEqual(self._read(site, "classic", "index.html"), self._read(site, "next", "index.html"))
         # added December 2026 (proposal 28): each theatre's three tabs and its signals page, and each signal, answer 200
         iran_ground = self._read(site, "iran", "ground", "index.html")
         self.assertIn("<title>Iran, Ground · WarWatch</title>", iran_ground)
@@ -2647,18 +2627,33 @@ class Pages(unittest.TestCase):
         sigs = [x for x in self.files.get("signals/index.json", {}).get("signals", []) if re.fullmatch(r"[\w.-]+", x.get("id", ""))]
         if sigs:
             self.assertIn('<base href="/warwatch/">', self._read(site, "signal", sigs[0]["id"], "index.html"))
-        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + len(bases) + len(sigs) + 7 + 3)
-        with self.assertRaises(ValueError):     # a second run on the same site/ would move the app to classic/
-            pages.build(site, dist)
+        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + len(bases) + len(sigs) + 8 + 3)   # 8: root, signals, record, map, guide, glossary (the old address), wall, ground
+        self.assertEqual(pages.build(site, dist), n)     # a second run on the same site/ writes the same pages
 
-    def test_glossary_page_has_its_own_title_and_description(self):
-        """Added November 2026: /warwatch/glossary/, the app's page of terms, with its own title and link preview text."""
+    def test_every_page_carries_the_brief(self):
+        """Added December 2026 (audit P8): the run's brief.json is written into each page, escaped, so the board paints without a fetch."""
         import pages
         site, dist = self._site()
         pages.build(site, dist, today=dt.date(2026, 11, 1))
-        g = self._read(site, "glossary", "index.html")
+        for path in (("index.html",), ("iran", "index.html"), ("404.html",)):
+            text = self._read(site, *path)
+            m = re.search(r'<script id="ww-brief" type="application/json">(.*?)</script>', text, re.S)
+            self.assertTrue(m, path)
+            self.assertNotIn("<", m.group(1))
+            self.assertEqual(json.loads(m.group(1))["generated"], json.loads(self._read(site, "data", "v1", "brief.json"))["generated"])
+
+    def test_guide_page_has_its_own_title_and_description(self):
+        """Added November 2026 at /warwatch/glossary/; moved to /warwatch/guide/ in December 2026 (audit S5). The old address
+        is the same page with /guide/ as its canonical address, and it is left out of the sitemap."""
+        import pages
+        site, dist = self._site()
+        pages.build(site, dist, today=dt.date(2026, 11, 1))
+        g = self._read(site, "guide", "index.html")
+        self.assertEqual(self._read(site, "glossary", "index.html"), g)
+        self.assertNotIn("/glossary/", self._read(site, "sitemap.xml"))
+        self.assertIn("/guide/", self._read(site, "sitemap.xml"))
         self.assertIn("<title>Guide · WarWatch</title>", g)
-        self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/glossary/">', g)
+        self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/guide/">', g)
         self.assertIn('<meta property="og:title" content="Guide · WarWatch">', g)
         import html
         self.assertIn(f'<meta name="description" content="{html.escape(pages.GLOSSARY, quote=True)}">', g)
@@ -2691,6 +2686,46 @@ class Pages(unittest.TestCase):
         import pages
         pages.build(site, dist, today=dt.date(2026, 11, 1))
         self.assertIn('<link rel="manifest" href="site.webmanifest">', self._read(site, "iran", "index.html"))
+        # Android shapes the installed icon itself: a maskable icon fills its shape instead of a padded plain one (audit B3)
+        self.assertTrue({"192x192", "512x512"} <= {i["sizes"] for i in m["icons"] if i.get("purpose") == "maskable"})
+
+    def test_search_engines_get_robots_and_a_sitemap_of_the_real_addresses(self):
+        """Audit B3: robots.txt and sitemap.xml were 404. Both are written with the pages; the sitemap lists the root, each theatre
+        and its tabs and the pages, never the old page, the redirect page or the wall."""
+        import xml.etree.ElementTree as ET
+        import pages
+        site, dist = self._site()
+        pages.build(site, dist, today=dt.date(2026, 11, 1))
+        robots = self._read(site, "robots.txt")
+        self.assertIn("Sitemap: https://khourix.github.io/warwatch/sitemap.xml", robots)
+        self.assertIn("Disallow: /warwatch/classic/", robots)
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [e.text for e in ET.parse(os.path.join(site, "sitemap.xml")).getroot().findall("s:url/s:loc", ns)]
+        self.assertIn("https://khourix.github.io/warwatch/", locs)
+        self.assertIn("https://khourix.github.io/warwatch/iran/", locs)
+        self.assertIn("https://khourix.github.io/warwatch/iran/history/", locs)
+        self.assertIn("https://khourix.github.io/warwatch/signals/", locs)
+        self.assertFalse([u for u in locs if "/classic/" in u or "/next/" in u or "/wall/" in u or "/signal/" in u])
+        for u in locs:
+            path = u.split("/warwatch/", 1)[1]
+            self.assertTrue(os.path.isfile(os.path.join(site, path, "index.html")), u)
+
+    def test_data_run_checks_the_contract_and_leaves_the_unit_tests_to_tests_yml(self):
+        """Audit P2: the unit tests were 48% of every 30-minute data run. The data run checks every data file against the contract
+        instead, and the tests run on push, pull request and once a day."""
+        import contract
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        run_yml = self._read(root, ".github", "workflows", "warwatch.yml")
+        self.assertNotIn("tests/test_warwatch.py", run_yml)
+        self.assertIn("contract.py site/data/v1", run_yml)
+        tests_yml = self._read(root, ".github", "workflows", "tests.yml")
+        for need in ("pull_request:", "schedule:", "push:", "test_warwatch.py"):
+            self.assertIn(need, tests_yml)
+        site, _ = self._site()
+        self.assertEqual(contract.check_dir(os.path.join(site, "data", "v1")), [])
+        with open(os.path.join(site, "data", "v1", "brief.json"), "w") as f:
+            f.write("{")
+        self.assertTrue(any("brief.json" in p for p in contract.check_dir(os.path.join(site, "data", "v1"))))
 
     def test_workflow_caches_card_fonts_but_never_hands_them_out(self):
         """Added November 2026: the Fontshare files are cached between runs, keyed on the script that fetches them; the cache and
@@ -2721,12 +2756,18 @@ class Pages(unittest.TestCase):
         self.assertIn("buf.readUInt32BE(8) === buf.length", js)
         self.assertIn("!site/og-fonts/", wf)
 
-    def test_old_page_is_dropped_after_its_date(self):
+    def test_old_page_is_gone_and_its_address_sends_links_on(self):
+        """Audit S3 (retired 7 Dec 2026): no template, no renderer, and /warwatch/classic/#iran/signals lands on the app, which
+        moves the old hash link to its path."""
         import pages
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertFalse(os.path.exists(os.path.join(here, "page.html")))
+        self.assertFalse(hasattr(dashboard, "page_html") or hasattr(dashboard, "render"))
         site, dist = self._site()
         pages.build(site, dist, today=dt.date(2026, 12, 8))
-        self.assertFalse(os.path.exists(os.path.join(site, "classic")))
+        self.assertIn("location.replace('../' + location.hash)", self._read(site, "classic", "index.html"))
         self.assertIn('id="root"', self._read(site, "index.html"))
+        self.assertFalse(os.path.exists(os.path.join(site, "series.json")))
 
     def test_a_broken_shell_leaves_the_site_alone(self):
         import pages
@@ -2735,7 +2776,7 @@ class Pages(unittest.TestCase):
             f.write("<html><head></head><body></body></html>")
         with self.assertRaises(ValueError):
             pages.build(site, dist)
-        self.assertEqual(self._read(site, "index.html"), self.old)
+        self.assertFalse(os.path.exists(os.path.join(site, "index.html")))
         self.assertFalse(os.path.exists(os.path.join(site, "iran")))
 
 

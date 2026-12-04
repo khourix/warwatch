@@ -6,7 +6,7 @@ The app serves its own fonts and loads none from another site.
 | --- | --- | --- | --- | --- |
 | `switzer-normal.woff2` | Switzer | the interface | Indian Type Foundry, [fontshare.com/fonts/switzer](https://www.fontshare.com/fonts/switzer) | ITF Free Font License 2.0 |
 | `sentient-normal.woff2`, `sentient-italic.woff2` | Sentient | the dispatch sentence and summaries | Indian Type Foundry, [fontshare.com/fonts/sentient](https://www.fontshare.com/fonts/sentient) | ITF Free Font License 2.0 |
-| `jet-brains-mono-normal.woff2` | JetBrains Mono | ids, coordinates, dates, eyebrow labels | [github.com/JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono) | SIL Open Font License 1.1 |
+| `jet-brains-mono-subset.woff2` (cut from `jet-brains-mono-normal.woff2`) | JetBrains Mono | ids, coordinates, dates, eyebrow labels | [github.com/JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono) | SIL Open Font License 1.1 |
 
 ## Switzer and Sentient are not in the repository
 
@@ -21,7 +21,12 @@ The licence text comes in each family's download from Fontshare (`License/FFL.tx
 ## JetBrains Mono
 
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono). Licensed under the SIL Open Font
-License, Version 1.1: https://openfontlicense.org/open-font-license-official-text/. The file is the variable upright cut, unmodified.
+License, Version 1.1: https://openfontlicense.org/open-font-license-official-text/. `jet-brains-mono-normal.woff2` is the variable upright cut, unmodified. The app serves `jet-brains-mono-subset.woff2`, the same
+font cut down to the characters the app draws in it (about 200: printable ASCII, Latin-1 and the arrows, dashes and symbols its source
+uses), 38 KB instead of 89 KB. The OFL allows this. `npm run fonts:subset` (`scripts/subset-mono.mjs`) makes it again; run it when the
+app starts to use a new symbol in monospace.
+
+Switzer and Sentient are served whole: their licence forbids subsetting (above). The serif italic is not preloaded.
 
 ## The link-preview cards
 

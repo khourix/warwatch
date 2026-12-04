@@ -1,6 +1,6 @@
 # Outside forecasts against past events
 
-Written by `warwatch/outsidestudy.py` to the plan fixed before the data was read ([OUTSIDE_PLAN.md](OUTSIDE_PLAN.md)). ConflictForecast: the full-model probability of armed conflict, or of any violence, in the next 3 months, for each theatre the highest among its countries, public from the first day of the month after its vintage. VIEWS: the probability of 25 or more state-based deaths in the first forecast month, same lag.
+Written by `warwatch/studies/outsidestudy.py` to the plan fixed before the data was read ([OUTSIDE_PLAN.md](OUTSIDE_PLAN.md)). ConflictForecast: the full-model probability of armed conflict, or of any violence, in the next 3 months, for each theatre the highest among its countries, public from the first day of the month after its vintage. VIEWS: the probability of 25 or more state-based deaths in the first forecast month, same lag.
 
 ## Test B: the probability itself, the day before each event, against calm days
 

@@ -8,7 +8,7 @@ Committed 2026-10-09 with the article lists in `backfill/sources_wiki.py`, befor
 
 **Scoring.** Exactly as the live build scores a daily count: `stats.score_series` on the views available up to each day (7-day mean against the year before the newest 30 days), turned to the warning direction (up).
 
-**Test.** The indicator study's method (`warwatch/indicatorstudy.py`): for each event since 2019 (161 listed, merged within 30 days), the highest z in the 30 days before it against the same measure in calm 30-day windows of the same theatre. Two families, `wiki` and `wikiloc`.
+**Test.** The indicator study's method (`warwatch/studies/indicatorstudy.py`): for each event since 2019 (161 listed, merged within 30 days), the highest z in the 30 days before it against the same measure in calm 30-day windows of the same theatre. Two families, `wiki` and `wikiloc`.
 
 **Pass rule, per family.** All three:
 1. On the 83 added events (`events_added.csv`), the hit rate at z >= 2 beats the calm false-alarm rate with p < 0.05.

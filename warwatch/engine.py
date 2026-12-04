@@ -149,7 +149,7 @@ _DOMS = {}
 
 
 def _null_quantiles():
-    """Quantiles of a real signal's z on calm days, 2019 on (warwatch/nullfit.py), or None to use the parametric draw."""
+    """Quantiles of a real signal's z on calm days, 2019 on (warwatch/studies/nullfit.py), or None to use the parametric draw."""
     p = os.path.join(HERE, "data", "null_z.json")
     if not os.path.exists(p):
         return None

@@ -1,6 +1,6 @@
 # Toyota indicator test
 
-Written by `warwatch/tradelab.py`. Rule and cut fixed on 2026-10-09 before any result was seen (see the module docstring). Nothing here changes the live score.
+Written by `warwatch/studies/tradelab.py`. Rule and cut fixed on 2026-10-09 before any result was seen (see the module docstring). Nothing here changes the live score.
 
 Feature: monthly Japan and Thailand exports of pickups and large SUVs (Land Cruiser and Hilux sources) to the country, from UN Comtrade. A surge is the latest 3 months at least 2 standard deviations above the same measure over the 24 months that ended a year earlier. Hit: a surge in the 12 months before a buildup onset. The Japan Customs rows use the same rule on Japan's own monthly figures (`backfill/estat.py`), about six weeks late, with the same four countries and events.
 

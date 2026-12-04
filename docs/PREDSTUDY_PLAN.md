@@ -16,7 +16,7 @@ Committed 2026-11-05 with `backtest/predstudy/fetch.py`, after the data were pul
 | G4 | `aigpr_oilregion` (GPR_OIL_MiddleEast for Iran, Yemen, Israel; GPR_OIL_Russia for Ukraine and the eastern flank; GPR_OIL_Venezuela for the Americas) | AI-GPR daily; public 7 days later |
 | G5 | G1 to G4 together | |
 
-   The theatre-to-country and theatre-to-pair maps are fixed in `warwatch/predstudy.py` (`COUNTRIES`, `PAIRS`) before any run.
+   The theatre-to-country and theatre-to-pair maps are fixed in `warwatch/studies/predstudy.py` (`COUNTRIES`, `PAIRS`) before any run.
 
    **Test.** The timing study's runner (`timingstudy.Study`) unchanged: 161-plus events, the 13 theatres, test years 2021 to 2026 fitted on earlier years only with the 30-day embargo, ridge strength chosen by out-of-sample Brier, the nested shrink, the three gates, 2,000 circular shifts. **Pass:** all three gates, with the shuffled-timing p below 0.05 / 5 = 0.01 (five tries). A candidate that passes is a lead for the forward record, not a change to the live model.
 

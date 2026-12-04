@@ -1,6 +1,6 @@
 # Wikipedia page views against past events
 
-Written by `warwatch/wikistudy.py` to the plan fixed before the data was read ([WIKISTUDY_PLAN.md](WIKISTUDY_PLAN.md)). Hit = z reached 2 in the 30 days before an event; false-alarm rate = share of calm 30-day windows where it did.
+Written by `warwatch/studies/wikistudy.py` to the plan fixed before the data was read ([WIKISTUDY_PLAN.md](WIKISTUDY_PLAN.md)). Hit = z reached 2 in the 30 days before an event; false-alarm rate = share of calm 30-day windows where it did.
 
 | Family | Original events | Hit rate | False-alarm rate | p | AUC | Added events | Hit rate | p | AUC | Passes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|

@@ -233,7 +233,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", choices=["calm", "buildup"])
     ap.add_argument("--only", default="")
-    ap.add_argument("--out", default="site/index.html")
+    ap.add_argument("--out", default="site/index.html", help="the site's index.html: the data goes in its folder, and pages.py writes the page there")
     ap.add_argument("--fetch-only", action="store_true", help="fetch and cache, do not render")
     a = ap.parse_args()
     if a.demo:
@@ -267,8 +267,7 @@ def main():
         shutil.copyfile(os.path.join(static, fn), os.path.join(os.path.dirname(os.path.abspath(a.out)), fn))
     topo = geo.load()
     data = dashboard.build_data(res, now, bool(a.demo), ex, topo)
-    with open(a.out, "w", encoding="utf-8") as f:
-        f.write(dashboard.page_html(data, now, out_dir=os.path.dirname(os.path.abspath(a.out))))
+    # the page itself is the app, written at every address by pages.py after the web build (audit S3: the old page is gone)
     with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "feed.xml"), "w", encoding="utf-8") as f:   # This week, for feed readers
         f.write(dashboard.feed_xml(data))
     try:   # data/v1/: the JSON the new app reads (contract.py). Like the card, it must never break the build.

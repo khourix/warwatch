@@ -82,7 +82,7 @@ class TestActivity(unittest.TestCase):
             f.write(text.replace(",yemen,17.3,1,", ",yemen,0.0,0,", 1))
         self.assertFalse(A.forward_verify(path)[0])
 
-    def test_the_page_gets_the_chip_beside_the_level(self):
+    def test_the_data_gets_the_chip_beside_the_level(self):
         import dashboard
         import demo
         import run
@@ -92,9 +92,6 @@ class TestActivity(unittest.TestCase):
         d = dashboard.build_data(res, "2026-10-17 12:00 UTC", True, None, None)
         self.assertEqual(d["theatres"]["yemen"]["act"]["on"], True)
         self.assertNotIn("act", d["theatres"]["gulf"])   # not a study theatre: read under Iran
-        page = dashboard.page_html(d, "2026-10-17 12:00 UTC")
-        self.assertIn("const actChip", page)
-        self.assertIn("${lvPill(th.level)} ${actChip(t)}", page)
 
 
 if __name__ == "__main__":

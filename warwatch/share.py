@@ -21,13 +21,13 @@ import geo
 
 W, H = 1200, 630
 # The app's dark tokens. Colour is for data marks only (levels, tripwires, bases); text and numbers stay in the three inks.
-INK = {"bg": "#080b11", "fg": "#e8ecf2", "fg2": "#a3adbb", "fg3": "#7b8798", "line2": "rgba(160,190,230,.17)",
+INK = {"bg": "#080b11", "fg": "#e8ecf2", "fg2": "#a3adbb", "fg3": "#7f8c9e", "line2": "rgba(160,190,230,.17)",
        "ocean": "#06090e", "land": "#0f151e", "land2": "#18212e", "border": "#2a3545", "grat": "rgba(160,190,230,.04)"}
 LEVEL_FILL = {"Watch": "#f0b03c", "Elevated": "#ff7438", "Critical": "#ff4a45"}   # --z2, --z3, --crit
 LAND_MIX = {"Watch": .42, "Elevated": .5, "Critical": .55}   # how strongly a theatre's country takes its level colour (MapView.tsx)
 BASE_FILL = {"out": LEVEL_FILL["Elevated"], "in": LEVEL_FILL["Elevated"], "changed": LEVEL_FILL["Watch"]}   # as the app's base diamonds
 LEVEL_WORD = {"Normal": "Steady", "Watch": "Watch", "Elevated": "Elevated", "Critical": "Critical"}
-WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]   # as word() in web/src/data.ts
+WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]   # as word() in web/src/data/data.ts
 SITE = "khourix.github.io/warwatch"
 FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "src", "fonts")
 FONTS = (("Switzer", "switzer-normal.woff2", "100 900"), ("Sentient", "sentient-normal.woff2", "200 700"),
@@ -48,12 +48,12 @@ def _join(names):
 
 
 def short(name):
-    """'South Asia (India-Pakistan)' reads 'South Asia' in sentences and on the map, as in the app (short in web/src/data.ts)."""
+    """'South Asia (India-Pakistan)' reads 'South Asia' in sentences and on the map, as in the app (short in web/src/data/data.ts)."""
     return re.sub(r"\s*\(.*\)", "", name)
 
 
 def whole(score):
-    """The 0 to 100 reading as the app prints it (wholeScore in web/src/data.ts): half up, and a reading under 50 never shows as 50."""
+    """The 0 to 100 reading as the app prints it (wholeScore in web/src/data/data.ts): half up, and a reading under 50 never shows as 50."""
     n = math.floor(score + 0.5)
     return min(49, n) if score < 50 else n
 
@@ -87,9 +87,16 @@ def summary(data):
     if not up and near is not None and not (data.get("model") or {}).get("active") and near["score"] < 50:
         b = f" {short(near['name'])} comes closest to Watch, at {whole(near['score'])} against a line of 50." + b
     bases = sum(1 for b_ in ((data.get("map") or {}).get("bases") or []) if b_.get("st") in ("out", "in", "changed"))
-    signals = sum(1 for s in data.get("series") or [] if not s.get("tf"))
+    # one signal count everywhere (audit B2): every public signal on the Signals page, and how many of them are scored this run
+    signals = len(data.get("series") or [])
+    scored = sum(1 for s in data.get("series") or [] if s.get("st") == "ok" and s.get("z") is not None)
     strong = sum(_strong(data.get("series") or [], t)[0] for t, _ in ths)
-    return a + b, {"tells": tells, "bases": bases, "theatres": len(ths), "signals": signals, "strong": strong}
+    return a + b, {"tells": tells, "bases": bases, "theatres": len(ths), "signals": signals, "scored": scored, "strong": strong}
+
+
+def signals_phrase(f):
+    """The one way WarWatch says how many signals it reads (audit B2; signalsPhrase in web/src/data/data.ts says it the same way)."""
+    return f"{f['signals']:,} public signals, {f.get('scored', f['signals']):,} scored"
 
 
 # ---- orthographic globe ----
@@ -294,7 +301,7 @@ def _size(head):
 def card_html(data, topo, fallback=False):
     """fallback: the timeless card committed as static/og.jpg, shown if the workflow cannot screenshot today's card."""
     head, f = summary(data)
-    eyebrow, right = f"Dispatch · {_when(data)}", f"{f['theatres']} theatres · {f['signals']} public signals"
+    eyebrow, right = f"Dispatch · {_when(data)}", f"{f['theatres']} theatres · {signals_phrase(f)}"
     if fallback:
         data = dict(data, theatres={t: {"name": v.get("name", t)} for t, v in data["theatres"].items()}, map={})
         head = f"Early warning for {f['theatres']} war theatres, from {f['signals'] // 50 * 50}+ public signals."

@@ -12,7 +12,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: ["warwatch/**/*.py", "warwatch/page.html", "web/**", ".github/workflows/warwatch.yml"]
+    paths: ["warwatch/**/*.py", "web/**", ".github/workflows/warwatch.yml"]
 permissions:
   contents: write
   actions: write      # the "next" job dispatches the following run
@@ -34,8 +34,8 @@ jobs:
           mkdir -p $WW/assets
           [ -s $WW/assets/countries-50m.json ] || curl -fsSL --retry 3 -o $WW/assets/countries-50m.json \
             https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json || echo "basemap download failed; page renders without it"
-      - name: Unit tests
-        run: python3 $WW/tests/test_warwatch.py
+      # The unit tests (470 s, half the run) no longer run every 30 minutes: the code does not change between data runs. They run on
+      # every push and pull request and once a day in tests.yml; this run keeps the fast data-contract check after the render (audit P2).
       - name: Install h3 (GPSJam cell centres)
         run: python3 -m pip install --quiet --break-system-packages h3
       - name: Live ships collected by the ais job (orphan branch; none yet is fine)
@@ -118,6 +118,9 @@ jobs:
             sleep $((i * 5))
           done
           echo "history push skipped"
+      # after the history commit (review of Dec 2026): a broken data file stops the deploy, never the append-only history
+      - name: Data contract (every file the app reads matches warwatch/v1; a broken run is not deployed)
+        run: python3 $WW/contract.py site/data/v1
       - name: Imagery chips (optional; written by imagery.yml to the imagery branch)
         run: |
           mkdir -p site/img
@@ -169,12 +172,13 @@ jobs:
           fi
           ls -la basemap/basemap.pmtiles && cp basemap/basemap.pmtiles site/basemap.pmtiles
       # The new app (web/, React) is the page at /warwatch/, with an address per theatre (/warwatch/iran/) and its own share card.
-      # pages.py moves the old page to /warwatch/classic/ until its CLASSIC_UNTIL date. If the build or pages.py fails, site/ stays as
-      # run.py wrote it, so the old page is served at /warwatch/ for that run and nothing is held back.
-      - name: New app (web/ built, then written to site/ with a page per address)
-        continue-on-error: true
+      # The old one-file page retired on 7 Dec 2026 (audit S3); /warwatch/classic/ now sends its links to the app. If the build or
+      # pages.py fails, the job stops here: nothing is uploaded, so the last good site stays live, and the next run tries again.
+      - name: App (web/ built, then written to site/ with a page per address)
         run: |
-          cd web && npm ci --no-audit --no-fund && npm run build && cd ..
+          # a registry hiccup is retried, as this step now stops the deploy when it fails (no old page to fall back on)
+          cd web && for i in 1 2 3; do npm ci --no-audit --no-fund && break; [ $i = 3 ] && exit 1; sleep $((i * 15)); done
+          npm run build && cd ..
           python3 $WW/pages.py site web/dist
       - uses: actions/upload-pages-artifact@v5
         with:

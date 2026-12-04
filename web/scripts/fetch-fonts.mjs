@@ -14,7 +14,8 @@ const FACES = [
 ]
 // a whole WOFF2 file: the signature, and the total length its header states (bytes 8 to 11) equal to the bytes there, so a file cut
 // off anywhere, not just at the start, is caught
-const isWoff2 = buf => buf.length >= 48 && buf.subarray(0, 4).toString('latin1') === 'wOF2' && buf.readUInt32BE(8) === buf.length
+const isWoff2 = buf =>
+  buf.length >= 48 && buf.subarray(0, 4).toString('latin1') === 'wOF2' && buf.readUInt32BE(8) === buf.length
 // a file already here is kept only if it is a whole font, so a cut-off download is fetched again
 const present = f => readFile(f).then(isWoff2, () => false)
 const get = async url => {
@@ -38,17 +39,23 @@ async function download(face) {
     return true
   } catch (e) {
     // on GitHub Actions this shows as a warning on the run, since the site would otherwise change its type silently
-    console.warn(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}fonts: ${face.file} not downloaded (${e.message}); the page will use a system font in its place`)
+    console.warn(
+      `${process.env.GITHUB_ACTIONS ? '::warning::' : ''}fonts: ${face.file} not downloaded (${e.message}); the page will use a system font in its place`,
+    )
     return false
   }
 }
 
 await mkdir(dir, { recursive: true })
 const got = await Promise.all(FACES.map(download))
-const css = FACES.filter((_, i) => got[i]).map(f =>
-  `@font-face { font-family: "${f.family}"; src: url("./${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: ${f.style}; font-display: swap; }`).join('\n')
+const css = FACES.filter((_, i) => got[i])
+  .map(
+    f =>
+      `@font-face { font-family: "${f.family}"; src: url("./${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: ${f.style}; font-display: swap; }`,
+  )
+  .join('\n')
 await writeFile(path.join(dir, 'fontshare.css'), `/* Written by scripts/fetch-fonts.mjs. Not committed. */\n${css}\n`)
 console.log(`fonts: ${got.filter(Boolean).length} of ${FACES.length} Fontshare files in place`)
 // the workflow saves its font cache only when every file is here and whole (steps.fonts.outputs.complete)
 if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `complete=${got.every(Boolean)}\n`)
-process.exit(0)   // a proxy that never answers can keep the process alive after the timeout
+process.exit(0) // a proxy that never answers can keep the process alive after the timeout

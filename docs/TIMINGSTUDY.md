@@ -1,6 +1,6 @@
 # Timing study: can the 30-day chance be validated on past events?
 
-Written by `warwatch/timingstudy.py` to the plan fixed before any candidate was run ([TIMINGSTUDY_PLAN.md](TIMINGSTUDY_PLAN.md)). 161 events, the 13 theatres, test years 2021 to 2026, each fitted on earlier years only. The three gates are unchanged; with 13 tries a candidate counts as validated only when its shuffled-timing p is below 0.05 / 13 = 0.0038 (2,000 shifts).
+Written by `warwatch/studies/timingstudy.py` to the plan fixed before any candidate was run ([TIMINGSTUDY_PLAN.md](TIMINGSTUDY_PLAN.md)). 161 events, the 13 theatres, test years 2021 to 2026, each fitted on earlier years only. The three gates are unchanged; with 13 tries a candidate counts as validated only when its shuffled-timing p is below 0.05 / 13 = 0.0038 (2,000 shifts).
 
 ## Result
 
