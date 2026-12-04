@@ -1,0 +1,8 @@
+dist/
+node_modules/
+public/
+src/fonts/
+package-lock.json
+*.md
+# pages.py finds its anchors in this file by their exact text (<meta charset="utf-8">, the title, the description)
+index.html

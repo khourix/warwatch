@@ -21,7 +21,7 @@ feed, page titles and addresses. When a new place needs a name, add it here firs
 
 Say it one way, from one place: **"980 public signals, 893 scored"**. "Public signals" is every series on the Signals page
 (the length of `series` in the run); "scored" is those with status `ok` and a reading this run. Python builds the phrase with
-`share.signals_phrase(counts)` and the app with `signalsPhrase(signals, scored)` in `web/src/data.ts`; `brief.json` carries both
+`share.signals_phrase(counts)` and the app with `signalsPhrase(signals, scored)` in `web/src/data/data.ts`; `brief.json` carries both
 numbers in `counts.signals` and `counts.scored`. Do not write a count by hand anywhere else.
 
-Browser notifications (the follow switch in settings, `web/src/follow.ts`) are the browser's own feature and keep that name.
+Browser notifications (the follow switch in settings, `web/src/app/follow.ts`) are the browser's own feature and keep that name.

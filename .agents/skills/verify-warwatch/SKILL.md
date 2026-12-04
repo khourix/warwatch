@@ -52,7 +52,7 @@ Each check is a function in `checks.py`; names match the verdict lines.
 | `audit-model-ran` | full | audit.json carries `model_ran`; it is `false` on the demo render because demo skips the model |
 | `model-runs` | full | `model.apply` on the demo scenario (forward path `/dev/null`) gives a probability for every theatre |
 | `forward-chain` | full | `forward/log.csv`, `log_armed.csv`, `log_wave.csv` hash chains verify (read-only) |
-| `app-unit` | full | the token lint (no raw sizes, durations, corners or layers in `web/src`) and the app's unit tests pass |
+| `app-unit` | full | the token lint (no raw sizes, durations, corners or layers in `web/src`), Prettier's check, ESLint and the app's unit tests pass |
 | `app-build` | full | `tsc --noEmit` and `vite build` pass |
 | `app-pages` | full | `pages.py` writes the app at every address, 404.html, robots.txt and sitemap.xml |
 | `app-smoke` | full | `web/scripts/smoke.mjs` opens 15 routes at laptop and phone size in both themes: no console error, no page scroll on a laptop, no serious axe issue, no empty or broken link, scripts within budget, every control's hit area at least 24 px (44 px on a phone); screenshots saved |

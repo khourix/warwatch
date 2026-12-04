@@ -86,7 +86,7 @@ def inline_brief(shell, brief):
     return shell.replace("</head>", tag + "</head>", 1)
 
 
-# the glossary's link preview; its terms are written once, in the app (web/src/glossary.ts)
+# the glossary's link preview; its terms are written once, in the app (web/src/data/glossary.ts)
 GLOSSARY = ("How to read WarWatch: the two answers each theatre gives (Now and build-up), what its words and numbers mean in one "
             "plain sentence each, and where the data comes from.")
 # the wall view's link preview: Watch on a spare screen, for a room
@@ -94,7 +94,7 @@ WALL = ("WarWatch on a spare screen: the theatres closest to Watch, the week's t
         "with the globe moving between theatres. It updates itself.")
 
 
-# a theatre's tabs past its overview, each with an address of its own (web/src/views.tsx)
+# a theatre's tabs past its overview, each with an address of its own (web/src/pages/views.tsx)
 TABS = (("ground", "Ground"), ("signals", "Signals"), ("history", "History"))
 
 

@@ -27,7 +27,7 @@ LEVEL_FILL = {"Watch": "#f0b03c", "Elevated": "#ff7438", "Critical": "#ff4a45"} 
 LAND_MIX = {"Watch": .42, "Elevated": .5, "Critical": .55}   # how strongly a theatre's country takes its level colour (MapView.tsx)
 BASE_FILL = {"out": LEVEL_FILL["Elevated"], "in": LEVEL_FILL["Elevated"], "changed": LEVEL_FILL["Watch"]}   # as the app's base diamonds
 LEVEL_WORD = {"Normal": "Steady", "Watch": "Watch", "Elevated": "Elevated", "Critical": "Critical"}
-WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]   # as word() in web/src/data.ts
+WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]   # as word() in web/src/data/data.ts
 SITE = "khourix.github.io/warwatch"
 FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "src", "fonts")
 FONTS = (("Switzer", "switzer-normal.woff2", "100 900"), ("Sentient", "sentient-normal.woff2", "200 700"),
@@ -48,12 +48,12 @@ def _join(names):
 
 
 def short(name):
-    """'South Asia (India-Pakistan)' reads 'South Asia' in sentences and on the map, as in the app (short in web/src/data.ts)."""
+    """'South Asia (India-Pakistan)' reads 'South Asia' in sentences and on the map, as in the app (short in web/src/data/data.ts)."""
     return re.sub(r"\s*\(.*\)", "", name)
 
 
 def whole(score):
-    """The 0 to 100 reading as the app prints it (wholeScore in web/src/data.ts): half up, and a reading under 50 never shows as 50."""
+    """The 0 to 100 reading as the app prints it (wholeScore in web/src/data/data.ts): half up, and a reading under 50 never shows as 50."""
     n = math.floor(score + 0.5)
     return min(49, n) if score < 50 else n
 
@@ -95,7 +95,7 @@ def summary(data):
 
 
 def signals_phrase(f):
-    """The one way WarWatch says how many signals it reads (audit B2; signalsPhrase in web/src/data.ts says it the same way)."""
+    """The one way WarWatch says how many signals it reads (audit B2; signalsPhrase in web/src/data/data.ts says it the same way)."""
     return f"{f['signals']:,} public signals, {f.get('scored', f['signals']):,} scored"
 
 

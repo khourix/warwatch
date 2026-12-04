@@ -17,7 +17,16 @@ function siteData(): Plugin {
         if (!/^\/(data|img)\//.test(url) && !/^\/[\w.-]+\.(svg|png)$/.test(url)) return next()
         const file = path.join(root, decodeURIComponent(url))
         if (!file.startsWith(root) || !fs.existsSync(file)) return next()
-        res.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.png') ? 'image/png' : 'image/jpeg')
+        res.setHeader(
+          'Content-Type',
+          file.endsWith('.json')
+            ? 'application/json'
+            : file.endsWith('.svg')
+              ? 'image/svg+xml'
+              : file.endsWith('.png')
+                ? 'image/png'
+                : 'image/jpeg',
+        )
         fs.createReadStream(file).pipe(res)
       })
     },
@@ -37,9 +46,14 @@ function preloadFonts(): Plugin {
       order: 'post',
       handler(_html, ctx) {
         if (!ctx.bundle) return
-        return Object.keys(ctx.bundle).filter(f => PRELOAD.test(f)).sort().map(f => ({
-          tag: 'link', injectTo: 'head' as const, attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: './' + f },
-        }))
+        return Object.keys(ctx.bundle)
+          .filter(f => PRELOAD.test(f))
+          .sort()
+          .map(f => ({
+            tag: 'link',
+            injectTo: 'head' as const,
+            attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: './' + f },
+          }))
       },
     },
   }

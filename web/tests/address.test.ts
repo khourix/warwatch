@@ -1,7 +1,7 @@
 // Unit tests for the app's addresses (audit S1). Run: npm test (node --test with type stripping; no browser, no build).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePath, pathFor, legacyHash, isLegacyPath, type Route } from '../src/address.ts'
+import { parsePath, pathFor, legacyHash, isLegacyPath, type Route } from '../src/app/address.ts'
 
 test('each page has its address', () => {
   assert.deepEqual(parsePath(''), { v: 'brief' })
@@ -29,8 +29,20 @@ test('the query and the anchor are not part of the path', () => {
 })
 
 test('every route goes back to the address it came from', () => {
-  const routes: Route[] = [{ v: 'brief' }, { v: 'theatre', id: 'iran' }, { v: 'theatre', id: 'iran', tab: 'history' }, { v: 'signals' }, { v: 'signals', th: 'gulf' },
-    { v: 'record' }, { v: 'ground' }, { v: 'map' }, { v: 'wall' }, { v: 'base', id: 'nsa_bahrain' }, { v: 'signal', id: 'us_boots_awards' }, { v: 'glossary' }]
+  const routes: Route[] = [
+    { v: 'brief' },
+    { v: 'theatre', id: 'iran' },
+    { v: 'theatre', id: 'iran', tab: 'history' },
+    { v: 'signals' },
+    { v: 'signals', th: 'gulf' },
+    { v: 'record' },
+    { v: 'ground' },
+    { v: 'map' },
+    { v: 'wall' },
+    { v: 'base', id: 'nsa_bahrain' },
+    { v: 'signal', id: 'us_boots_awards' },
+    { v: 'glossary' },
+  ]
   for (const r of routes) {
     const back = parsePath(pathFor(r))
     assert.deepEqual(JSON.parse(JSON.stringify(back)), JSON.parse(JSON.stringify(r)), pathFor(r))

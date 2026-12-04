@@ -16,13 +16,17 @@ const walk = async d => {
   for (const e of await readdir(d, { withFileTypes: true })) {
     const p = path.join(d, e.name)
     if (e.isDirectory()) await walk(p)
-    else if (/\.(tsx?|css)$/.test(e.name)) for (const ch of await readFile(p, 'utf8')) if (ch.codePointAt(0) > 0x7f && !/\s/.test(ch)) chars.add(ch)
+    else if (/\.(tsx?|css)$/.test(e.name))
+      for (const ch of await readFile(p, 'utf8')) if (ch.codePointAt(0) > 0x7f && !/\s/.test(ch)) chars.add(ch)
   }
 }
 await walk(src)
 const text = [...chars].join('')
-const from = path.join(src, 'fonts', 'jet-brains-mono-normal.woff2'), to = path.join(src, 'fonts', 'jet-brains-mono-subset.woff2')
+const from = path.join(src, 'fonts', 'jet-brains-mono-normal.woff2'),
+  to = path.join(src, 'fonts', 'jet-brains-mono-subset.woff2')
 const full = await readFile(from)
 const cut = await subsetFont(full, text, { targetFormat: 'woff2' })
 await writeFile(to, cut)
-console.log(`fonts: JetBrains Mono ${Math.round(full.length / 1024)} KB -> ${Math.round(cut.length / 1024)} KB, ${chars.size} characters`)
+console.log(
+  `fonts: JetBrains Mono ${Math.round(full.length / 1024)} KB -> ${Math.round(cut.length / 1024)} KB, ${chars.size} characters`,
+)
