@@ -1,7 +1,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { Search, ExternalLink, X } from 'lucide-react'
 import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
-  type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
+  signalsPhrase, type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
 import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door } from './ui'
 import { Drawer, Keys, Pager, Segs, usePager, useFit, useArrowKeys, takeIntent, useBackCloses, useGrow, More, JumpChips, pinTop } from './pane'
 import { NotFound } from './notfound'
@@ -48,7 +48,7 @@ function ledeOf(all: Signal[]): string {
     adv && `${plural(adv, 'sum of US travel-advisory levels', 'sums of US travel-advisory levels')} moved by a level or more in two weeks`,
     stp && `${plural(stp, 'other series', 'other series')} moved by a step or more`,
   ].filter(Boolean) as string[]
-  return `${plural(all.length, 'public series', 'public series')}, each scored against its own history. ${nSc} ${nSc === 1 ? 'is' : 'are'} scoring today; ` +
+  return `${signalsPhrase(all.length, nSc)} today, each against its own history. ` +
     `${nSt} ${nSt === 1 ? 'reads' : 'read'} strong in the theatres${nStG ? ` and ${nStG} worldwide` : ''}, 3 SD or more from usual${apart.length ? `, and ${andList(apart)}` : ''}.`
 }
 
@@ -110,7 +110,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
   }, [])
 
   const sc = all.filter(scoring).length, stT = all.filter(s => isStrong(s) && s.theatre !== 'global').length, stG = all.filter(s => isStrong(s) && s.theatre === 'global').length
-  const counts: [number, string][] = [[all.length, 'public series'], [sc, 'scoring today'], [stT, 'strong in the theatres'], [stG, 'strong worldwide']]
+  const counts: [number, string][] = [[all.length, 'public signals'], [sc, 'scored today'], [stT, 'strong in the theatres'], [stG, 'strong worldwide']]
   const filter = <label data-filter className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="shrink-0 text-fg3" aria-hidden />
     <input value={q} onChange={e => setQ(e.target.value)} placeholder={all.length ? `Filter ${all.length} signals` : 'Filter signals'} aria-label="Filter signals by name, source or theatre" className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-fg3" /></label>
   const onlySegs = <Segs label="Show" value={only} onChange={setOnly} items={ONLY} />
@@ -435,7 +435,7 @@ function SignalList({ list, total, pending, brief, g, setG, t, clearT, sel, sele
         <ul ref={phone ? undefined : box} className={phone ? 'px-2' : 'min-h-0 flex-1 overflow-hidden px-2'} aria-label={`Signals, ${list.length} shown`}>
           {rows.map(s => { const z = s.z, on = sel === s.id; return (
             <li key={s.id} data-sid={s.id} style={{ height: phone ? 64 : 60 }} className="border-t border-line first:border-0">
-              <button type="button" onClick={() => select(s.id)} aria-current={on ? 'true' : undefined} aria-label={s.label}
+              <button type="button" onClick={() => select(s.id)} aria-current={on ? 'true' : undefined}
                 className={`grid h-full w-full ${cols} items-center gap-3 rounded-r1 px-2 text-left transition-colors duration-[120ms] ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}>
                 <span className="min-w-0">
                   <span className="block max-h-[2.6em] overflow-hidden text-[13px] leading-[1.3] text-fg [overflow-wrap:anywhere]" title={s.label}>{s.label}</span>

@@ -170,7 +170,7 @@ export function Tile({ title, aside, children, className = '', foot }: { title?:
 }
 function Overview({ t, bt, brief, on, go, setTab, phone }: { t: Theatre; bt?: BriefTheatre; brief: Brief; on: boolean; go: Go; setTab: (s: string) => void; phone: boolean }) {
   const rp = useReplay()
-  const sure = <>Confidence is {(t.confidence || 'not rated').toLowerCase()}: {t.signals.scored} of {t.signals.total} signals for {t.name} are scoring today. {on
+  const sure = <>Confidence is {(t.confidence || 'not rated').toLowerCase()}: {t.signals.scored} of {t.signals.total} signals for {t.name} are scored today. {on
     ? 'The level comes from the 30-day model, which has passed its checks. The reading measures how unusual today is and is not a chance of war.'
     : held(brief, t) ? 'The build-up level comes from the reading alone. The 30-day model has passed its checks overall but not yet for this theatre, so it gives no chance here.'
     : 'The build-up level comes from the reading alone, which measures how unusual today is and is not a chance of war. A 30-day chance model runs in shadow: its figures are on the History tab.'}</>
@@ -388,7 +388,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
   const chips = (wrap: boolean) => (
       <div role="group" aria-label="Filter by group" className={`flex shrink-0 gap-1.5 pb-2 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}>
         {([['all', 'All', all.length], ...GROUPS.map(k => [k, k, counts[k]]).sort((a, b) => (b[2] as number) - (a[2] as number))] as [Group | 'all', string, number][]).map(([k, l, n]) =>
-          <button key={k} type="button" aria-pressed={g === k} disabled={!n} onClick={() => setG(k)} className={`tap h-7 shrink-0 rounded-full border px-2.5 text-[12px] transition-colors duration-[120ms] disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:border-line2 hover:text-fg'}`}>{l} <span className="num opacity-70">{n}</span></button>)}
+          <button key={k} type="button" aria-pressed={g === k} disabled={!n} onClick={() => setG(k)} className={`tap h-7 shrink-0 rounded-full border px-2.5 text-[12px] transition-colors duration-[120ms] disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:border-line2 hover:text-fg'}`}>{l} <span className="num font-normal">{n}</span></button>)}
       </div>)
   /* the phone: the chips wrap, the list starts with the eight most unusual and grows by 20 (proposal 18) */
   if (phone) return (
@@ -397,7 +397,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
       <section aria-label="Most unusual signals" className="rounded-r3 border border-line bg-s2 px-3.5 pt-2">
         <div className="flex justify-between gap-3 pb-1 text-[11.5px] text-fg3"><span>Most unusual now</span><span>SD from usual</span></div>
         {q.isPending ? <Shape kind="rows" n={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="my-3" />
-          : <ul>{gr.shown.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No signal for this theatre is scoring today.</li>
+          : <ul>{gr.shown.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No signal for this theatre is scored today.</li>
             : gr.shown.map(s => <li key={s.id} className="border-t border-line first:border-0"><SignalRow s={s} go={go} /></li>)}</ul>}
       </section>
       <More more={gr.more} step={gr.step} onClick={gr.grow} label="signals" />
@@ -410,7 +410,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
       <div className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2">
         <div className="flex shrink-0 justify-between gap-3 px-3.5 pb-1 pt-2 text-[11.5px] text-fg3"><span>Most unusual now, against each signal's own history</span><span>SD from usual</span></div>
         {q.isPending ? <Shape kind="rows" n={8} /> : q.isError && !q.data ? <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="m-3" />
-          : <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-3.5">{p.slice.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No signal for this theatre is scoring today.</li>
+          : <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-3.5">{p.slice.length === 0 ? <li className="py-3 text-[12.5px] text-fg3">No signal for this theatre is scored today.</li>
             : p.slice.map(s => <li key={s.id} className="border-t border-line first:border-0"><SignalRow s={s} go={go} /></li>)}</ul>}
       </div>
       <div className="flex h-11 shrink-0 items-center justify-between gap-3">

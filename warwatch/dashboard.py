@@ -529,7 +529,8 @@ def feed_items(data, days=8):
 
 
 def feed_xml(data, site="https://khourix.github.io/warwatch/"):
-    """An RSS 2.0 feed of the This-week items, written next to the page so anyone can subscribe without a server."""
+    """An RSS 2.0 feed of the This-week items, written next to the page so anyone can subscribe without a server. Each item links to
+    its theatre's own address (/warwatch/iran/), not the old page's #iran (audit B3)."""
     from email.utils import format_datetime
     from xml.sax.saxutils import escape
 
@@ -539,7 +540,7 @@ def feed_xml(data, site="https://khourix.github.io/warwatch/"):
         except ValueError:
             return ""
     items = "".join(
-        f"<item><title>{escape(f['title'])}</title><link>{escape(site)}#{escape(f['t'])}</link><description>{escape(f['sub'])}</description>"
+        f"<item><title>{escape(f['title'])}</title><link>{escape(site)}{escape(f['t'])}/</link><description>{escape(f['sub'])}</description>"
         f"<guid isPermaLink=\"false\">{escape(f['t'] + '|' + f['d'] + '|' + f['title'])}</guid><pubDate>{when(f['d'])}</pubDate></item>"
         for f in feed_items(data))
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>WarWatch: this week</title>'
@@ -606,7 +607,7 @@ def page_html(data, generated, out_dir=None):
     import share
     from html import escape
     head, f = share.summary(data)
-    about = f"Early warning for {f['theatres']} theatres in {len(data.get('regions') or [])} regions, from {f['signals']} public signals. Updated every 30 minutes."
+    about = f"Early warning for {f['theatres']} theatres in {len(data.get('regions') or [])} regions, from {share.signals_phrase(f)}. Updated every 30 minutes."
     for k, v in (("__ABOUT__", about), ("__SHARE__", head + " " + about), ("__OGALT__", "WarWatch: " + head),
                  ("__OGV__", "".join(c for c in generated if c.isdigit()))):
         page = page.replace(k, escape(v))

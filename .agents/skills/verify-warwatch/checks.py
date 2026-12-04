@@ -336,6 +336,55 @@ def c_no_writes(r):
     return "forward/, warwatch/history/ and git status unchanged"
 
 
+# ---------- the app (audit S1): the React app people use, built, written per address, and opened in a browser ----------
+
+WEB = os.path.join(ROOT, "web")
+
+
+def c_app_unit(r):
+    p = sh(["node", "--experimental-strip-types", "--test", *sorted(glob.glob(os.path.join(WEB, "tests", "*.test.ts")))],
+           log=os.path.join(r.ev, "app-unit.log"), cwd=WEB)
+    passed = re.findall(r"^# pass (\d+)", p.stdout, re.M)
+    assert p.returncode == 0, f"exit {p.returncode}; see app-unit.log"
+    return f"{passed[-1] if passed else '?'} app unit tests OK (addresses)"
+
+
+def c_app_build(r):
+    if not os.path.isdir(os.path.join(WEB, "node_modules")):
+        return "FAIL", "web/node_modules is missing: run npm ci in web/ once (needs the network)"
+    r.dist = os.path.join(r.tmp, "dist")
+    bin_ = os.path.join(WEB, "node_modules", ".bin")
+    p = sh([os.path.join(bin_, "tsc"), "--noEmit"], log=os.path.join(r.ev, "app-typecheck.log"), cwd=WEB)
+    assert p.returncode == 0, "type check failed; see app-typecheck.log"
+    p = sh([os.path.join(bin_, "vite"), "build", "--outDir", r.dist, "--emptyOutDir"], log=os.path.join(r.ev, "app-build.log"), cwd=WEB)
+    assert p.returncode == 0 and os.path.isfile(os.path.join(r.dist, "index.html")), "vite build failed; see app-build.log"
+    return f"type check and build OK ({len(os.listdir(os.path.join(r.dist, 'assets')))} files in assets/)"
+
+
+def c_app_pages(r):
+    r.app = os.path.join(r.tmp, "app-site")
+    shutil.copytree(r.site, r.app)
+    p = sh([sys.executable, os.path.join(WW, "pages.py"), r.app, r.dist], log=os.path.join(r.ev, "app-pages.log"))
+    assert p.returncode == 0, f"pages.py exit {p.returncode}; see app-pages.log"
+    for f in ("index.html", "404.html", "iran/index.html", "signals/index.html", "robots.txt", "sitemap.xml"):
+        assert os.path.isfile(os.path.join(r.app, f)), f"pages.py wrote no {f}"
+    with open(os.path.join(r.app, "index.html"), encoding="utf-8") as f:
+        assert 'id="root"' in f.read(), "index.html is not the app"
+    return p.stdout.strip()
+
+
+def c_app_smoke(r):
+    out = os.path.join(r.ev, "smoke")
+    p = sh(["node", os.path.join(WEB, "scripts", "smoke.mjs"), r.app, "--out", out], log=os.path.join(r.ev, "app-smoke.log"), cwd=WEB, timeout=1200)
+    fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
+    assert p.returncode == 0, f"{len(fails)} failure(s), first: {fails[0] if fails else p.stderr.strip()[-200:]}; see app-smoke.log"
+    shots = glob.glob(os.path.join(out, "*.png"))
+    assert len(shots) >= 40, f"only {len(shots)} screenshots"
+    for name in ("laptop-dark-world", "laptop-dark-theatre", "phone-dark-world"):
+        shutil.copyfile(os.path.join(out, name + ".png"), os.path.join(r.ev, f"screenshot-app-{name}.png"))
+    return f"every route at laptop and phone size in both themes: no console error, no page scroll on a laptop, no serious accessibility issue, scripts in budget ({len(shots)} screenshots)"
+
+
 # ---------- live-read ----------
 
 def live_audit(r):
@@ -369,6 +418,7 @@ QUICK = [("never-guard", c_never_guard), ("unit-tests", c_unit_tests)]
 FULL = QUICK + [("render-demo", c_render), ("outputs-parse", c_parse), ("every-area-level", c_levels),
                 ("links-template", c_links_static), ("links-data", c_links_data), ("links-rendered", c_links_rendered), ("screenshot", c_screenshot),
                 ("audit-model-ran", c_model_ran_key), ("model-runs", c_model_runs), ("forward-chain", c_forward_chain),
+                ("app-unit", c_app_unit), ("app-build", c_app_build), ("app-pages", c_app_pages), ("app-smoke", c_app_smoke),
                 ("no-writes", c_no_writes)]
 LIVE_READ = [("live-fresh", c_live_fresh), ("live-model-ran", c_live_model_ran)]
 
@@ -386,6 +436,12 @@ def main(argv):
         if name in ("outputs-parse", "every-area-level", "links-template", "links-data", "links-rendered",
                                                "screenshot", "audit-model-ran") and not getattr(r, "site", None):
             r.check(name, lambda: ("SKIP", "render-demo failed"))
+            continue
+        if name in ("app-pages", "app-smoke") and not (getattr(r, "site", None) and getattr(r, "dist", None)):
+            r.check(name, lambda: ("SKIP", "render-demo or app-build failed"))
+            continue
+        if name == "app-smoke" and not getattr(r, "app", None):
+            r.check(name, lambda: ("SKIP", "app-pages failed"))
             continue
         r.check(name, lambda fn=fn: fn(r))
     return r.finish()

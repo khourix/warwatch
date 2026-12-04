@@ -103,7 +103,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
           <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-[.08em] text-fg2`}>Closest to Watch</h2>
-          <ol>{rows.map(t => <WallRow key={t.id} t={t} on={wide && t.id === now} open={() => openRow(t.id)} pick={() => go({ v: 'theatre', id: t.id })} />)}</ol>
+          <div role="group" aria-label="Theatres closest to Watch">{rows.map(t => <WallRow key={t.id} t={t} on={wide && t.id === now} open={() => openRow(t.id)} pick={() => go({ v: 'theatre', id: t.id })} />)}</div>
           <p className={`mt-[.5em] ${SMALL} leading-[1.35] text-fg2`}>Reading, 0 to 100, grey: not a chance of war. Five cells: Logistics, Markets, People, News, Physical.</p>
         </section>
 
@@ -141,8 +141,8 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
   const s = t.score == null ? null : Math.max(0, Math.min(100, t.score))
   return (
     /* a key or a remote's OK button is deliberate, so it opens the theatre at once */
-    <li onClick={open} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } }} className={`grid cursor-pointer outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sel grid-cols-[minmax(0,1fr)_5.2em_7em_2em] items-center gap-[.8em] border-t border-line py-[.42em] ${on ? 'bg-s2' : ''}`}
-      aria-label={`${t.name}, ${levelWord(t.level).toLowerCase()}, reading ${s == null ? 'not available' : wholeScore(s)}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} this week` : ''}`}>
+    <div onClick={open} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } }} className={`grid cursor-pointer outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sel grid-cols-[minmax(0,1fr)_5.2em_7em_2em] items-center gap-[.8em] border-t border-line py-[.42em] ${on ? 'bg-s2' : ''}`}
+      >
       <span className="flex min-w-0 items-baseline gap-[.5em]" aria-hidden>
         <b className="truncate text-[1.15em] font-medium">{short(t.name)}</b>
         {t.level !== 'Normal' && <span className={`shrink-0 ${LABEL} font-medium`} style={{ color: t.level === 'Critical' ? 'var(--crit)' : t.level === 'Elevated' ? 'var(--z3-text)' : 'var(--z2-text)' }}>{t.level}</span>}
@@ -151,6 +151,7 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
       <span className="grid grid-cols-5 gap-[.15em]" aria-hidden>{GROUPS.map(g => <i key={g} className="h-[1em] rounded-[2px]" style={{ background: groupTone(t.groups[g]) }} />)}</span>
       <span className="relative h-[.4em] rounded-full bg-z0" aria-hidden><i className="absolute inset-y-0 left-0 rounded-full bg-fg2" style={{ width: `${s ?? 0}%` }} /></span>
       <b className="num text-right text-[1.05em] font-medium text-fg2" aria-hidden>{s == null ? '–' : wholeScore(s)}</b>
-    </li>
+      <span className="sr-only">{`${t.name}, ${levelWord(t.level).toLowerCase()}, reading ${s == null ? 'not available' : wholeScore(s)}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} this week` : ''}`}</span>
+    </div>
   )
 }

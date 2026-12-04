@@ -87,9 +87,16 @@ def summary(data):
     if not up and near is not None and not (data.get("model") or {}).get("active") and near["score"] < 50:
         b = f" {short(near['name'])} comes closest to Watch, at {whole(near['score'])} against a line of 50." + b
     bases = sum(1 for b_ in ((data.get("map") or {}).get("bases") or []) if b_.get("st") in ("out", "in", "changed"))
-    signals = sum(1 for s in data.get("series") or [] if not s.get("tf"))
+    # one signal count everywhere (audit B2): every public signal on the Signals page, and how many of them are scored this run
+    signals = len(data.get("series") or [])
+    scored = sum(1 for s in data.get("series") or [] if s.get("st") == "ok" and s.get("z") is not None)
     strong = sum(_strong(data.get("series") or [], t)[0] for t, _ in ths)
-    return a + b, {"tells": tells, "bases": bases, "theatres": len(ths), "signals": signals, "strong": strong}
+    return a + b, {"tells": tells, "bases": bases, "theatres": len(ths), "signals": signals, "scored": scored, "strong": strong}
+
+
+def signals_phrase(f):
+    """The one way WarWatch says how many signals it reads (audit B2; signalsPhrase in web/src/data.ts says it the same way)."""
+    return f"{f['signals']:,} public signals, {f.get('scored', f['signals']):,} scored"
 
 
 # ---- orthographic globe ----
@@ -294,7 +301,7 @@ def _size(head):
 def card_html(data, topo, fallback=False):
     """fallback: the timeless card committed as static/og.jpg, shown if the workflow cannot screenshot today's card."""
     head, f = summary(data)
-    eyebrow, right = f"Dispatch · {_when(data)}", f"{f['theatres']} theatres · {f['signals']} public signals"
+    eyebrow, right = f"Dispatch · {_when(data)}", f"{f['theatres']} theatres · {signals_phrase(f)}"
     if fallback:
         data = dict(data, theatres={t: {"name": v.get("name", t)} for t, v in data["theatres"].items()}, map={})
         head = f"Early warning for {f['theatres']} war theatres, from {f['signals'] // 50 * 50}+ public signals."

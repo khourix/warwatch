@@ -508,6 +508,10 @@ class TestGeoAndPage(unittest.TestCase):
         self.assertEqual(root.tag, "rss")
         self.assertEqual(len(root.findall("./channel/item")), len(dashboard.feed_items(d)))
         self.assertIn("Tripwires, official steps", root.find("./channel/description").text)
+        # each item links to its theatre's own address, not the old page's #theatre (audit B3)
+        for link in root.findall("./channel/item/link"):
+            self.assertNotIn("#", link.text)
+            self.assertRegex(link.text, r"^https://khourix\.github\.io/warwatch/[a-z_]+/$")
 
     def test_region_map_has_countries(self):
         topo = geo.load()
@@ -1987,7 +1991,11 @@ class ShareCard(unittest.TestCase):
         self.assertEqual(b["counts"]["strong"], f["strong"])
         card = share.card_html(d, None)
         self.assertIn(head, card)
-        self.assertIn(f"{f['theatres']} theatres · {f['signals']} public signals", card)
+        self.assertIn(f"{f['theatres']} theatres · {share.signals_phrase(f)}", card)
+        # one signal count (audit B2): every public signal, and how many are scored, the same numbers the brief carries
+        self.assertEqual(f["signals"], len(d["series"]))
+        self.assertEqual((b["counts"]["signals"], b["counts"]["scored"]), (f["signals"], f["scored"]))
+        self.assertRegex(share.signals_phrase(f), r"^[\d,]+ public signals, [\d,]+ scored$")
         self.assertIn("Dispatch · 24 Oct 2026 · 01:17 UTC", card)
 
     def test_card_uses_the_midnight_colours_and_keeps_numbers_in_ink(self):
@@ -2691,6 +2699,29 @@ class Pages(unittest.TestCase):
         import pages
         pages.build(site, dist, today=dt.date(2026, 11, 1))
         self.assertIn('<link rel="manifest" href="site.webmanifest">', self._read(site, "iran", "index.html"))
+        # Android shapes the installed icon itself: a maskable icon fills its shape instead of a padded plain one (audit B3)
+        self.assertTrue({"192x192", "512x512"} <= {i["sizes"] for i in m["icons"] if i.get("purpose") == "maskable"})
+
+    def test_search_engines_get_robots_and_a_sitemap_of_the_real_addresses(self):
+        """Audit B3: robots.txt and sitemap.xml were 404. Both are written with the pages; the sitemap lists the root, each theatre
+        and its tabs and the pages, never the old page, the redirect page or the wall."""
+        import xml.etree.ElementTree as ET
+        import pages
+        site, dist = self._site()
+        pages.build(site, dist, today=dt.date(2026, 11, 1))
+        robots = self._read(site, "robots.txt")
+        self.assertIn("Sitemap: https://khourix.github.io/warwatch/sitemap.xml", robots)
+        self.assertIn("Disallow: /warwatch/classic/", robots)
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [e.text for e in ET.parse(os.path.join(site, "sitemap.xml")).getroot().findall("s:url/s:loc", ns)]
+        self.assertIn("https://khourix.github.io/warwatch/", locs)
+        self.assertIn("https://khourix.github.io/warwatch/iran/", locs)
+        self.assertIn("https://khourix.github.io/warwatch/iran/history/", locs)
+        self.assertIn("https://khourix.github.io/warwatch/signals/", locs)
+        self.assertFalse([u for u in locs if "/classic/" in u or "/next/" in u or "/wall/" in u or "/signal/" in u])
+        for u in locs:
+            path = u.split("/warwatch/", 1)[1]
+            self.assertTrue(os.path.isfile(os.path.join(site, path, "index.html")), u)
 
     def test_workflow_caches_card_fonts_but_never_hands_them_out(self):
         """Added November 2026: the Fontshare files are cached between runs, keyed on the script that fetches them; the cache and

@@ -172,7 +172,7 @@ function ModelTest({ brief, rec, pending, failed }: { brief: Brief; rec?: Record
         <div className={`${card} flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3`}>
           <span className="inline-flex shrink-0 items-center rounded-full border border-line2 px-2.5 py-[3px] text-[12px] font-medium text-fg">{active ? 'In use' : 'Not in use'}</span>
           <p className="min-w-[220px] flex-1 text-[13px] leading-[1.45] text-fg"><span className="num">{n} of 3</span> checks passed. {gatesSentence(g, active)}</p>
-          <p className="w-full text-[11.5px] text-fg2">Model {brief.model.version}, refitted {shortDate(brief.model.fitted)}. It is refitted and checked again every month.</p>
+          <p className="w-full text-[11.5px] text-fg2">Model {brief.model.version}{brief.model.fitted ? `, refitted ${shortDate(brief.model.fitted)}` : ''}. It is refitted and checked again every month.</p>
         </div>
         <ul className="mt-3 grid gap-3 lg:grid-cols-3">
           {checks.map((c, i) => (
@@ -363,7 +363,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
     ['Context lines', 'Lines such as "War under way" are set by hand and checked monthly. They say what the baseline is; they never change a level.'],
   ]
   return (
-    <Part id="rec-method" title="How it works" lede={`The 30-day model is version ${brief.model.version}, fitted ${shortDate(brief.model.fitted)}. The full method is in METHODOLOGY.md and MODEL.md.`}>
+    <Part id="rec-method" title="How it works" lede={`The 30-day model is version ${brief.model.version}${brief.model.fitted ? `, fitted ${shortDate(brief.model.fitted)}` : ''}. The full method is in METHODOLOGY.md and MODEL.md.`}>
       <div className="grid gap-3 lg:grid-cols-2">
         <ol className={`${card} px-4 py-1`}>
           {steps.map(([a, b], i) => <li key={i} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2 border-t border-line py-2.5 first:border-0">

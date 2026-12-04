@@ -108,6 +108,18 @@ NEXT = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 """
 
 
+def robots():
+    """robots.txt (audit B3): everything may be read except the old page and the redirect page; the sitemap lists the real addresses."""
+    return f"User-agent: *\nDisallow: {ROOT}classic/\nDisallow: {ROOT}next/\n\nSitemap: {URL}sitemap.xml\n"
+
+
+def sitemap(paths, day):
+    """sitemap.xml (audit B3): the addresses a reader would land on, each with the day of this run."""
+    from xml.sax.saxutils import escape
+    urls = "".join(f"<url><loc>{escape(URL + p)}</loc><lastmod>{day}</lastmod></url>\n" for p in paths)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+
+
 def build(site, dist, today=None, until=CLASSIC_UNTIL):
     """-> the number of pages written. Nothing in site/ changes until every page is ready."""
     today = today or dt.datetime.now(dt.timezone.utc).date()
@@ -124,7 +136,7 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
     stamp = "".join(c for c in brief.get("generated", "") if c.isdigit())
     img = lambda name: f"{URL}{name}?v={stamp}"
     c = brief.get("counts") or {}
-    about = f"Early warning for {c.get('theatres', len(brief['theatres']))} war theatres, from {c.get('signals', 0)} public signals. Updated every 30 minutes."
+    about = f"Early warning for {c.get('theatres', len(brief['theatres']))} war theatres, from {share.signals_phrase(dict(c, signals=c.get('signals', 0)))}. Updated every 30 minutes."
     head = brief.get("headline", "")
     site_img, site_alt = img("og.jpg"), "WarWatch: " + head
 
@@ -144,7 +156,7 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
         name = b.get("name", "").split(",")[0] or b["id"]
         why = b.get("why") or "A base watched on free satellite radar."
         pages[f"base/{b['id']}/"] = page(shell, f"base/{b['id']}/", f"{name} · WarWatch", why, site_img, site_alt)
-    for path, title in (("signals/", "Signals"), ("record/", "Track record"), ("map/", "Map")):
+    for path, title in (("signals/", "Signals"), ("record/", "Record"), ("map/", "Map")):
         pages[path] = page(shell, path, f"{title} · WarWatch", f"{head} {about}".strip(), site_img, site_alt)
     try:
         signals = json.loads(_read(os.path.join(v1, "signals", "index.json"))).get("signals") or []
@@ -178,6 +190,9 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
     for path, text in pages.items():
         _write(os.path.join(site, path, "index.html"), text)
     _write(os.path.join(site, "404.html"), not_found)
+    _write(os.path.join(site, "robots.txt"), robots())
+    listed = [p for p in pages if not p.startswith(("signal/", "wall/"))]
+    _write(os.path.join(site, "sitemap.xml"), sitemap(listed, (brief.get("generated") or "")[:10] or today.isoformat()))
     _write(os.path.join(site, "next", "index.html"), NEXT)
     return len(pages) + 2 + bool(old_page)
 

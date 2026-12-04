@@ -79,21 +79,21 @@ export function Dispatch({ brief, heading, go, compact = false }: { brief: Brief
   const facts: [number | null, ReactNode, ReactNode, (() => void) | null][] = rp ? replayFacts(rp).map(([v, l]) => [v, l, null, null])
     : [[c.tells, <>{c.tells === 1 ? 'tripwire' : 'tripwires'} fired this week</>, usual ? <span title={`Tripwires lit at each day's run across all theatres, over the last ${usual.n} kept days`}>usual {usual.median} <span className="num">({usual.low}–{usual.high})</span></span> : null, () => { leaveIntent('only', 'wires'); go({ v: 'signals' }) }],
       [c.bases, c.bases === 1 ? 'base changed on radar' : 'bases changed on radar', c.basesWatched ? <>of {c.basesWatched} watched</> : null, () => { leaveIntent('ground', 'changed'); go({ v: 'ground' }) }],
-      [c.strong, <>{c.strong === 1 ? 'signal' : 'signals'} reading strong</>, scoring ? <>of {scoring} scoring</> : null, () => { leaveIntent('only', 'strong'); go({ v: 'signals' }) }]]
+      [c.strong, <>{c.strong === 1 ? 'signal' : 'signals'} reading strong</>, scoring ? <>of {scoring} scored</> : null, () => { leaveIntent('only', 'strong'); go({ v: 'signals' }) }]]
   const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-[120ms] ${compact ? 'pb-1.5 pt-2' : 'pb-2.5 pt-2.5'}`
   return (
     <section aria-label="Dispatch" data-tour="dispatch" className={`shrink-0 px-4 ${compact ? 'pb-2 pt-3' : 'pb-3 pt-4'}`}>
       <div className="eyebrow flex flex-wrap items-center gap-x-2">{rp ? <><span>Replay</span><span>{shortDate(rp.day)}</span></> : <><span>Dispatch</span><span>·</span><span>{date}</span><span>{fmtTime(at, prefs.tz)}</span></>}{brief.demo && <span className="text-crit">demo data</span>}</div>
       <H className={`mt-2 font-serif font-normal leading-[1.25] tracking-[-0.012em] text-fg [text-wrap:pretty] ${compact ? 'text-[16px] !leading-[1.28]' : 'text-[20px]'}`}>{rp ? daySentence(brief, rp) : sentence(brief, false)}</H>
-      <dl className={`grid grid-cols-3 gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
+      <ul className={`grid grid-cols-3 gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
         {facts.map(([v, label, sub, open], i) => {
           const body = <>
-            <dd className={`num flex items-center justify-between ${compact ? 'text-[19px]' : 'text-[22px]'} font-medium leading-none tracking-[-0.03em] text-fg`}>{v == null ? <span aria-label="not kept">–</span> : num(v)}{open && <Arrow size={14} aria-hidden className="text-fg3 transition-transform duration-[120ms] group-hover:translate-x-0.5 group-hover:text-fg" />}</dd>
-            <dt className="mt-1.5 text-[11.5px] leading-[1.25] text-fg2">{label}{sub && !compact && <span className="mt-[3px] block text-[11px] leading-[1.3] text-fg3">{sub}</span>}</dt>
+            <span className={`num flex items-center justify-between ${compact ? 'text-[19px]' : 'text-[22px]'} font-medium leading-none tracking-[-0.03em] text-fg`}>{v == null ? <span aria-label="not kept">–</span> : num(v)}{open && <Arrow size={14} aria-hidden className="text-fg3 transition-transform duration-[120ms] group-hover:translate-x-0.5 group-hover:text-fg" />}</span>
+            <span className="mt-1.5 block text-[11.5px] leading-[1.25] text-fg2">{label}{sub && !compact && <span className="mt-[3px] block text-[11px] leading-[1.3] text-fg3">{sub}</span>}</span>
           </>
-          return open ? <button key={i} type="button" onClick={open} className={`${door} hover:border-line2 hover:bg-s2`}>{body}</button> : <div key={i} className={door}>{body}</div>
+          return <li key={i} className="flex min-w-0">{open ? <button type="button" onClick={open} className={`${door} w-full hover:border-line2 hover:bg-s2`}>{body}</button> : <div className={`${door} w-full`}>{body}</div>}</li>
         })}
-      </dl>
+      </ul>
       {rp?.partial && <p className="mt-2 text-[11.5px] leading-[1.4] text-fg2">The data holds the last 30 days, from {shortDate(rp.feedFrom)}, so anything earlier in this week is missing from the base count.</p>}
     </section>
   )
@@ -284,7 +284,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
       className={`group relative border-t border-line transition-colors duration-[120ms] ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`} style={{ ['--i' as string]: i }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}>
       {wash > 0 && !st && <i key={wash} aria-hidden className="ww-wash pointer-events-none absolute inset-0" />}
-      <button onClick={e => { markTravel(t.id, e.currentTarget.querySelector('[data-name]')); go({ v: 'theatre', id: t.id }) }} aria-current={on ? 'true' : undefined} aria-label={say}
+      <button onClick={e => { markTravel(t.id, e.currentTarget.querySelector('[data-name]')); go({ v: 'theatre', id: t.id }) }} aria-current={on ? 'true' : undefined}
         className={`relative grid h-[28px] w-full ${BOARD_COLS} items-center pl-4 pr-4 text-left`}>
         {(on || at) && <i className={`absolute inset-y-0 left-0 w-[2px] ${on ? 'bg-sel' : 'bg-fg3'}`} aria-hidden />}
         <span className="grid place-items-center" aria-hidden><NowMark now={day ? null : t.now} word={false} /></span>
@@ -303,6 +303,8 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
         </span>
         <b className="num text-right text-[12.5px] font-medium leading-none text-fg" aria-hidden>{score == null ? '–' : <NumberFlow value={wholeScore(score)} animated={!st} transformTiming={{ duration: 240, easing: 'ease-out' }} spinTiming={{ duration: 240, easing: 'ease-out' }} />}</b>
         <span className={`num text-right text-[12px] leading-none ${ch != null && Math.round(ch) !== 0 ? 'text-fg2' : 'text-fg3'}`} aria-hidden>{fmtChange(ch)}</span>
+        {/* the row's name for a screen reader: the drawn parts above are hidden from it (a label would not contain their text) */}
+        <span className="sr-only">{say}</span>
       </button>
       {/* the follow pin sits over the start of the bars on hover or focus; it takes no column, so no name is shortened for it */}
       <button onClick={() => toggle(t.id)} data-follow={t.id} aria-pressed={pin} aria-label={pin ? `Following ${short(t.name)}, press to stop` : `Follow ${short(t.name)}`} title={pin ? `Following ${short(t.name)}. Press to stop.` : `Follow ${short(t.name)}: keep it at the top of the board`}
@@ -411,17 +413,18 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
     <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
         <h2 className="text-[14px] font-semibold leading-6 tracking-[-0.005em]">What changed</h2>
-        <Segs size="sm" label="Show" value={kind} onChange={setKind} items={[['key', <>Key <span className="num opacity-75">{nKey}</span></>], ['all', <>All <span className="num opacity-75">{scope.length}</span></>]]} />
+        <Segs size="sm" label="Show" value={kind} onChange={setKind} items={[['key', <>Key <span className="num font-normal">{nKey}</span></>], ['all', <>All <span className="num font-normal">{scope.length}</span></>]]} />
       </div>
       {block && since && dismiss && setNewOnly && <SinceBlock since={since} dismiss={dismiss} newOnly={only} setNewOnly={v => { setDay(null); setNewOnly(v) }} className="mx-4 mb-1 mt-1" />}
       {!only && <>
         <div role="listbox" aria-label="Pick a day of the last week" className="grid shrink-0 grid-cols-7 items-end gap-1.5 px-4 pb-1 pt-2">
           {week.map(d => { const i = days.indexOf(d), n = perDay.get(d) || 0, on = d === shown; return (
-            <button key={d} role="option" aria-selected={on} onClick={() => pick(i)} aria-label={`${dayLabel(d, today)}: ${n} ${kind === 'key' ? 'key ' : ''}${n === 1 ? 'change' : 'changes'}`}
+            <button key={d} role="option" aria-selected={on} onClick={() => pick(i)}
               className="group flex flex-col items-center gap-1">
-              <span className={`num text-[12px] leading-none ${on ? 'text-fg' : 'text-fg3'}`}>{n}</span>
+              <span className="sr-only">{`${dayLabel(d, today)}: ${n} ${kind === 'key' ? 'key ' : ''}${n === 1 ? 'change' : 'changes'}`}</span>
+              <span className={`num text-[12px] leading-none ${on ? 'text-fg' : 'text-fg3'}`} aria-hidden>{n}</span>
               <span className="flex h-7 w-full items-end"><motion.i className={`block w-full rounded-[3px] ${on ? 'bg-sel' : 'bg-line2 group-hover:bg-fg3'}`} initial={false} animate={{ height: Math.max(3, (n / mx) * 28) }} transition={{ duration: T.arrive, ease: EASE }} /></span>
-              <span className={`whitespace-nowrap text-[11px] leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
+              <span className={`whitespace-nowrap text-[11px] leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`} aria-hidden>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
             </button>) })}
         </div>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 pb-2 pt-2">

@@ -3,11 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 /* The data contract (warwatch/contract.py, schema warwatch/v1). Positions are [lon, lat]. */
 export type Level = 'Normal' | 'Watch' | 'Elevated' | 'Critical'
 export type LonLat = [number, number]
-export type Route = { v: 'brief' } | { v: 'theatre'; id: string; tab?: string } | { v: 'base'; id: string } | { v: 'signal'; id: string } | { v: 'signals'; th?: string } | { v: 'record' } | { v: 'map' } | { v: 'ground' } | { v: 'glossary'; term?: string } | { v: 'wall' }
-  | { v: 'notfound'; kind: 'page' | 'theatre' | 'base' | 'signal'; id?: string }
+export type { Route } from './address'
+import type { Route } from './address'
+import { parsePath, pathFor, isLegacyPath } from './address'
+export { parsePath, legacyHash } from './address'
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
    none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a build-up level change. */
 export type FeedItem = { date: string; kind: 'tell' | 'base' | 'fire' | 'official' | 'level'; theatre: string; title: string; detail: string; to: { view: string; id: string; tab?: string }; tier?: 'key' | 'routine' }
+/* the one way WarWatch says how many signals it reads (audit B2; share.signals_phrase says it the same way on the cards and previews) */
+export const signalsPhrase = (signals: number, scored: number) => `${signals.toLocaleString('en-GB')} public ${signals === 1 ? 'signal' : 'signals'}, ${scored.toLocaleString('en-GB')} scored`
 export const isKey = (f: FeedItem) => f.tier ? f.tier === 'key' : f.kind === 'tell' || f.kind === 'level'
 /* the "Now" answer, set by hand with the context line (config.CONTEXT, added November 2026) */
 export type Now = 'war' | 'strikes' | 'tension'
@@ -29,11 +33,11 @@ export type BriefTheatre = {
 }
 export type Brief = {
   generated: string; demo: boolean; eventsThrough: string; headline: string
-  counts: { tells: number; bases: number; theatres: number; signals: number; strong: number; basesWatched?: number }
+  counts: { tells: number; bases: number; theatres: number; signals: number; scored?: number; strong: number; basesWatched?: number }
   global: { level: Level; score: number | null; lead: string }
   regions: { id: string; name: string; theatres: string[]; level: Level; lead: string }[]
   theatres: BriefTheatre[]; feed: FeedItem[]
-  model: { version: string; fitted: string; active: boolean; gates: Gates | null }
+  model: { version: string; fitted: string | null; active: boolean; gates: Gates | null }
   health?: Health
   /* Added November 2026 (contract.replay_keep): the first day heat is kept (fewer days than the feed), and tripwire id to name */
   replay?: { heatFrom: string; tripwires: Record<string, string> } | null
@@ -224,54 +228,20 @@ export function summary(t: Theatre, modelActive: boolean): string {
   return a + b + c
 }
 
-/* Routes are real paths under the root, so each theatre can carry its own share card: /warwatch/iran/, /warwatch/iran/ground/,
-   /warwatch/base/<id>/, /warwatch/signal/<id>/, /warwatch/signals/, /warwatch/ground/, /warwatch/record/, /warwatch/map/, /warwatch/glossary/, /warwatch/wall/. */
-const VIEWS = ['base', 'signal', 'signals', 'record', 'map', 'ground', 'glossary', 'wall']
-export function parsePath(rel: string): Route {
-  const p = rel.split(/[?#]/)[0].split('/').filter(x => x && x !== 'index.html').map(decodeURIComponent)
-  if (p[0] === 'base' && p[1]) return { v: 'base', id: p[1] }
-  if (p[0] === 'signal' && p[1]) return { v: 'signal', id: p[1] }
-  if (p[0] === 'signals') return { v: 'signals', th: p[1] }
-  if (p[0] === 'record') return { v: 'record' }
-  if (p[0] === 'map') return { v: 'map' }
-  if (p[0] === 'ground') return { v: 'ground' }
-  if (p[0] === 'glossary') return { v: 'glossary' }
-  if (p[0] === 'wall') return { v: 'wall' }
-  if (p[0] && !VIEWS.includes(p[0])) return { v: 'theatre', id: p[0], tab: p[1] }
-  return { v: 'brief' }
-}
-export const routePath = (r: Route) => r.v === 'brief' ? '' : r.v === 'notfound' ? location.pathname.slice(new URL(ROOT).pathname.length).replace(/^\//, '') : r.v === 'theatre' ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
-  : r.v === 'base' || r.v === 'signal' ? `${r.v}/${encodeURIComponent(r.id)}/` : r.v === 'signals' ? `signals/${r.th ? r.th + '/' : ''}`
-  : r.v === 'glossary' && r.term ? `glossary/#${r.term}` : `${r.v}/`
+/* Routes are real paths under the root (src/address.ts holds the rules and their tests); these read the root and the address */
+export const routePath = (r: Route) => pathFor(r, location.pathname.slice(new URL(ROOT).pathname.length))
 export const routeHref = (r: Route) => new URL(routePath(r), ROOT).href
 export function currentRoute(): Route {
   const root = new URL(ROOT).pathname, path = location.pathname
   const r = parsePath(path.startsWith(root) ? path.slice(root.length) : '')
-  /* a glossary term is the page's anchor: /warwatch/glossary/#sd */
+  /* a glossary term is the page's anchor: /warwatch/guide/#sd */
   if (r.v === 'glossary' && /^#[A-Za-z]+$/.test(location.hash)) return { v: 'glossary', term: location.hash.slice(1) }
   return r
 }
 /* old hash links are read only where they lived: the root (the old page) and /next/ (the preview); elsewhere a hash is an anchor */
 export const hashIsLegacy = () => {
-  const root = new URL(ROOT).pathname, rel = location.pathname.startsWith(root) ? location.pathname.slice(root.length) : ''
-  return /^(index\.html)?$/.test(rel) || /^next\/?(index\.html)?$/.test(rel)
-}
-
-/* Links from before the switch-over still work: the preview's #/theatre/iran/now and the old page's #iran/signals, #signals?q=…, #record */
-export function legacyHash(h: string): Route | null {
-  const raw = decodeURIComponent(h.replace(/^#/, ''))
-  if (!raw) return null
-  if (raw.startsWith('/')) {
-    const p = raw.split('/').filter(Boolean)
-    return p[0] === 'theatre' && p[1] ? { v: 'theatre', id: p[1], tab: p[2] } : parsePath(p.join('/'))
-  }
-  const [a, b] = raw.split('?')[0].split('/')
-  if (a === 'overview' || a === 'region') return { v: 'brief' }
-  if (a === 'signals') return { v: 'signals' }
-  if (a === 'activity' || a === 'assets') return { v: 'map' }
-  if (a === 'record' || a === 'settings' || a === 'system') return { v: 'record' }
-  if (/^[a-z_]+$/.test(a)) return { v: 'theatre', id: a, tab: b === 'signals' || b === 'markets' ? 'signals' : b === 'history' || b === 'alerts' ? 'history' : undefined }
-  return null
+  const root = new URL(ROOT).pathname
+  return isLegacyPath(location.pathname.startsWith(root) ? location.pathname.slice(root.length) : '')
 }
 
 export const gatesPassed = (g: Gates) => [g.auc_lo_above_half, g.bss_positive, g.beats_shuffled].filter(x => x === true).length

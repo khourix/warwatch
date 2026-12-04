@@ -47,7 +47,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
   useArrowKeys(!phone && tab === 'bases' && order.length > 1, () => step(-1), () => step(1))
   const ths = useMemo(() => brief.theatres.map(t => [t.id, short(t.name), bases.filter(b => b.theatres.includes(t.id)).length] as const).filter(x => x[2] > 0), [brief, bases])
   const nChecks = useMemo(() => new Set((live?.fires || []).filter(x => x.images?.a).map(x => x.images!.a)).size, [live])
-  const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num opacity-70">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num opacity-70">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num opacity-70">{nChecks}</span></>]]} />
+  const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num font-normal">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num font-normal">{nChecks}</span></>]]} />
   const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 pointer-coarse:h-11 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-[12.5px] text-fg">
     <option value="all">All theatres</option>{ths.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
   const curB = order.find(b => b.id === cur)

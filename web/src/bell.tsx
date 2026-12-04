@@ -58,16 +58,16 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
   const btn = phone ? 'relative grid h-9 w-9 place-items-center after:absolute after:-inset-[5px] after:content-[\'\'] rounded-full border border-line bg-panel/80 backdrop-blur' : 'grid h-8 w-8 place-items-center rounded-full border border-line bg-panel/80 text-fg2 backdrop-blur-md hover:text-fg'
   return (
     <div ref={box} className={phone ? '' : 'pointer-events-auto relative'}>
-      <button onClick={() => { if (onOpen) { markAll(); onOpen() } else setOpen(o => !o) }} aria-expanded={onOpen ? undefined : open} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} className={`${btn} relative`}>
+      <button onClick={() => { if (onOpen) { markAll(); onOpen() } else setOpen(o => !o) }} aria-expanded={onOpen ? undefined : open} aria-label={unread ? `What changed, ${unread} new` : 'What changed'} className={`${btn} relative`}>
         <Bell size={phone ? 16 : 15} />
         {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-[12px] font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div role="dialog" aria-label="Notifications" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .16, ease: [.22, 1, .36, 1] }}
+          <motion.div role="dialog" aria-label="What changed" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .16, ease: [.22, 1, .36, 1] }}
             className={`z-40 flex flex-col overflow-hidden rounded-2xl border border-line2 bg-panel shadow-[var(--shadow)] ${phone ? 'fixed inset-x-2 top-[60px] max-h-[72vh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[440px]'}`}>
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-              <div><div className="text-[14px] font-medium">Notifications</div><div className="text-[11.5px] text-fg3">This week, newest first. The badge counts new key changes only.</div></div>
+              <div><div className="text-[14px] font-medium">What changed</div><div className="text-[11.5px] text-fg3">This week, newest first. The badge counts new key changes only.</div></div>
               {unread > 0 ? <button onClick={markAll} className="shrink-0 text-[12px] lnk">Mark all as read</button> : <span className="shrink-0 text-[12px] text-fg3">All read</span>}
             </div>
             <div className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-line px-3 py-2 text-[12px]">

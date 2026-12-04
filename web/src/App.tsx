@@ -226,8 +226,9 @@ function Shell({ brief }: { brief: Brief }) {
     }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [cmd, route, go, day, newOnly, live])
-  useEffect(() => { document.title = document.documentElement.dataset.nf ? 'Not found · WarWatch' : route.v === 'theatre' ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id} · WarWatch` : route.v === 'base' ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
-    : route.v === 'brief' ? 'WarWatch' : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Track record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · WarWatch` }, [route, brief, live])
+  /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · WarWatch" (audit B2) */
+  useEffect(() => { document.title = document.documentElement.dataset.nf ? 'Not found · WarWatch' : route.v === 'theatre' ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id}${route.tab && route.tab !== 'now' ? `, ${TAB_WORD[route.tab] || route.tab}` : ''} · WarWatch` : route.v === 'base' ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
+    : route.v === 'brief' ? 'WarWatch' : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · WarWatch` }, [route, brief, live])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
@@ -438,6 +439,7 @@ function Shell({ brief }: { brief: Brief }) {
   )
 }
 const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
+const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals', history: 'History' }
 
 /* the tour, offered on a first visit that did not start on World: a card at the foot that takes nothing over (proposal 25) */
 function TourOffer({ start, later, phone }: { start: () => void; later: () => void; phone: boolean }) {
@@ -476,7 +478,7 @@ function PhoneWorld({ dispatch, board, feed, brief, day, setDay, go }: {
   return (
     <div className="pb-4">
       {dispatch}
-      <JumpChips label="Parts of World" items={[['pw-theatres', `Theatres ${brief.theatres.length}`], ['pw-changes', 'Changes'], ['pw-days', '30 days']]} />
+      <JumpChips label="Parts of World" items={[['pw-theatres', `Theatres ${brief.theatres.length}`], ['pw-changes', 'What changed'], ['pw-days', '30 days']]} />
       {/* an upright tablet sets the board and What changed side by side (proposal 30) */}
       <div className="@min-[600px]:grid @min-[600px]:grid-cols-2 @min-[600px]:items-start">
         <div id="pw-theatres" className="@min-[600px]:border-r @min-[600px]:border-line">{board}</div>
