@@ -157,7 +157,7 @@ export function ScoreTile({ q, figure, unit, scale, meaning, mark, className = '
   return (
     <div className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-4 pb-3.5 pt-3 ${className}`}>
       {mark && <div className="mb-1.5 flex items-center gap-2 text-2xs text-fg2">{mark}</div>}
-      <h3 className="text-sm font-medium leading-snug text-fg">{q}</h3>
+      <h2 className="text-sm font-medium leading-snug text-fg">{q}</h2>
       <p className="num mt-2 text-xl font-medium leading-none tracking-tighter text-fg">{figure}</p>
       {unit && <p className="mt-1 text-2xs leading-snug text-fg3">{unit}</p>}
       {scale && <div className="mt-2">{scale}</div>}
@@ -212,7 +212,7 @@ export function ContactSheet({ groups, picked, onPick, size = 26 }: { groups: { 
 /* ---------------------------------------------------------------- Segmented switch */
 export function Segs<K extends string>({ items, value, onChange, label, className = '', size = 'md' }: { items: [K, ReactNode][]; value: K; onChange: (k: K) => void; label: string; className?: string; size?: 'sm' | 'md' }) {
   return (
-    <span role="group" aria-label={label} className={`inline-flex shrink-0 rounded-r2 border border-line p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`}>
+    <span role="group" aria-label={label} className={`inline-flex shrink-0 rounded-r2 border border-edge p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`}>
       {items.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
         className={`tap relative whitespace-nowrap rounded-r2 ${size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1'} transition-colors duration-hover ${value === k ? 'bg-sel font-medium text-selink' : 'text-fg2 hover:text-fg'}`}>{l}</button>)}
     </span>
@@ -281,7 +281,7 @@ export function CoachMark({ target, step, of, title, body, onBack, onNext, onClo
         <p className="mt-2 text-xs leading-normal text-fg2">{body}</p>
         <div className="mt-4 flex items-center gap-2">
           <span className="flex flex-1 gap-1" aria-hidden>{Array.from({ length: of }, (_, i) => <i key={i} className={`h-1.5 w-1.5 rounded-full ${i + 1 === step ? 'bg-fg' : 'bg-line2'}`} />)}</span>
-          {onBack && <button type="button" onClick={onBack} className="tap h-9 rounded-full border border-line2 px-3.5 text-xs text-fg2 hover:text-fg">Back</button>}
+          {onBack && <button type="button" onClick={onBack} className="tap h-9 rounded-full border border-edge px-3.5 text-xs text-fg2 hover:text-fg">Back</button>}
           <button type="button" data-next onClick={onNext} className="tap h-9 rounded-full bg-sel px-4 text-xs font-medium text-selink">{last ? 'Done' : 'Next'}</button>
         </div>
       </motion.div>
@@ -328,7 +328,7 @@ export function useGrow<T>(items: T[], first = 8, step = 20, reset?: unknown) {
 }
 export function More({ more, step = 20, onClick, label = 'more', className = '' }: { more: number; step?: number; onClick: () => void; label?: string; className?: string }) {
   if (more <= 0) return null
-  return <button type="button" onClick={onClick} className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-line text-xs font-medium text-fg hover:border-line2 ${className}`}>
+  return <button type="button" onClick={onClick} className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-edge text-xs font-medium text-fg hover:border-line2 ${className}`}>
     Show {Math.min(step, more)} {label}<span className="num font-normal text-fg3">· {more} left</span></button>
 }
 /* The pinned chips of a phone page: each jumps down to its section (sections carry the id and a scroll margin), and the chip of
@@ -361,7 +361,7 @@ export function JumpChips({ items, label }: { items: [string, ReactNode][]; labe
   return (
     <nav ref={ref} aria-label={label} className="sticky top-[var(--ph,56px)] z-sticky -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2">
       {items.map(([id, l]) => <button key={id} type="button" onClick={() => jump(id)} aria-current={at === id ? 'true' : undefined}
-        className={`tap h-8 rounded-full border px-2.5 text-xs transition-colors duration-hover ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`}>{l}</button>)}
+        className={`tap h-8 rounded-full border px-2.5 text-xs transition-colors duration-hover ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}>{l}</button>)}
     </nav>
   )
 }

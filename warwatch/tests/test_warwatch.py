@@ -2655,18 +2655,22 @@ class Pages(unittest.TestCase):
         sigs = [x for x in self.files.get("signals/index.json", {}).get("signals", []) if re.fullmatch(r"[\w.-]+", x.get("id", ""))]
         if sigs:
             self.assertIn('<base href="/warwatch/">', self._read(site, "signal", sigs[0]["id"], "index.html"))
-        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + len(bases) + len(sigs) + 7 + 3)
+        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + len(bases) + len(sigs) + 8 + 3)   # 8: root, signals, record, map, guide, glossary (the old address), wall, ground
         with self.assertRaises(ValueError):     # a second run on the same site/ would move the app to classic/
             pages.build(site, dist)
 
-    def test_glossary_page_has_its_own_title_and_description(self):
-        """Added November 2026: /warwatch/glossary/, the app's page of terms, with its own title and link preview text."""
+    def test_guide_page_has_its_own_title_and_description(self):
+        """Added November 2026 at /warwatch/glossary/; moved to /warwatch/guide/ in December 2026 (audit S5). The old address
+        is the same page with /guide/ as its canonical address, and it is left out of the sitemap."""
         import pages
         site, dist = self._site()
         pages.build(site, dist, today=dt.date(2026, 11, 1))
-        g = self._read(site, "glossary", "index.html")
+        g = self._read(site, "guide", "index.html")
+        self.assertEqual(self._read(site, "glossary", "index.html"), g)
+        self.assertNotIn("/glossary/", self._read(site, "sitemap.xml"))
+        self.assertIn("/guide/", self._read(site, "sitemap.xml"))
         self.assertIn("<title>Guide · WarWatch</title>", g)
-        self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/glossary/">', g)
+        self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/guide/">', g)
         self.assertIn('<meta property="og:title" content="Guide · WarWatch">', g)
         import html
         self.assertIn(f'<meta name="description" content="{html.escape(pages.GLOSSARY, quote=True)}">', g)

@@ -21,7 +21,7 @@ export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?
   useEffect(() => { if (phone) document.querySelector('[data-phone-scroll]')?.scrollTo({ top: 0 }) }, [at, index, phone])
   const terms = useMemo(() => ORDER.filter(k => !q || `${TERMS[k].term} ${TERMS[k].says}`.toLowerCase().includes(q.toLowerCase().trim())), [q])
   const pick = (k: string) => go({ v: 'glossary', term: k })
-  const item = (k: string, label: ReactNode, aside?: ReactNode) => <li key={k}><a href={`#${k}`} onClick={e => { e.preventDefault(); pick(k); setIndex(false) }} aria-current={at === k ? 'true' : undefined}
+  const item = (k: string, label: ReactNode, aside?: ReactNode) => <li key={k}><a href={`guide/#${k}`} onClick={e => { e.preventDefault(); pick(k); setIndex(false) }} aria-current={at === k ? 'true' : undefined}
     className={`flex min-h-8 items-center justify-between gap-2 rounded-r2 px-2.5 py-1 text-sm transition-colors duration-hover ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>{label}{aside}</a></li>
   const nav = (
     <nav aria-label="Guide index" className="flex h-full min-h-0 flex-col">

@@ -118,7 +118,7 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
                 <Search size={16} className="shrink-0 text-fg2" aria-hidden />
                 <Command.Input autoFocus value={q} onValueChange={setQ} placeholder="Go to a theatre, place, base, signal or report" className="h-12 min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-fg2" />
                 {/* a way out you can press: Cancel on a phone, the esc key's label as a button on a laptop (proposal 26) */}
-                <button type="button" onClick={() => setOpen(false)} aria-label="Close search" className="tap shrink-0 rounded-r1 border border-line2 px-1.5 py-1 font-mono text-2xs leading-none text-fg2 hover:border-fg3 hover:text-fg max-[899px]:hidden">esc</button>
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close search" className="tap shrink-0 rounded-r1 border border-edge px-1.5 py-1 font-mono text-2xs leading-none text-fg2 hover:border-fg3 hover:text-fg max-[899px]:hidden">esc</button>
                 <button type="button" onClick={() => setOpen(false)} className="tap h-9 shrink-0 px-1 text-sm font-medium text-fg min-[900px]:hidden">Cancel</button>
               </div>
               <Command.List className="scroll-thin max-h-[min(56vh,520px)] overflow-y-auto p-2 max-[899px]:max-h-[calc(100dvh-49px)]">

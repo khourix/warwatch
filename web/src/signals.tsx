@@ -266,7 +266,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
       <h2 id="wall-h" className="text-sm font-semibold text-fg">Build-up{n > 1 ? `, last ${n} days` : n === 1 ? ', one day so far' : ''} <span className="text-2xs font-normal text-fg3">{view === 'Breadth' ? 'how many of the five groups read high each day' : `how unusual ${view} reads each day`}</span></h2>
       {(draw || bq.isPending) && <div role="group" aria-label="Colour the wall by" className="flex flex-wrap gap-1">
         {WALL_VIEWS.map(v => <button key={v} disabled={!draw} aria-pressed={view === v} onClick={() => { setView(v); setHover(null) }}
-          className={`tap rounded-full border px-2.5 py-[3px] text-2xs transition-colors duration-hover ${view === v ? 'border-sel bg-sel font-medium text-selink' : 'border-line2 text-fg2 hover:text-fg'}`}>{v}</button>)}
+          className={`tap rounded-full border px-2.5 py-[3px] text-2xs transition-colors duration-hover ${view === v ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}>{v}</button>)}
       </div>}
     </div>)
   const frame = (body: ReactNode) => <section aria-labelledby="wall-h" className="rounded-r3 border border-line bg-s1 px-4 pb-2.5 pt-2.5">{head}{body}</section>

@@ -78,7 +78,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   const size = wide ? 'clamp(.8125rem, min(0.9vw, 1.6vh), 2.5rem)' : 'var(--text-md)'
 
   /* the bar: at the foot of the globe, right, clear of the map's credit on the left */
-  const ctl = 'h-[2.6em] min-h-11 rounded-full border border-line2 bg-s1 px-[1.1em] font-medium text-fg hover:border-fg3'
+  const ctl = 'h-[2.6em] min-h-11 rounded-full border border-edge bg-s1 px-[1.1em] font-medium text-fg hover:border-fg3'
   const hintEl = <div role="toolbar" aria-label="Wall controls" inert={!hint} onFocus={wake}
     className={`fixed bottom-[1.4em] right-[1.6em] z-sticky flex max-w-[calc(100vw-2em)] flex-wrap items-center gap-[.5em] rounded-full border border-line bg-s2 p-[.35em] ${SMALL} shadow-[var(--shadow)] transition-opacity duration-arrive ${hint ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
     <button onClick={() => go({ v: 'brief' })} className={ctl}>Leave the wall</button>
@@ -132,7 +132,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </div>}
         </Boundary>
       </div>}
-      {hintEl}
+      <aside aria-label="Wall controls">{hintEl}</aside>
     </div>
   )
 }

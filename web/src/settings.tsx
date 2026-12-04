@@ -127,12 +127,12 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
             {/* the installed app has no Reload button of its own (proposal 33) */}
             <div className="flex items-center justify-between gap-4 border-t border-line py-3">
               <div className="min-w-0 flex-1"><span className="block text-sm text-fg">Refresh</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">Load the latest run now. WarWatch also checks every few minutes.</span></div>
-              <button onClick={() => location.reload()} className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-line px-3 text-xs text-fg hover:border-line2">Refresh</button>
+              <button onClick={() => location.reload()} className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-line2">Refresh</button>
             </div>
             {rows.map(([name, hint, k, opts]) => (
               <div key={k} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
                 <div className="min-w-[180px] flex-1"><span id={`set-${k}`} className="block text-sm text-fg">{name}</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">{hint}</span></div>
-                <span className="inline-flex shrink-0 rounded-r2 border border-line p-0.5 text-xs" role="radiogroup" aria-labelledby={`set-${k}`}
+                <span className="inline-flex shrink-0 rounded-r2 border border-edge p-0.5 text-xs" role="radiogroup" aria-labelledby={`set-${k}`}
                   onKeyDown={e => { const i = opts.findIndex(o => o[0] === prefs[k]); const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % opts.length : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i - 1 + opts.length) % opts.length : null
                     if (to == null) return; e.preventDefault(); set({ [k]: opts[to][0] } as Partial<Prefs>); (e.currentTarget.children[to] as HTMLElement)?.focus() }}>
                   {opts.map(([v, label]) => <button key={String(v)} role="radio" aria-checked={prefs[k] === v} tabIndex={prefs[k] === v ? 0 : -1} onClick={() => set({ [k]: v } as Partial<Prefs>)}
@@ -152,9 +152,9 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
             <div className="border-t border-line py-3">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="min-w-[180px] flex-1"><span className="block text-sm text-fg">What this browser remembers</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">These settings, the theatres you follow and whether to notify, the map layers, your last visit, the read marks on the bell and recent searches. They stay in this browser and are never sent anywhere.</span></div>
-                {confirm ? <span className="flex gap-1.5"><button onClick={() => setConfirm(false)} className="min-h-9 rounded-r2 border border-line px-2.5 text-xs text-fg2 hover:text-fg">Keep</button>
+                {confirm ? <span className="flex gap-1.5"><button onClick={() => setConfirm(false)} className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg2 hover:text-fg">Keep</button>
                   <button onClick={forget} className="min-h-9 rounded-r2 border border-sel bg-sel px-2.5 text-xs font-medium text-selink">Clear it all</button></span>
-                  : <button onClick={() => setConfirm(true)} className="min-h-9 rounded-r2 border border-line px-2.5 text-xs text-fg hover:border-line2">Clear</button>}
+                  : <button onClick={() => setConfirm(true)} className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg hover:border-line2">Clear</button>}
               </div>
               <p role="status" className="mt-1.5 text-2xs text-fg2 empty:hidden">{cleared || ''}</p>
             </div>

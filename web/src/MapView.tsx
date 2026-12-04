@@ -461,7 +461,7 @@ export function MapView({ brief, live, route, theme, wide, padBottom, onPick, fl
         style={{ left: wide ? 14 : 8, bottom: cardBottom, maxWidth: wide ? 'min(360px, calc(100% - 72px))' : 'calc(100% - 16px)', maxHeight: `calc(100% - ${cardBottom + (wide ? top + 12 : 116)}px)` }} />}
       {big && <Lightbox img={big} onClose={() => setBig(null)} />}
       {/* bottom right, above the timeline, so the legend chips can take the map's full width */}
-      {(wide || !peek) && !wall && <div className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass}`} style={{ right: wide ? 14 : 16, bottom: padBottom + (wide ? 12 : 16) }}>
+      {(wide || !peek) && !wall && <div className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace("border-line", "border-edge")}`} style={{ right: wide ? 14 : 16, bottom: padBottom + (wide ? 12 : 16) }}>
         <button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1)} className={ctl}><Plus size={14} /></button>
         <button aria-label="Zoom out" title="Zoom out" onClick={() => zoom(-1)} className={`${ctl} border-t border-line`}><Minus size={14} /></button>
         {wide && <button aria-label="Whole world" title="Whole world" onClick={home} className={`${ctl} border-t border-line`}><Scan size={14} /></button>}

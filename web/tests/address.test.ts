@@ -39,6 +39,13 @@ test('every route goes back to the address it came from', () => {
   assert.equal(pathFor({ v: 'base', id: 'a b' }), 'base/a%20b/')
 })
 
+test('the Guide lives at guide/, and its old address glossary/ still opens it', () => {
+  assert.deepEqual(parsePath('guide/'), { v: 'glossary' })
+  assert.deepEqual(parsePath('glossary/'), { v: 'glossary' })
+  assert.equal(pathFor({ v: 'glossary' }), 'guide/')
+  assert.equal(pathFor({ v: 'glossary', term: 'sd' }), 'guide/#sd')
+})
+
 test('the not-found page keeps the address as typed', () => {
   assert.equal(pathFor({ v: 'notfound', kind: 'page' }, '/no/such/'), 'no/such/')
 })

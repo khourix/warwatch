@@ -23,16 +23,15 @@ const Flow = createContext(false)
    at a fixed height. A list in a tab pages; a long text scrolls inside its pane, never the page. */
 /* three tabs, as the proposal names them; the model's checks sit with the past events they are tested on, and how it works with
    what it cannot see. A tile that names one opens its tab at that part. */
-type RTab = 'past' | 'wires' | 'unseen'
-const RTABS: RTab[] = ['past', 'wires', 'unseen']
-type Sub = 'events' | 'model' | 'blind' | 'method'
+/* one row of tabs: the record used to nest a second row of parts inside two of its tabs */
+type RTab = 'past' | 'model' | 'wires' | 'unseen' | 'method'
+const RTABS: RTab[] = ['past', 'model', 'wires', 'unseen', 'method']
 export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go; phone?: boolean }) {
   const rq = useRecord()
   const tq = useTheatre(brief.theatres[0]?.id || '')
   const [tab, setTab] = useState<RTab>(() => { const i = takeIntent('record'); return i === 'wires' ? 'wires' : 'past' })
   const dir = useDirection(tab, RTABS)
-  const [sub, setSub] = useState<Sub>('events')
-  const openAt = (t: RTab, x?: Sub) => { setTab(t); if (x) setSub(x); setCards(false) }
+  const openAt = (t: RTab) => { setTab(t); setCards(false) }
   const [cards, setCards] = useState(true)
   const g = brief.model.gates, n = g ? gatesPassed(g) : 0
   const tells = tq.data?.tells || []
@@ -41,16 +40,16 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const st = rq.data?.health.statuses || brief.health?.statuses || {}, total = Object.values(st).reduce((a, b) => a + b, 0)
   const srcs = brief.health?.sources?.length ?? rq.data?.health.errors.length ?? 0
   const tiles = <>
-    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-md font-normal text-fg3"> of 3</span></>}
+    <button onClick={() => openAt('model')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-md font-normal text-fg3"> of 3</span></>}
       scale={<span className="flex gap-1">{[0, 1, 2].map(i => <i key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? 'bg-fg' : 'bg-z0'}`} />)}</span>}
       meaning={brief.model.active ? 'In use: it sets the levels.' : 'Not in use: no level, colour or headline comes from it.'} /></button>
     <button onClick={() => openAt('wires')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="When a tripwire fired, did an event follow?" figure={<>{hits}<span className="text-md font-normal text-fg3"> of {eps}</span></>}
       scale={<span className="flex h-6 items-end gap-[3px]" aria-hidden>{tells.map(x => { const e = x.record?.episodes || 0, h = x.record?.hits || 0; return <span key={x.id} title={`${wireName(x)}: ${h} of ${e}`} className="relative flex-1 rounded-r1 bg-z0" style={{ height: `${Math.max(12, Math.min(100, e / Math.max(1, ...tells.map(t => t.record?.episodes || 0)) * 100))}%` }}><i className="absolute inset-x-0 bottom-0 rounded-r1 bg-fg" style={{ height: e ? `${Math.max(h ? 8 : 0, h / e * 100)}%` : 0 }} /></span> })}</span>}
       meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast." /></button>
-    <button onClick={() => openAt('past', 'model')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="How far along is the forward log?" figure={fw[0] ? <>{fw[0].days}<span className="text-md font-normal text-fg3"> of {fw[0].need} days</span></> : '–'}
+    <button onClick={() => openAt('model')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="How far along is the forward log?" figure={fw[0] ? <>{fw[0].days}<span className="text-md font-normal text-fg3"> of {fw[0].need} days</span></> : '–'}
       scale={<span className="grid gap-1">{fw.slice(0, 3).map(f => <span key={f.k} className="relative block h-1.5 rounded-full bg-z0"><i className="absolute inset-y-0 left-0 rounded-full bg-fg2" style={{ width: `${Math.min(100, f.days / Math.max(1, f.read || f.need) * 100)}%` }} /></span>)}</span>}
       meaning="Forecasts written down before the outcome; the first scored report comes when the tracks fill." /></button>
-    <button onClick={() => openAt('unseen', 'blind')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="Is the data holding up today?" figure={<>{st.ok || 0}<span className="text-md font-normal text-fg3"> of {total} scored</span></>}
+    <button onClick={() => openAt('unseen')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="Is the data holding up today?" figure={<>{st.ok || 0}<span className="text-md font-normal text-fg3"> of {total} scored</span></>}
       scale={total ? <StatusBar st={st} /> : undefined}
       meaning={srcs ? `${srcs} ${srcs === 1 ? 'source' : 'sources'} reported a problem this run; the next run tries again.` : 'No source reported a problem this run.'} /></button>
   </>
@@ -79,14 +78,12 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       </div>
     </Flow.Provider>
   )
-  const inPast = sub === 'model' ? 'model' : 'events', inUnseen = sub === 'method' ? 'method' : 'blind'
-  const subSegs = (v: string, items: [Sub, string][]) => <Segs size="sm" label="Part" value={v as Sub} onChange={setSub} items={items} className="mb-2 shrink-0 self-start" />
   const body = rq.isPending ? <Shape kind="rows" n={8} /> : rq.isError && !rq.data ? <Failed what="the record" error={rq.error} retry={() => rq.refetch()} className="my-3" />
-    : tab === 'past' ? <div className="flex h-full min-h-0 flex-col pt-2">{subSegs(inPast, [['events', 'The events'], ['model', "The model's checks"]])}<div className="min-h-0 flex-1">
-        {inPast === 'model' ? <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} /> : <Past brief={brief} past={rq.data.past} go={go} />}</div></div>
+    : tab === 'past' ? <Past brief={brief} past={rq.data.past} go={go} />
+    : tab === 'model' ? <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} />
     : tab === 'wires' ? <TripwireRecord brief={brief} />
-    : <div className="flex h-full min-h-0 flex-col pt-2">{subSegs(inUnseen, [['blind', 'Blind spots and data health'], ['method', 'How it works']])}<div className="min-h-0 flex-1">
-        {inUnseen === 'method' ? <Method brief={brief} rec={rq.data} /> : <Unseen brief={brief} rec={rq.data} go={go} />}</div></div>
+    : tab === 'method' ? <Method brief={brief} rec={rq.data} />
+    : <Unseen brief={brief} rec={rq.data} go={go} />
   return (
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
       <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -97,7 +94,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       {(!phone || cards) && <div className={`mt-3 grid shrink-0 gap-2.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>}
       {(!phone || !cards) && <>
         <div className="mt-3 shrink-0 border-b border-line">
-          <Tabs id="rec" label="Record" value={tab} onChange={k => setTab(k as RTab)} panel tabs={[['past', 'Before past events', rq.data?.past?.length], ['wires', 'Tripwires', tells.length || undefined], ['unseen', 'What WarWatch cannot see']]} />
+          <Tabs id="rec" label="Record" value={tab} onChange={k => setTab(k as RTab)} panel tabs={[['past', 'Before past events', rq.data?.past?.length], ['model', "The model's checks"], ['wires', 'Tripwires', tells.length || undefined], ['unseen', 'What it cannot see'], ['method', 'How it works']]} />
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <Slide k={tab} dir={dir} className="absolute inset-0"><div {...tabPanel('rec', tab)} className="h-full outline-none">{body}</div></Slide>

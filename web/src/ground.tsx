@@ -45,7 +45,7 @@ export function GroundTab({ id, t, live, go, phone = false }: { id: string; t: T
       <Tile title="Watched bases" aside="changed first">
         {bases.length === 0 ? <p className="text-xs text-fg3">No base in this theatre is watched yet.</p>
           : <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5 @min-[600px]:grid-cols-5">{bg.shown.map(b => <li key={b.id}><BaseCell b={b} go={go} /></li>)}</ul>}
-        {bg.more > 0 && <button type="button" onClick={bg.grow} className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-line text-xs font-medium text-fg hover:border-line2">Show the other {bg.more} bases</button>}
+        {bg.more > 0 && <button type="button" onClick={bg.grow} className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-line2">Show the other {bg.more} bases</button>}
       </Tile>
       <div className="grid gap-2.5 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
       <Tile title="Reported on the ground" aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}>

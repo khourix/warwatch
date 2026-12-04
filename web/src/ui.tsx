@@ -31,7 +31,7 @@ export async function copyText(t: string): Promise<boolean> {
 }
 /* the Copy link button on a dossier or page: the shell copies the address with the view in it (App.tsx, ww-copy-link) */
 export function CopyLink({ className = '' }: { className?: string }) {
-  return <button type="button" onClick={() => dispatchEvent(new Event('ww-copy-link'))} className={`tap inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-r2 border border-line px-2.5 text-2xs text-fg2 transition-colors duration-hover hover:border-line2 hover:text-fg ${className}`}><Link2 size={13} aria-hidden />Copy link</button>
+  return <button type="button" onClick={() => dispatchEvent(new Event('ww-copy-link'))} className={`tap inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-r2 border border-edge px-2.5 text-2xs text-fg2 transition-colors duration-hover hover:border-line2 hover:text-fg ${className}`}><Link2 size={13} aria-hidden />Copy link</button>
 }
 
 export function LevelChip({ level, size = 'sm' }: { level: Level; size?: 'sm' | 'lg' }) {
@@ -235,7 +235,7 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
         onPointerDown={e => e.preventDefault()} ref={tip as unknown as React.Ref<HTMLDivElement>}
         className="fixed inset-x-0 bottom-0 z-top rounded-t-r3 border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-sm leading-normal text-fg2 shadow-[var(--shadow)]">
         <div className="flex items-start justify-between gap-3"><b className="pt-2 text-md font-semibold text-fg">{t.term}</b>
-          <button type="button" onClick={() => { setPinned(false); setHover(false) }} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line2 text-fg" aria-label="Close">✕</button></div>
+          <button type="button" onClick={() => { setPinned(false); setHover(false) }} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-edge text-fg" aria-label="Close">✕</button></div>
         <p className="mt-1">{t.says}</p><p className="mt-1.5">{t.from}</p>
         {when && <p className="num mt-1.5 text-xs">Updated {when}</p>}
         <a href={routeHref({ v: 'glossary', term: k })} onClick={e => { e.preventDefault(); setPinned(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
@@ -281,7 +281,7 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
     const body = <>
       <p className="text-xs leading-normal text-fg">{updated ? `WarWatch was updated since this page was opened, so ${this.props.what} could not load.` : `Something went wrong while showing ${this.props.what}.`}</p>
       <p className="mt-0.5 text-xs leading-normal text-fg2">{updated ? 'Reload to get the new version.' : this.props.top ? 'Reloading usually fixes it.' : 'The rest of the page still works. Reloading usually fixes it.'}</p>
-      <button type="button" onClick={() => location.reload()} className="tap mt-2.5 min-h-9 rounded-r2 border border-line2 px-3 text-xs font-medium text-fg hover:border-fg3">Reload</button>
+      <button type="button" onClick={() => location.reload()} className="tap mt-2.5 min-h-9 rounded-r2 border border-edge px-3 text-xs font-medium text-fg hover:border-fg3">Reload</button>
     </>
     return this.props.float
       ? <div role="alert" className="fixed inset-x-3 bottom-[84px] z-top mx-auto max-w-[440px] rounded-r3 border border-line2 bg-s1 px-4 py-3 shadow-[var(--shadow)] min-[900px]:bottom-6">{body}</div>
@@ -310,7 +310,7 @@ export function Failed({ what, error, retry, back, className = 'm-5' }: { what: 
       <p className="mt-0.5 text-xs leading-normal text-fg2">{failReason(error)}</p>
       {(retry || back) && <div className="mt-2.5 flex flex-wrap gap-2">
         {retry && <button type="button" disabled={busy} onClick={() => { setBusy(true); retry() }} className="tap min-h-9 rounded-r2 bg-sel px-3 text-xs font-medium text-selink disabled:opacity-60">{busy ? 'Trying again…' : 'Try again'}</button>}
-        {back && <button type="button" onClick={back[1]} className="tap min-h-9 rounded-r2 border border-line2 px-3 text-xs text-fg hover:border-fg3">{back[0]}</button>}
+        {back && <button type="button" onClick={back[1]} className="tap min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3">{back[0]}</button>}
       </div>}
     </div>
   )

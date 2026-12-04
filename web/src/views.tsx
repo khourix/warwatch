@@ -206,7 +206,7 @@ export function MoreBelow({ children, className = '', what }: { children: ReactN
     <div className="relative h-full min-h-0">
       <div ref={box} className={`scroll-thin h-full snap-y snap-proximity overflow-y-auto [&>*]:snap-start ${className}`}>{children}</div>
       {hidden > 0 && <div data-more className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-end justify-center bg-gradient-to-t from-s1 via-[color-mix(in_oklab,var(--s1)_70%,transparent)] to-transparent pb-2">
-        <button type="button" onClick={next} className="tap pointer-events-auto h-7 rounded-full border border-line2 bg-s2 px-3 text-2xs text-fg2 shadow-[var(--shadow)] hover:text-fg">{hidden} {what}</button>
+        <button type="button" onClick={next} className="tap pointer-events-auto h-7 rounded-full border border-edge bg-s2 px-3 text-2xs text-fg2 shadow-[var(--shadow)] hover:text-fg">{hidden} {what}</button>
       </div>}
     </div>
   )

@@ -21,7 +21,7 @@ import geo
 
 W, H = 1200, 630
 # The app's dark tokens. Colour is for data marks only (levels, tripwires, bases); text and numbers stay in the three inks.
-INK = {"bg": "#080b11", "fg": "#e8ecf2", "fg2": "#a3adbb", "fg3": "#7b8798", "line2": "rgba(160,190,230,.17)",
+INK = {"bg": "#080b11", "fg": "#e8ecf2", "fg2": "#a3adbb", "fg3": "#7f8c9e", "line2": "rgba(160,190,230,.17)",
        "ocean": "#06090e", "land": "#0f151e", "land2": "#18212e", "border": "#2a3545", "grat": "rgba(160,190,230,.04)"}
 LEVEL_FILL = {"Watch": "#f0b03c", "Elevated": "#ff7438", "Critical": "#ff4a45"}   # --z2, --z3, --crit
 LAND_MIX = {"Watch": .42, "Elevated": .5, "Critical": .55}   # how strongly a theatre's country takes its level colour (MapView.tsx)

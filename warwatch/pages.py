@@ -6,7 +6,7 @@ its own (/warwatch/iran/) with its own link preview. Standard library only. The 
 It reads what run.py wrote to site/ (data/v1/ from contract.py, the old page as index.html) and:
 - moves the old page to classic/ until CLASSIC_UNTIL, with <base href="../"> so its files still load from the root; after
   that date it is left out;
-- writes the app's index.html once per address (the root, each theatre, each base, signals/, ground/, record/, map/, glossary/, wall/) with its own title,
+- writes the app's index.html once per address (the root, each theatre, each base, signals/, ground/, record/, map/, guide/, wall/; glossary/ is the Guide's old address) with its own title,
   description and og/twitter tags, and <base href> at the root so data, images and routes resolve from any depth;
 - writes a page for each theatre's tabs (/warwatch/iran/ground/), each theatre's signals (/warwatch/signals/iran/) and each
   signal (/warwatch/signal/<id>/), so these addresses answer 200 to link previews and office networks, not 404 (proposal 28);
@@ -168,7 +168,8 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
             continue
         label = sg.get("label") or sid
         pages[f"signal/{sid}/"] = page(shell, f"signal/{sid}/", f"{label} · WarWatch", f"{label}: one of the public signals WarWatch reads. {about}", site_img, site_alt)
-    pages["glossary/"] = page(shell, "glossary/", "Guide · WarWatch", GLOSSARY, site_img, site_alt)
+    pages["guide/"] = page(shell, "guide/", "Guide · WarWatch", GLOSSARY, site_img, site_alt)
+    pages["glossary/"] = pages["guide/"]  # the old address: same page, canonical /guide/, and the app swaps the address bar
     pages["wall/"] = page(shell, "wall/", "Wall · WarWatch", WALL, site_img, site_alt)
     n = len(bases)
     watched = (f"{n} {'base is' if n == 1 else 'bases are'}" if n else "Bases are") + " watched on satellite images; most are passed by Sentinel-1 radar every two to three days."
@@ -191,7 +192,7 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
         _write(os.path.join(site, path, "index.html"), text)
     _write(os.path.join(site, "404.html"), not_found)
     _write(os.path.join(site, "robots.txt"), robots())
-    listed = [p for p in pages if not p.startswith(("signal/", "wall/"))]
+    listed = [p for p in pages if not p.startswith(("signal/", "wall/", "glossary/"))]
     _write(os.path.join(site, "sitemap.xml"), sitemap(listed, (brief.get("generated") or "")[:10] or today.isoformat()))
     _write(os.path.join(site, "next", "index.html"), NEXT)
     return len(pages) + 2 + bool(old_page)

@@ -286,7 +286,7 @@ function Shell({ brief }: { brief: Brief }) {
 
   /* replaying a day: what replays and what does not, and the way back (the timeline has the same button) */
   const replaying = !!day && onWatch(route)
-  const back = <button onClick={() => setDay(null)} className="tap min-h-8 shrink-0 rounded-r2 border border-line2 bg-s2 px-2.5 text-2xs font-medium hover:border-fg3">Back to now</button>
+  const back = <button onClick={() => setDay(null)} className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-2.5 text-2xs font-medium hover:border-fg3">Back to now</button>
   const banner = replaying && <div role="status" className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1.5 text-xs leading-normal text-fg">
     <span className="min-w-0 flex-1 truncate" title={replayWords(day!)}>{replayWords(day!)}</span>{back}
   </div>
@@ -350,11 +350,11 @@ function Shell({ brief }: { brief: Brief }) {
         <ReplayProvider brief={brief} day={replaying ? day : null}>
           <div className="grid h-full overflow-hidden bg-bg text-fg" style={{ gridTemplateColumns: route.v === 'map' ? '64px minmax(0,1fr)' : mapCol ? '64px minmax(300px,42%) minmax(0,1fr)' : '64px minmax(0,1fr)' }}>
             <nav aria-label="Pages" className="z-chrome flex flex-col border-r border-line bg-bg py-1" style={{ paddingLeft: 'env(safe-area-inset-left,0px)' }}>{NAV.map(navBtn)}</nav>
-            {mapCol && <div className="relative min-h-0 border-r border-line">{map(0)}{header(true)}
-              {route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</button>}</div>}
+            {mapCol && <div role={route.v === 'map' ? 'main' : 'region'} aria-label="Map" className="relative min-h-0 border-r border-line">{map(0)}{header(true)}
+              {route.v !== 'map' && <button onClick={() => go({ v: 'map' })} className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-1.5 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"><MapIcon size={13} aria-hidden />Full map</button>}</div>}
             {route.v !== 'map' && <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="@container min-h-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}>
               {!mapCol && header(false)}
-              {body}
+              <main className="contents">{body}</main>
             </div>}
             {overlays}
           </div>
@@ -367,13 +367,13 @@ function Shell({ brief }: { brief: Brief }) {
       <ReplayProvider brief={brief} day={replaying ? day : null}>
         <div className="relative h-full overflow-hidden bg-bg text-fg">
           {route.v === 'map' ? <>
-            <div className="absolute inset-x-0 top-0" style={{ height: 'calc(100% - 64px)' }}>{map(0)}</div>
+            <main aria-label="Map" className="absolute inset-x-0 top-0" style={{ height: 'calc(100% - 64px)' }}>{map(0)}</main>
             {header(true)}
           </> : (
             <div ref={scroller} data-phone-scroll onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)} className="@container absolute inset-x-0 bottom-16 top-0 overflow-y-auto overflow-x-hidden" style={{ ['--ph' as string]: '56px' }}>
               {header(false)}
-              {strip}
-              {body}
+              {/* the page's main landmark; display:contents keeps the strip and the sheet laid out against the scroller */}
+              <main className="contents">{strip}{body}</main>
             </div>
           )}
           <nav aria-label="Pages" className="absolute inset-x-0 bottom-0 z-chrome flex h-16 border-t border-line bg-bg px-2" style={{ paddingBottom: 'env(safe-area-inset-bottom,0px)' }}>
@@ -410,7 +410,7 @@ function Shell({ brief }: { brief: Brief }) {
           <Wordmark mark={false} />
           <i className="h-4 w-px shrink-0 bg-line2" aria-hidden />
           <p className="min-w-0 flex-1 truncate text-xs text-fg2"><Boundary what="the status line" quiet><Status brief={brief} /></Boundary></p>
-          <button onClick={() => setCmd(true)} aria-keyshortcuts="Control+K Meta+K /" className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-line2">
+          <button onClick={() => setCmd(true)} aria-keyshortcuts="Control+K Meta+K /" className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-line2">
             <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span><kbd className="rounded-r1 border border-line2 px-1 py-0.5 font-mono text-2xs leading-none">⌘K</kbd>
           </button>
           <button onClick={copyLink} aria-label="Copy link to this view" title="Copy link to this view" className={icon}><Link2 size={15} /></button>
@@ -421,7 +421,7 @@ function Shell({ brief }: { brief: Brief }) {
         <div className="row-start-2">{banner}</div>
         <div className="relative row-start-3 min-h-0 min-w-0">
           {/* World stays mounted under a page, hidden, so the map is built once and keeps its place */}
-          <div inert={page} aria-hidden={page || undefined} className={`absolute inset-0 isolate grid ${page ? 'invisible' : ''}`}
+          <div inert={page} aria-hidden={page || undefined} role={page ? undefined : 'main'} className={`absolute inset-0 isolate grid ${page ? 'invisible' : ''}`}
             style={{ gridTemplateColumns: `${L} minmax(0,1fr) ${R}`, transition: `grid-template-columns ${T.arrive}s ${EASE_CSS}` }}>
             <aside aria-label={dossier ? 'Theatres' : 'Dispatch and theatres'} className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-line bg-s1">
               {dossier ? roomy && (route.v === 'base' ? <BaseList id={route.id} brief={brief} live={live} go={go} /> : <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre'} />)
@@ -458,12 +458,12 @@ function TourOffer({ start, later, phone }: { start: () => void; later: () => vo
       <p className="mt-1 text-xs leading-normal text-fg2">Four short steps show how to read the board, the map and a theatre. You come back here after.</p>
       <div className="mt-3 flex gap-2">
         <button onClick={start} className="tap h-9 rounded-r2 bg-sel px-3.5 text-xs font-medium text-selink">Take the tour</button>
-        <button onClick={later} className="tap h-9 rounded-r2 border border-line2 px-3.5 text-xs text-fg">Not now</button>
+        <button onClick={later} className="tap h-9 rounded-r2 border border-edge px-3.5 text-xs text-fg">Not now</button>
       </div>
     </motion.aside>
   )
 }
-const ROUND = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] text-fg2 backdrop-blur'
+const ROUND = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[\'\'] border border-edge bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] text-fg2 backdrop-blur'
 
 /* A rail entry: icon over a short label, so nothing on the rail has to be guessed. The box never changes size; only colour moves. */
 function RailButton({ label, hint, on, onClick, children }: { label: string; hint?: string; on?: boolean; onClick: () => void; children: React.ReactNode }) {
