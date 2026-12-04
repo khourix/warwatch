@@ -1,6 +1,6 @@
 # Senkaku vessel counts against past events
 
-Written by `warwatch/sourcestudy.py senkaku` to the plan fixed before the data was read ([SENKAKU_PLAN.md](SENKAKU_PLAN.md)). Daily China Coast Guard vessels around the Senkaku Islands (Japan Coast Guard), parsed by `backfill/senkaku_parse.py` and checked against each month's printed totals, tested against the Taiwan and South China Sea events. Pass rule: added events p < 0.025, original events p < 0.10, AUC above 0.55 on both.
+Written by `warwatch/studies/sourcestudy.py senkaku` to the plan fixed before the data was read ([SENKAKU_PLAN.md](SENKAKU_PLAN.md)). Daily China Coast Guard vessels around the Senkaku Islands (Japan Coast Guard), parsed by `backfill/senkaku_parse.py` and checked against each month's printed totals, tested against the Taiwan and South China Sea events. Pass rule: added events p < 0.025, original events p < 0.10, AUC above 0.55 on both.
 
 Hit = z reached 2 in the 30 days before an event; false-alarm rate = share of calm 30-day windows where it did.
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBackCloses } from './pane'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp } from 'lucide-react'
 import { ago, daysBetween, parseGen, feedDetail, isKey, type Brief, type FeedItem, type LiveMap, type Route } from './data'
 import { toRoute } from './views'
@@ -65,7 +65,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div role="dialog" aria-label="What changed" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
+          <m.div role="dialog" aria-label="What changed" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
             className={`z-overlay flex flex-col overflow-hidden rounded-r3 border border-line2 bg-panel shadow-[var(--shadow)] ${phone ? 'fixed inset-x-2 top-[60px] max-h-[72vh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[440px]'}`}>
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
               <div><div className="text-sm font-medium">What changed</div><div className="text-2xs text-fg3">This week, newest first. The badge counts new key changes only.</div></div>
@@ -94,7 +94,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
                 </ul>
               </div>)}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

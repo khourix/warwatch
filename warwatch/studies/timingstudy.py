@@ -2,8 +2,8 @@
 """Timing study: can the data WarWatch now holds be transformed, added or used differently in training so that the 30-day model
 passes its three release gates, unchanged, on past events? Plan fixed in advance: docs/TIMINGSTUDY_PLAN.md.
 
-    python3 warwatch/timingstudy.py           # every candidate -> docs/TIMINGSTUDY.md, backtest/timingstudy.csv
-    python3 warwatch/timingstudy.py --quick   # one ridge strength (lambda 3) and 300 shifts, for checking the code
+    python3 warwatch/studies/timingstudy.py           # every candidate -> docs/TIMINGSTUDY.md, backtest/timingstudy.csv
+    python3 warwatch/studies/timingstudy.py --quick   # one ridge strength (lambda 3) and 300 shifts, for checking the code
 
 Reuses validate.py and featurestudy.py for the panel, labels, fit, shrink and gates, so the baseline is the published model, scored
 the same way. Nothing here writes model_weights.json, events.csv or MODEL.md. Needs numpy, pandas and scipy.
@@ -19,8 +19,8 @@ import time
 import numpy as np
 import pandas as pd
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)   # warwatch/: this study lives in warwatch/studies/ (audit S4)
 import featurestudy as FS  # noqa: E402
 import outsidestudy as O  # noqa: E402
 import sourcestudy as SS  # noqa: E402
@@ -359,7 +359,7 @@ def write_report(df, combo):
     val = df[(df.candidate != "base") & df.validated]
     prom = df[(df.candidate != "base") & df.gates_at_005 & ~df.validated]
     L = ["# Timing study: can the 30-day chance be validated on past events?", "",
-         f"Written by `warwatch/timingstudy.py` to the plan fixed before any candidate was run ([TIMINGSTUDY_PLAN.md](TIMINGSTUDY_PLAN.md)). "
+         f"Written by `warwatch/studies/timingstudy.py` to the plan fixed before any candidate was run ([TIMINGSTUDY_PLAN.md](TIMINGSTUDY_PLAN.md)). "
          f"161 events, the 13 theatres, test years {V.TEST_YEARS[0]} to {V.TEST_YEARS[-1]}, each fitted on earlier years only. The three gates are unchanged; "
          f"with {N_TRIED} tries a candidate counts as validated only when its shuffled-timing p is below 0.05 / {N_TRIED} = {ALPHA:.4f} ({SHIFTS:,} shifts).", "",
          "## Result", ""]

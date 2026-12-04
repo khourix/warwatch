@@ -1,9 +1,9 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { Check, CircleDashed } from 'lucide-react'
 import { useRecord, useTheatre, useSignals, gatesSentence, gatesPassed, wireName, short, shortDate, parseGen, groupTone, stepFixed, GROUPS,
   type Brief, type Route, type Forward, type PastEvent, type RecordFile } from './data'
-import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door } from './ui'
+import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door, Opening } from './ui'
 import { recordLine } from './views'
 import { ScoreTile, Segs, Slide, useDirection, takeIntent, useGrow, More, JumpChips, pinTop } from './pane'
 import { VList } from './vlist'
@@ -40,6 +40,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const fw = (rq.data?.forward || []).filter(f => !f.err)
   const st = rq.data?.health.statuses || brief.health?.statuses || {}, total = Object.values(st).reduce((a, b) => a + b, 0)
   const srcs = brief.health?.sources?.length ?? rq.data?.health.errors.length ?? 0
+  /* the opening (audit B4): what the record says today, worked out from it */
+  const opening = `The 30-day model has passed ${n} of 3 checks${brief.model.active ? ' and sets the levels' : ', so it sets no level'}; ${eps ? `${hits} of ${eps} tripwire firings were followed by an event within 7 days` : 'no tripwire firing is on record yet'}.`
+  const how = <>Record is how WarWatch knows what it shows and how it has done. The four questions at the top are answered from this run's data; each opens the part that explains it. A lit tripwire is a reason to look closer, not a forecast.</>
   const tiles = <>
     <button onClick={() => openAt('model')} className="text-left"><ScoreTile className="h-full transition-colors duration-hover hover:border-line2" q="Has the 30-day model passed its checks?" figure={<>{n}<span className="text-md font-normal text-fg3"> of 3</span></>}
       scale={<span className="flex gap-1">{[0, 1, 2].map(i => <i key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? 'bg-fg' : 'bg-z0'}`} />)}</span>}
@@ -60,7 +63,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     <Flow.Provider value>
       <div className="pb-4">
         <div className="px-3 pt-3"><h1 className="text-lg font-semibold leading-none tracking-tighter">Record</h1>
-          <p className="mt-1.5 font-serif text-md leading-snug text-fg2">How WarWatch knows what it shows, and how it has done.</p></div>
+          <Opening className="mt-1.5" sentence={opening} how={how} /></div>
         <div className="mt-2"><JumpChips label="Parts of Record" items={[['rp-card', 'Scorecard'], ['rp-past', 'Events'], ['rp-wires', 'Tripwires'], ['rp-unseen', 'Cannot see']]} /></div>
         <div className="px-3">
           <section id="rp-card" aria-label="Scorecard" className="pt-3" onClickCapture={e => { const b = (e.target as HTMLElement).closest('button'); if (!b || !b.parentElement?.hasAttribute('data-tiles')) return; e.stopPropagation(); const i = [...b.parentElement.children].indexOf(b); jumpTo(['rp-model', 'rp-wires', 'rp-model', 'rp-unseen'][i]) }}>
@@ -89,7 +92,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
       <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Record</h1>
-        {!phone && <p className="font-serif text-md text-fg2">How WarWatch knows what it shows, and how it has done.</p>}
+        {!phone && <Opening sentence={opening} how={how} />}
       </div>
       {phone && <Segs label="Show" value={cards ? 'card' : 'more'} onChange={k => setCards(k === 'card')} items={[['card', 'Scorecard'], ['more', 'The detail']]} className="mt-2.5 w-full" />}
       {(!phone || cards) && <div className={`mt-3 grid shrink-0 gap-2.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>}
@@ -130,7 +133,7 @@ function GateLine({ lo, hi, v, band, at, label, fmt, name }: { lo: number; hi: n
         <span className="absolute inset-x-0 top-[22px] h-px bg-line2" />
         <span className="absolute top-[12px] h-[21px] w-px bg-fg2" style={{ left: `${X(at)}%` }} />
         <span className="absolute top-0 whitespace-nowrap font-mono text-2xs leading-none text-fg2" style={{ left: `${X(at)}%`, transform: X(at) > 70 ? 'translateX(-100%)' : X(at) < 15 ? 'none' : 'translateX(-50%)' }}>{label}</span>
-        {band && <motion.span className="absolute top-[19px] h-[7px] rounded-full bg-[color-mix(in_oklab,var(--fg3)_45%,transparent)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: T.arrive }} style={{ left: `${X(band[0])}%`, width: `${X(band[1]) - X(band[0])}%` }} />}
+        {band && <span className="ww-fade absolute top-[19px] h-[7px] rounded-full bg-[color-mix(in_oklab,var(--fg3)_45%,transparent)]" style={{ left: `${X(band[0])}%`, width: `${X(band[1]) - X(band[0])}%` }} />}
         <span className="absolute top-[17px] h-[11px] w-[11px] -translate-x-1/2 rounded-full border-2 border-s1 bg-fg" style={{ left: `${X(v)}%` }} />
       </div>
       <div className="flex justify-between font-mono text-2xs text-fg2" aria-hidden><span>{fmt(lo)}</span><span>{fmt(hi)}</span></div>
@@ -175,7 +178,7 @@ function ModelTest({ brief, rec, pending, failed }: { brief: Brief; rec?: Record
         </div>
         <ul className="mt-3 grid gap-3 lg:grid-cols-3">
           {checks.map((c, i) => (
-            <motion.li key={i} {...listAnim(i)} className={`${card} px-4 pb-3 pt-3.5`}>
+            <m.li key={i} {...listAnim(i)} className={`${card} px-4 pb-3 pt-3.5`}>
               <div className="flex items-center gap-2 text-2xs font-medium text-fg">
                 <span className="grid h-5 w-5 place-items-center rounded-full border border-line2" aria-hidden>{c.ok ? <Check size={12} strokeWidth={2.6} /> : <CircleDashed size={12} strokeWidth={2} />}</span>
                 {c.ok ? 'Passed' : c.ok === false ? 'Not passed' : 'Not run'}
@@ -183,7 +186,7 @@ function ModelTest({ brief, rec, pending, failed }: { brief: Brief; rec?: Record
               <h3 className="mt-2 text-sm font-medium leading-snug text-fg">{c.title}</h3>
               <p className="mt-1 text-xs leading-normal text-fg2">{c.text}</p>
               {c.line}
-            </motion.li>))}
+            </m.li>))}
         </ul>
       </>}
       <div className={`${card} mt-3 px-4 py-3.5`}>
@@ -218,7 +221,7 @@ function ForwardRow({ f }: { f: Forward }) {
         <span className="num text-xs text-fg">{f.days} of {f.need} days</span>
       </div>
       <div className="relative mt-2 h-1.5 rounded-full bg-z0" role="img" aria-label={`${f.days} counted days. The first report comes at ${f.need}${f.read ? `, the full read at ${f.read}` : ''}.`}>
-        <motion.i className="absolute inset-0 origin-left rounded-full bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: (f.days ? Math.max(1, pct(f.days)) : 0) / 100 }} transition={{ duration: T.arrive, ease: EASE }} />
+        <m.i className="absolute inset-0 origin-left rounded-full bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: (f.days ? Math.max(1, pct(f.days)) : 0) / 100 }} transition={{ duration: T.arrive, ease: EASE }} />
         {f.read && f.read > f.need && <i className="absolute -inset-y-1 w-px bg-fg3" style={{ left: `${pct(f.need)}%` }} />}
       </div>
       {f.read && f.read > f.need && <div className="relative mt-1 h-3 font-mono text-2xs text-fg2" aria-hidden><span className="absolute -translate-x-1/2" style={{ left: `${pct(f.need)}%` }}>{f.need}</span><span className="absolute right-0">{f.read}</span></div>}

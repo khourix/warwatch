@@ -2,14 +2,14 @@
 """Base watch feasibility test (docs/BASESPIKE_PLAN.md, fixed before this ran): can free 10 m imagery see the base
 changes that came before past strikes? Writes docs/BASESPIKE.md and chips in docs/basespike/.
 
-    python3 warwatch/basespike.py           # needs numpy, scipy, rasterio, Pillow; reads Planetary Computer (no key)
+    python3 warwatch/studies/basespike.py           # needs numpy, scipy, rasterio, Pillow; reads Planetary Computer (no key)
 """
 import datetime as dt
 import os
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)   # warwatch/: this study lives in warwatch/studies/ (audit S4)
 import basewatch as B  # noqa: E402
 import imagery as I  # noqa: E402
 
@@ -108,7 +108,7 @@ def chips(sites, optical):
 def write(res, best, opt, opt_fa, got, go, radar, optical):
     f = lambda x: "n/a" if x != x else f"{x:.0%}"     # noqa: E731
     L = ["# Base watch feasibility test: result", "",
-         f"Written by `warwatch/basespike.py` on {dt.date.today()} to the plan fixed before it ran ([BASESPIKE_PLAN.md](BASESPIKE_PLAN.md)).", "",
+         f"Written by `warwatch/studies/basespike.py` on {dt.date.today()} to the plan fixed before it ran ([BASESPIKE_PLAN.md](BASESPIKE_PLAN.md)).", "",
          f"**Verdict: {'GO' if go else 'NO-GO'}.** {got} of 3 leading cases caught; the chosen radar pair is "
          f"`{best[0]}` at VV ≥ {best[1]:g} dB, with a false-alarm rate of {f(res[best]['fa'])} on the other scenes "
          f"(the rule needs at least 2 cases and 10% or less).", "",

@@ -1,6 +1,6 @@
 # Base watch feasibility test: result
 
-Written by `warwatch/basespike.py` on 2026-10-15 to the plan fixed before it ran ([BASESPIKE_PLAN.md](BASESPIKE_PLAN.md)).
+Written by `warwatch/studies/basespike.py` on 2026-10-15 to the plan fixed before it ran ([BASESPIKE_PLAN.md](BASESPIKE_PLAN.md)).
 
 **Verdict: NO-GO.** 2 of 3 leading cases caught; the chosen radar pair is `blobs` at VV ≥ -3 dB, with a false-alarm rate of 10% on the other scenes (the rule needs at least 2 cases and 10% or less).
 

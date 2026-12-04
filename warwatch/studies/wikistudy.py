@@ -1,7 +1,7 @@
 """Wikipedia page views against past events, to the plan fixed in docs/WIKISTUDY_PLAN.md before the data was read.
 
 Each back-filled series (backfill/data/wiki_<theatre>.csv, wikiloc_<theatre>.csv) is scored day by day as the live build
-scores a daily count, then tested like every other indicator in warwatch/indicatorstudy.py. Writes docs/WIKISTUDY.md.
+scores a daily count, then tested like every other indicator in warwatch/studies/indicatorstudy.py. Writes docs/WIKISTUDY.md.
 """
 import datetime as dt
 import os
@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import indicatorstudy as S  # noqa: E402
 import stats  # noqa: E402
 import validate as V  # noqa: E402
@@ -74,7 +74,7 @@ def study():
 
 def write(res):
     L = ["# Wikipedia page views against past events", "",
-         "Written by `warwatch/wikistudy.py` to the plan fixed before the data was read ([WIKISTUDY_PLAN.md](WIKISTUDY_PLAN.md)). "
+         "Written by `warwatch/studies/wikistudy.py` to the plan fixed before the data was read ([WIKISTUDY_PLAN.md](WIKISTUDY_PLAN.md)). "
          f"Hit = z reached {S.CUT:g} in the 30 days before an event; false-alarm rate = share of calm 30-day windows where it did.", "",
          "| Family | Original events | Hit rate | False-alarm rate | p | AUC | Added events | Hit rate | p | AUC | Passes |",
          "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]

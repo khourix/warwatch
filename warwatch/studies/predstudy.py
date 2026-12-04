@@ -2,11 +2,11 @@
 """Prediction study (plan: docs/PREDSTUDY_PLAN.md). Part 3: do the Caldara-Iacoviello geopolitical-risk indices (GPR and the
 LLM-scored AI-GPR) time events? Reuses timingstudy.Study, so the baseline and the gates are exactly the published model's.
 
-    python3 warwatch/predstudy.py gpr            # G1..G5 -> backtest/predstudy/gpr_results.json
-    python3 warwatch/predstudy.py gpr --quick    # one ridge strength and 300 shifts, for checking the code
-    python3 warwatch/predstudy.py cw             # CrisisWatch alerts against events by theatre-month -> backtest/predstudy/cw_results.json
-    python3 warwatch/predstudy.py next           # S1, C1, S1+C1 (docs/PREDSTUDY_NEXT_PLAN.md) -> backtest/predstudy/next_results.json
-    python3 warwatch/predstudy.py poly           # Polymarket 7-day log-odds change before events -> backtest/predstudy/poly_results.json
+    python3 warwatch/studies/predstudy.py gpr            # G1..G5 -> backtest/predstudy/gpr_results.json
+    python3 warwatch/studies/predstudy.py gpr --quick    # one ridge strength and 300 shifts, for checking the code
+    python3 warwatch/studies/predstudy.py cw             # CrisisWatch alerts against events by theatre-month -> backtest/predstudy/cw_results.json
+    python3 warwatch/studies/predstudy.py next           # S1, C1, S1+C1 (docs/PREDSTUDY_NEXT_PLAN.md) -> backtest/predstudy/next_results.json
+    python3 warwatch/studies/predstudy.py poly           # Polymarket 7-day log-odds change before events -> backtest/predstudy/poly_results.json
 
 Reads backtest/predstudy/data/gpr (pulled by backtest/predstudy/fetch.py). Needs numpy, pandas and scipy. Writes nothing the live build reads.
 """
@@ -18,8 +18,8 @@ import sys
 import numpy as np
 import pandas as pd
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)   # warwatch/: this study lives in warwatch/studies/ (audit S4)
 import timingstudy as TS  # noqa: E402
 import validate as V  # noqa: E402
 

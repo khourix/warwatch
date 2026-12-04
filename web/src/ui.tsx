@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type ErrorInfo } from 'react'
 import { createPortal } from 'react-dom'
 import { Link2, ArrowRight } from 'lucide-react'
@@ -95,7 +95,7 @@ export function Tabs({ tabs, value, onChange, id, panel, sticky, label }: { tabs
           onClick={() => onChange(k)} onKeyDown={e => key(e, i)}
           className={`relative shrink-0 px-2.5 pb-2.5 pt-2 text-sm max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}>
           {label}{n != null && <span className="num ml-1.5 font-mono text-2xs text-fg3">{n}</span>}
-          {value === k && <motion.i layoutId={'tab-' + id} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
+          {value === k && <m.i layoutId={'tab-' + id} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
         </button>
       ))}
     </div>
@@ -194,6 +194,20 @@ export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'r
    asOf) when it was last updated. The words come from glossary.ts. Hover shows it too; Escape, a second tap or a tap elsewhere
    hides it. Never put one inside another button or link. */
 let explainN = 0
+/* A page's opening (audit B4): one sentence worked out from the data, in the serif voice, and the page's explanation folded under
+   "How to read this" */
+export function Opening({ sentence, how, className = '' }: { sentence: ReactNode; how?: ReactNode; className?: string }) {
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <p className="max-w-[860px] font-serif text-md leading-snug text-fg2 [text-wrap:pretty]">{sentence}</p>
+      {how && <details className="group mt-1 max-w-[860px]">
+        <summary className="tap inline-flex cursor-pointer items-center text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] hover:text-fg2">How to read this</summary>
+        <div className="mt-1.5 text-xs leading-normal text-fg2">{how}</div>
+      </details>}
+    </div>
+  )
+}
+
 export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asOf?: string; children?: ReactNode; className?: string }) {
   const t = term(k), { prefs } = usePrefs()
   const [id] = useState(() => `xp-${++explainN}`)
@@ -231,7 +245,7 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
     </button>
     <span id={id} hidden>{t.says} {t.from}{when ? ` Updated ${when}.` : ''}</span>
     {open && sheet && createPortal(
-      <motion.div role="dialog" aria-label={t.term} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: T.arrive, ease: EASE }}
+      <m.div role="dialog" aria-label={t.term} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: T.arrive, ease: EASE }}
         onPointerDown={e => e.preventDefault()} ref={tip as unknown as React.Ref<HTMLDivElement>}
         className="fixed inset-x-0 bottom-0 z-top rounded-t-r3 border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-sm leading-normal text-fg2 shadow-[var(--shadow)]">
         <div className="flex items-start justify-between gap-3"><b className="pt-2 text-md font-semibold text-fg">{t.term}</b>
@@ -240,9 +254,9 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
         {when && <p className="num mt-1.5 text-xs">Updated {when}</p>}
         <a href={routeHref({ v: 'glossary', term: k })} onClick={e => { e.preventDefault(); setPinned(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
           className="lnk mt-2.5 inline-flex min-h-11 items-center text-sm">In the glossary</a>
-      </motion.div>, document.body)}
+      </m.div>, document.body)}
     {open && !sheet && createPortal(
-      <motion.span ref={tip} aria-hidden initial={{ opacity: 0, y: pos?.up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.hover, ease: EASE }}
+      <m.span ref={tip} aria-hidden initial={{ opacity: 0, y: pos?.up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.hover, ease: EASE }}
         onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
         className="fixed z-top block w-[min(300px,calc(100vw-32px))] rounded-r2 border border-line2 bg-s2 px-3 py-2.5 text-left text-xs font-normal not-italic leading-normal tracking-normal text-fg2 shadow-[var(--shadow)]"
         style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
@@ -254,7 +268,7 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
         <a href={routeHref({ v: 'glossary', term: k })} tabIndex={-1} onMouseDown={e => e.preventDefault()}
           onClick={e => { e.preventDefault(); setPinned(false); setHover(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
           className="lnk mt-1.5 block font-sans text-2xs">In the glossary</a>
-      </motion.span>, document.body)}
+      </m.span>, document.body)}
   </>
 }
 /* "13 Nov, 15:14 UTC" for a run time, "2 Nov" for a day */

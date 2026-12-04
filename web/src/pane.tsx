@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X } from 'lucide-react'
 import { wireName, type Tell } from './data'
 
@@ -114,10 +114,10 @@ export function Drawer({ open, onClose, label, children, side = 'right', width =
   const dx = side === 'right' ? 40 : -40
   return (
     <AnimatePresence>
-      {open && <motion.aside role="complementary" aria-label={label} initial={{ x: dx, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE } }}
+      {open && <m.aside role="complementary" aria-label={label} initial={{ x: dx, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE } }}
         className={`absolute inset-y-0 z-chrome flex flex-col border-line bg-s1 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'} ${className}`} style={{ width }}>
         {children}
-      </motion.aside>}
+      </m.aside>}
     </AnimatePresence>
   )
 }
@@ -235,9 +235,9 @@ export function useDirection(value: string, order: string[]) {
 export function Slide({ k, dir, children, className = '' }: { k: string; dir: number; children: ReactNode; className?: string }) {
   return (
     <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-      <motion.div key={k} custom={dir} className={className}
+      <m.div key={k} custom={dir} className={className}
         variants={{ in: (d: number) => ({ x: 24 * d, opacity: 0 }), at: { x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }, out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: T.leave, ease: EASE } }) }}
-        initial="in" animate="at" exit="out">{children}</motion.div>
+        initial="in" animate="at" exit="out">{children}</m.div>
     </AnimatePresence>
   )
 }
@@ -277,10 +277,10 @@ export function CoachMark({ target, step, of, title, body, onBack, onNext, onClo
   })()
   return (
     <div className="fixed inset-0 z-top" role="dialog" aria-modal="true" aria-label={`Tour, step ${step} of ${of}`}>
-      <motion.div className="absolute rounded-r3 border-2 border-sel" initial={false}
+      <m.div className="absolute rounded-r3 border-2 border-sel" initial={false}
         animate={r ? { left: r.left - pad, top: r.top - pad, width: r.width + pad * 2, height: r.height + pad * 2, opacity: 1 } : { opacity: 0 }}
         transition={{ duration: T.travel, ease: EASE }} style={{ boxShadow: '0 0 0 9999px color-mix(in oklab, var(--bg) 72%, transparent)' }} />
-      <motion.div ref={card} key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.arrive, ease: EASE }}
+      <m.div ref={card} key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.arrive, ease: EASE }}
         className="absolute rounded-r3 border border-line2 bg-s1 px-5 pb-4 pt-4 shadow-[var(--shadow)]" style={{ width: W, ...pos }}>
         <div className="flex items-center justify-between"><span className="eyebrow">Tour · {step} of {of}</span><DrawerClose onClose={onClose} label="Skip the tour" /></div>
         <h2 className="mt-1.5 font-serif text-lg leading-tight text-fg [text-wrap:pretty]">{title}</h2>
@@ -290,7 +290,7 @@ export function CoachMark({ target, step, of, title, body, onBack, onNext, onClo
           {onBack && <button type="button" onClick={onBack} className="tap h-9 rounded-full border border-edge px-3.5 text-xs text-fg2 hover:text-fg">Back</button>}
           <button type="button" data-next onClick={onNext} className="tap h-9 rounded-full bg-sel px-4 text-xs font-medium text-selink">{last ? 'Done' : 'Next'}</button>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
-import { motion, AnimatePresence, MotionConfig } from 'motion/react'
+import { m, AnimatePresence, MotionConfig } from 'motion/react'
 import { Globe, Activity, ClipboardCheck, Sun, Moon, Search, SlidersHorizontal, Link2, BookOpen, X, Map as MapIcon } from 'lucide-react'
 import { usePrefs, SettingsSheet } from './settings'
 import { TheatreView } from './views'
@@ -30,7 +30,8 @@ const Wall = lazy(() => import('./wall'))
 
 /* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1200 px: "What changed" and the theatre switcher get
    their own column). Only crossing a breakpoint re-renders; column widths follow the window in CSS. */
-const breakpoint = () => innerWidth >= 1200 ? 2 : innerWidth >= 900 ? 1 : 0
+/* 3 huge (1800 px, audit V7): the type steps up one size (styles.css), the board widens and the map takes the rest */
+const breakpoint = () => innerWidth >= 1800 ? 3 : innerWidth >= 1200 ? 2 : innerWidth >= 900 ? 1 : 0
 /* a phone on its side (proposal 31): under 500 px tall and wider than tall. It takes the phone's page with a rail and a map column,
    even when it is wider than 900 px (a 932 x 430 phone) */
 const sideways = () => innerHeight < 500 && innerWidth > innerHeight && innerWidth < 1100
@@ -90,7 +91,7 @@ type Side = 'theatres' | 'changes' | 'days'
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   const live = useLiveMap(liveOn).data
-  const [bp, land, tab] = useBreakpoint(), wide = bp >= 1 && !land, roomy = bp >= 2 && !land
+  const [bp, land, tab] = useBreakpoint(), wide = bp >= 1 && !land, roomy = bp >= 2 && !land, huge = bp >= 3 && !land
   /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
   const scroller = useRef<HTMLDivElement>(null), [scrolled, setScrolled] = useState(false)
   const toTop = useCallback(() => scroller.current?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), [])
@@ -252,7 +253,7 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => { if (!wide && scroller.current) scroller.current.scrollTop = 0 }, [viewKey, wide])
   const view = (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.div key={viewKey} className={wide ? 'h-full min-h-0' : ''} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE } }}>
+      <m.div key={viewKey} className={wide ? 'h-full min-h-0' : ''} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }} exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE } }}>
         <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}><Suspense fallback={<Shape kind="page" />}>
           {route.v === 'theatre' && <TheatreView key={route.id} id={route.id} tab={route.tab} brief={brief} live={live} go={go} phone={!wide} />}
           {route.v === 'base' && <BaseView key={route.id} id={route.id} brief={brief} live={live} go={go} phone={!wide} />}
@@ -262,7 +263,7 @@ function Shell({ brief }: { brief: Brief }) {
           {route.v === 'glossary' && <GlossaryView go={go} term={route.term} brief={brief} phone={!wide} />}
           {route.v === 'notfound' && <NotFound kind={route.kind} id={route.id} go={go} phone={!wide} />}
         </Suspense></Boundary>
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   )
   const map = (padBottom: number, strip = false) => !mapOn ? <MapHold /> : <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}><Suspense fallback={<MapHold />}><MapView brief={brief} live={live} route={route} onPick={go} theme={theme} day={null} flat={prefs.map === 'flat'} onFlat={f => set({ map: f ? 'flat' : 'globe' })} labels={prefs.labels} wide={wide} padBottom={padBottom} layers={layers} onToggle={toggleLayer} strip={strip} /></Suspense></Boundary>
@@ -280,8 +281,8 @@ function Shell({ brief }: { brief: Brief }) {
     {!online && <div role="status" className="fixed inset-x-0 top-0 z-top flex h-7 items-center justify-center gap-2 bg-s3 px-3 text-2xs text-fg shadow-[var(--shadow)]">
       <i className="h-1.5 w-1.5 rounded-full bg-z2" aria-hidden />Offline. Showing the run of {brief.generated.slice(11, 16)} UTC</div>}
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[84px] z-overlay flex justify-center px-4 min-[900px]:bottom-6">
-      <AnimatePresence>{toast && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }}
-        className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-xs text-fg shadow-[var(--shadow)]">{toast}</motion.p>}</AnimatePresence>
+      <AnimatePresence>{toast && <m.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }}
+        className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-xs text-fg shadow-[var(--shadow)]">{toast}</m.p>}</AnimatePresence>
     </div>
   </>
 
@@ -322,7 +323,7 @@ function Shell({ brief }: { brief: Brief }) {
     const navBtn = ([k, label, I]: Nav[number]) => (
       <button key={k} onClick={() => navActive(k) && (route.v === k || (k === 'brief' && route.v === 'brief')) ? toTop() : go({ v: k } as Route)} aria-current={navActive(k) ? 'page' : undefined}
         className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive(k) ? 'text-fg' : 'text-fg2'}`}>
-        {navActive(k) && <motion.i layoutId="tabbar" className={`absolute rounded-full bg-sel ${land ? 'left-0 h-8 w-[2px]' : 'top-0 h-[2px] w-8'}`} transition={{ duration: T.leave, ease: EASE }} />}
+        {navActive(k) && <i className={`ww-fade absolute rounded-full bg-sel ${land ? 'left-0 h-8 w-[2px]' : 'top-0 h-[2px] w-8'}`} />}
         <I size={19} strokeWidth={1.6} />{label}
       </button>
     )
@@ -392,8 +393,8 @@ function Shell({ brief }: { brief: Brief }) {
   /* Columns: on World the dispatch and the board on the left, the map, and What changed on the right (below 1200 px it shares the
      left column behind a switch). With a theatre or base open, the board narrows to a switcher and the dossier takes the right at
      632 px. Every track stays in the grid so widths can ease. Nothing here scrolls as a page; lists scroll inside their own pane. */
-  const L = dossier ? (roomy ? '216px' : '0px') : roomy ? 'clamp(380px, 29vw, 420px)' : 'clamp(360px, 42vw, 420px)'
-  const R = dossier ? (roomy ? 'clamp(540px, 44vw, 632px)' : 'clamp(440px, 54vw, 560px)') : roomy ? 'clamp(330px, 25vw, 380px)' : '0px'
+  const L = dossier ? (huge ? '248px' : roomy ? '216px' : '0px') : huge ? 'clamp(460px, 24vw, 540px)' : roomy ? 'clamp(380px, 29vw, 420px)' : 'clamp(360px, 42vw, 420px)'
+  const R = dossier ? (huge ? '700px' : roomy ? 'clamp(540px, 44vw, 632px)' : 'clamp(440px, 54vw, 560px)') : roomy ? 'clamp(330px, 25vw, 380px)' : '0px'
   const icon = 'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
   const thName = sel ? brief.theatres.find(t => t.id === sel)?.id ?? null : null
   return (
@@ -469,7 +470,7 @@ function RailButton({ label, hint, on, onClick, children }: { label: string; hin
   return (
     <button onClick={onClick} aria-label={hint ?? label} title={hint} aria-current={on ? 'page' : undefined}
       className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-[3px] rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}>
-      {on && <motion.i layoutId="rail" className="absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-r1 bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
+      {on && <i className="ww-fade absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-r1 bg-sel" />}
       <span className="grid h-5 place-items-center" aria-hidden>{children}</span>
       <span className="text-2xs font-medium leading-none" aria-hidden>{label}</span>
     </button>

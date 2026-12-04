@@ -1,6 +1,6 @@
 # Feature lab
 
-Written by `warwatch/featurelab.py`. The features, cuts and pass rule were fixed on 2026-10-09 before any result was seen (see the module docstring). Nothing was tuned afterward, and nothing here changes the live score or the fitted model.
+Written by `warwatch/studies/featurelab.py`. The features, cuts and pass rule were fixed on 2026-10-09 before any result was seen (see the module docstring). Nothing was tuned afterward, and nothing here changes the live score or the fitted model.
 
 Hit rate: share of buildup onsets where the feature reached its cut in the 30 days before. False-alarm rate: same in windows with no event within 30 days either side. p is an exact binomial test of the hit count against the false-alarm rate (windows overlap, so it is generous).
 

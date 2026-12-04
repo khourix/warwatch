@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Search, Play, ArrowLeft } from 'lucide-react'
 import { TERMS, ORDER, type TermKey } from './glossary'
 import { BoardRow } from './watch'
-import { Lnk, NowMark, Door } from './ui'
+import { Lnk, NowMark, Door, Opening } from './ui'
 import { LightPanel, Keys } from './pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from './grade'
 import { useTheatre, useLiveMap, routeHref, short, shortDate, NOW_WORD, type Brief, type Route, type Now } from './data'
@@ -26,6 +26,9 @@ export function GlossaryView({ go, term, brief, phone = false }: { go: Go; term?
   const nav = (
     <nav aria-label="Guide index" className="flex h-full min-h-0 flex-col">
       <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Guide</h1>
+      {/* the opening (audit B4) */}
+      <Opening className="mt-2" sentence={`${ORDER.length} words and numbers WarWatch uses, each in one plain sentence, with where it comes from, and every source with its licence.`}
+        how={<>Pick a word to read what it means, where it comes from and how it moves. A word with a dotted underline anywhere in WarWatch opens its entry here; ? opens this guide from any page.</>} />
       <label className="mt-3 flex h-9 max-[899px]:h-11 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="text-fg3" aria-hidden />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a word" aria-label="Find a word in the guide" className="w-full bg-transparent text-sm outline-none placeholder:text-fg3" /></label>
       <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">

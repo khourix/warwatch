@@ -2,7 +2,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 import { Search, ExternalLink, X } from 'lucide-react'
 import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
   signalsPhrase, type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
-import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door } from './ui'
+import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door, Opening } from './ui'
 import { Drawer, Keys, Segs, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from './pane'
 import { VList } from './vlist'
 import { NotFound } from './notfound'
@@ -110,6 +110,9 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
     addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true)
   }, [])
 
+  /* the opening sentence, worked out from the signals, and the page's explanation under it (audit B4) */
+  const how = <>Each public signal is scored against its own history, mostly in standard deviations (SD). The grid shows where the unusual readings sit, by theatre and group; the build-up wall shows how many groups read high each day; the list holds every signal, most unusual first. A signal is one input, never a verdict.</>
+  const opening = all.length ? <Opening sentence={ledeOf(all)} how={how} /> : null
   const sc = all.filter(scoring).length, stT = all.filter(s => isStrong(s) && s.theatre !== 'global').length, stG = all.filter(s => isStrong(s) && s.theatre === 'global').length
   const counts: [number, string][] = [[all.length, 'public signals'], [sc, 'scored today'], [stT, 'strong in the theatres'], [stG, 'strong worldwide']]
   const filter = <label data-filter className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="shrink-0 text-fg3" aria-hidden />
@@ -131,6 +134,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
       <div className="px-4 pt-3">
         <h1 className="text-lg font-semibold leading-tight tracking-tighter">Signals</h1>
         <dl className="mt-2 grid grid-cols-4 gap-2">{counts.map(([n, l]) => <div key={l}><dd className="num text-md font-medium leading-none">{n}</dd><dt className="mt-1 text-2xs leading-tight text-fg3">{l}</dt></div>)}</dl>
+        {opening && <div className="mt-2.5">{opening}</div>}
         <AmberKey className="mt-2.5" />
       </div>
       <div className="mt-2"><JumpChips label="Parts of Signals" items={[['sg-where', 'Where'], ['sg-wall', 'Build-up'], ['sg-list', 'All signals']]} /></div>
@@ -151,10 +155,11 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
     /* under 800 px tall the page scrolls down and the list keeps room for eight rows or more (proposal 32) */
     <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4 short:h-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-x-7 gap-y-2">
-        <h1 className="text-xl font-semibold leading-none tracking-tighter">Signals</h1>{all.length > 0 && <p className="sr-only">{ledeOf(all)}</p>}
+        <h1 className="text-xl font-semibold leading-none tracking-tighter">Signals</h1>
         <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">{counts.map(([n, l]) => <div key={l} className="flex items-baseline gap-1.5"><dd className="num text-lg font-medium leading-none tracking-tighter">{n}</dd><dt className="text-xs text-fg2">{l}</dt></div>)}</dl>
         <div className="ml-auto flex min-w-[min(100%,520px)] items-center gap-2">{filter}{onlySegs}</div>
       </div>
+      {opening && <div className="mt-2 shrink-0">{opening}</div>}
       <AmberKey className="mt-2 shrink-0" />
       <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 short:h-[860px] short:flex-none">
         <div className="min-h-0 overflow-hidden">{matrix}</div>

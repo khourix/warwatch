@@ -7,7 +7,7 @@ of calm days in the replay instead of 1% (docs/INDICATORSTUDY.md). This script p
 turned to its warning direction, on calm days (no event in the theatre within 30 days either side; global series on every
 day), 2019 on, and writes 1,001 quantiles to warwatch/data/null_z.json. engine._dom_null draws from them.
 
-Run: WARWATCH_BACKFILL_FIT=1 python3 warwatch/nullfit.py   (uses validate.zhistory, so aircraft, fires, advisories,
+Run: WARWATCH_BACKFILL_FIT=1 python3 warwatch/studies/nullfit.py   (uses validate.zhistory, so aircraft, fires, advisories,
 warnings and vessel presence are included). Rerun when the catalogue or the scoring changes.
 """
 import datetime as dt
@@ -17,7 +17,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import catalog  # noqa: E402
 import indicatorstudy as S  # noqa: E402
 import validate as V  # noqa: E402

@@ -1,6 +1,6 @@
 # Feature and methodology study: test plan (fixed before any result)
 
-Written 2026-10-09, before any candidate below was run. The study code is `warwatch/featurestudy.py`; the results go to `docs/FEATURESTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
+Written 2026-10-09, before any candidate below was run. The study code is `warwatch/studies/featurestudy.py`; the results go to `docs/FEATURESTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
 
 ## Question
 

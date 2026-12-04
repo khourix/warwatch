@@ -95,7 +95,7 @@ Test (`TestImagery`): the `clear_share` maths on a synthetic SCL array; the chip
 
 ## B0. Feasibility test (go/no-go), before building B2–B4
 
-Script `warwatch/basespike.py` with workflow `basespike.yml` (dispatch only; installs numpy, scipy, rasterio,
+Script `warwatch/studies/basespike.py` with workflow `basespike.yml` (dispatch only; installs numpy, scipy, rasterio,
 pillow, matplotlib). It writes `docs/BASESPIKE.md`, plots and chips as a workflow artifact. **Commit the go/no-go
 rule (below) before running it.**
 
@@ -180,7 +180,7 @@ Why these: clear skies for optical, published past cases, and coverage of both s
 fill before strikes on Iran and Yemen; Iranian bases disperse; Russian bomber bases move aircraft before mass
 missile waves. Extra theatres come in B5.
 
-Script `python3 warwatch/basesites.py build` (stdlib):
+Script `python3 warwatch/studies/basesites.py build` (stdlib):
 1. For each seed, query Overpass within 4 km for: `landuse=military`, `military=*`, `aeroway=aerodrome`,
    `aeroway=apron`, `man_made=pier`, `landuse=harbour`, `harbour=yes`, `natural=water`. Sleep 30 s between queries
    and send a User-Agent.

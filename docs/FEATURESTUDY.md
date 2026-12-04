@@ -1,6 +1,6 @@
 # Feature and methodology study
 
-Written by `warwatch/featurestudy.py` to the plan fixed in advance in [FEATURESTUDY_PLAN.md](FEATURESTUDY_PLAN.md). Everything is out of sample: each test year 2021 to 2026 is scored by a model fitted on earlier years only (30-day embargo), with the shrink toward the base rate fitted on earlier test years only. Nothing here changes the live page, `model_weights.json` or `events.csv`.
+Written by `warwatch/studies/featurestudy.py` to the plan fixed in advance in [FEATURESTUDY_PLAN.md](FEATURESTUDY_PLAN.md). Everything is out of sample: each test year 2021 to 2026 is scored by a model fitted on earlier years only (30-day embargo), with the shrink toward the base rate fitted on earlier test years only. Nothing here changes the live page, `model_weights.json` or `events.csv`.
 
 Event lists: current 78 events (`events.csv`); extended 161 (`events.csv` plus the 83 in `events_added.csv`).
 

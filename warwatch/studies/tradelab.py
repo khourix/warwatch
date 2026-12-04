@@ -12,8 +12,10 @@ Countries: Sudan, Libya, Yemen, DRC (the theatres with their own import line). P
 false-alarm rate, exact binomial p < 0.01, hits in at least 3 countries. Also reported, not pass-eligible: the same test with the
 8-month publication lag applied (what could have been seen in time), and the re-export hubs (UAE, Jordan, Turkey) against the same events.
 
-  python3 warwatch/tradelab.py      writes docs/TRADELAB.md
+  python3 warwatch/studies/tradelab.py      writes docs/TRADELAB.md
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # warwatch/, which holds the modules this study reads (it lives in warwatch/studies/)
 import csv
 import datetime as dt
 import glob
@@ -151,7 +153,7 @@ def run():
 
 def write(res, detail, zs):
     L_ = ["# Toyota indicator test", "",
-          "Written by `warwatch/tradelab.py`. Rule and cut fixed on 2026-10-09 before any result was seen (see the module docstring). Nothing here changes the live score.", "",
+          "Written by `warwatch/studies/tradelab.py`. Rule and cut fixed on 2026-10-09 before any result was seen (see the module docstring). Nothing here changes the live score.", "",
           "Feature: monthly Japan and Thailand exports of pickups and large SUVs (Land Cruiser and Hilux sources) to the country, from UN Comtrade. "
           "A surge is the latest 3 months at least 2 standard deviations above the same measure over the 24 months that ended a year earlier. "
           "Hit: a surge in the 12 months before a buildup onset. The Japan Customs rows use the same rule on Japan's own monthly figures "

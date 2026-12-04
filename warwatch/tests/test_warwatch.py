@@ -2659,6 +2659,18 @@ class Pages(unittest.TestCase):
         with self.assertRaises(ValueError):     # a second run on the same site/ would move the app to classic/
             pages.build(site, dist)
 
+    def test_every_page_carries_the_brief(self):
+        """Added December 2026 (audit P8): the run's brief.json is written into each page, escaped, so the board paints without a fetch."""
+        import pages
+        site, dist = self._site()
+        pages.build(site, dist, today=dt.date(2026, 11, 1))
+        for path in (("index.html",), ("iran", "index.html"), ("404.html",)):
+            text = self._read(site, *path)
+            m = re.search(r'<script id="ww-brief" type="application/json">(.*?)</script>', text, re.S)
+            self.assertTrue(m, path)
+            self.assertNotIn("<", m.group(1))
+            self.assertEqual(json.loads(m.group(1))["generated"], json.loads(self._read(site, "data", "v1", "brief.json"))["generated"])
+
     def test_guide_page_has_its_own_title_and_description(self):
         """Added November 2026 at /warwatch/glossary/; moved to /warwatch/guide/ in December 2026 (audit S5). The old address
         is the same page with /guide/ as its canonical address, and it is left out of the sitemap."""

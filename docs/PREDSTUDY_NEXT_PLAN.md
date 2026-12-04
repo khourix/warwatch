@@ -18,7 +18,7 @@ The timing study's runner unchanged (`timingstudy.Study`, the three gates, 2,000
 
 Whatever passes, or S1 if none does (it scores better on every measure and costs nothing), is logged as a shadow forecast in the forward record and read under the revised forward gates (`forward_score.gates`: one read at 365 matured days, shuffled-timing control at 0.05 / 3). The unweighted composite of the inputs (exploratory within-theatre AUC 0.555 to 0.560) is logged alongside as a description, not a candidate.
 
-## Result (run 2026-11-05, `python3 warwatch/predstudy.py next`, output `backtest/predstudy/next_results.json`)
+## Result (run 2026-11-05, `python3 warwatch/studies/predstudy.py next`, output `backtest/predstudy/next_results.json`)
 
 | Id | Brier skill | AUC (95% lower end) | Shuffled-timing p | Within-theatre AUC | Pass |
 |---|---|---|---|---|---|

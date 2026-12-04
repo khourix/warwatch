@@ -141,7 +141,10 @@ function wholeBrief(b: Brief): Brief {
   return { ...b, theatres: (Array.isArray(b.theatres) ? b.theatres : []).filter(t => t && str(t.id) && str(t.name)),
     feed: (Array.isArray(b.feed) ? b.feed : []).filter(f => f && str(f.date) && str(f.kind) && str(f.theatre) && str(f.title) && f.to && typeof f.to === 'object') }
 }
-export const useBrief = () => useQuery({ queryKey: ['brief'], queryFn: () => get<Brief>('brief.json').then(wholeBrief), refetchInterval: 10 * 60_000, refetchIntervalInBackground: true })
+/* the brief the build wrote into the page (pages.py inline_brief, audit P8): the first paint needs no fetch; it counts as stale at
+   once, so brief.json is still asked for right after and replaces it */
+const inlined: Brief | undefined = (() => { try { const el = document.getElementById('ww-brief'); return el?.textContent ? wholeBrief(JSON.parse(el.textContent)) : undefined } catch { return undefined } })()
+export const useBrief = () => useQuery({ queryKey: ['brief'], queryFn: () => get<Brief>('brief.json').then(wholeBrief), initialData: inlined, initialDataUpdatedAt: inlined ? 0 : undefined, refetchInterval: 10 * 60_000, refetchIntervalInBackground: true })
 export const useTheatre = (id: string) => useQuery({ queryKey: ['theatre', id], queryFn: () => get<Theatre>(`theatres/${id}.json`) })
 export const useSignals = (on = true) => useQuery({ queryKey: ['signals'], queryFn: () => get<Signals>('signals/index.json'), enabled: on })
 export const useLiveMap = (on = true) => useQuery({ queryKey: ['map'], queryFn: () => get<LiveMap>('map/live.json'), refetchInterval: 30 * 60_000, enabled: on })

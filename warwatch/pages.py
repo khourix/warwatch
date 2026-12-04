@@ -78,6 +78,16 @@ def _links_after_base(doc):
     return re.sub(r"<link\b[^>]*>\s*", "", head) + rest[:end] + "\n" + "".join(m.strip() + "\n" for m in moved).rstrip("\n") + rest[end:]
 
 
+def inline_brief(shell, brief):
+    """The run's brief.json written into the page (audit P8), so the board paints without waiting for a fetch; the app still asks
+    for brief.json after the first paint and takes it if it is newer."""
+    blob = json.dumps(brief, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    tag = f'<script id="ww-brief" type="application/json">{blob}</script>\n'
+    if "</head>" not in shell:
+        raise ValueError("the app's index.html has no </head>")
+    return shell.replace("</head>", tag + "</head>", 1)
+
+
 def classic(old, until):
     """The old page, served from classic/: its files load from the root, search engines skip it, and a bar says it is going."""
     day = dt.date.fromisoformat(until)
@@ -129,7 +139,7 @@ def build(site, dist, today=None, until=CLASSIC_UNTIL):
         bases = json.loads(_read(os.path.join(v1, "map", "live.json"))).get("bases") or []
     except (OSError, ValueError):
         bases = []
-    shell = _read(os.path.join(dist, "index.html"))
+    shell = inline_brief(_read(os.path.join(dist, "index.html")), brief)
     old = _read(os.path.join(site, "index.html"))
     if 'id="root"' in old:
         raise ValueError("site/index.html is already the app; run.py must write the old page first")

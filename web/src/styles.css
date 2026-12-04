@@ -68,6 +68,8 @@
 }
 /* phones: the small steps one up (13, 14 and 16 px) */
 @media (max-width: 899px) { :root { --text-2xs: .8125rem; --text-xs: .875rem; --text-sm: 1rem; } }
+/* a wide screen (1800 px and over, audit V7): the type steps up one size, so a wall-sized window does not read as small print */
+@media (min-width: 1800px) { :root { --text-2xs: .8125rem; --text-xs: .875rem; --text-sm: 1rem; --text-md: 1.125rem; --text-lg: 1.375rem; --text-xl: 1.875rem; --text-2xl: 2.75rem; } }
 
 html, body, #root { height: 100%; }
 body { overflow: hidden; overscroll-behavior: none; }
@@ -102,6 +104,9 @@ button { cursor: pointer; }
 @keyframes ww-appear { from { opacity: 0; } to { opacity: .6; } }
 .ww-hold { opacity: .6; animation: ww-appear var(--t-arrive) var(--ease) var(--t-leave) both; }
 /* board rows rise in, 20 ms apart, on first paint only */
+/* a plain fade in, in CSS, for marks that only appear (audit P6: the motion library is kept for what moves and leaves) */
+.ww-fade { animation: ww-fade var(--t-arrive) var(--ease) both; }
+@keyframes ww-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise var(--t-arrive) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 20ms); } /* tokens: a 20 ms stagger between rows, not a duration */
 

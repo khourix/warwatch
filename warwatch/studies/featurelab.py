@@ -28,8 +28,10 @@ least 3 times the false-alarm rate, the exact binomial p is below 0.01, hits com
 lift in that era. It must also not run backwards (lift above 1) in the other era where it can be tested. 12 tests are run, so about
 0.1 would pass by chance at p < 0.01. Failures are reported, not tuned.
 
-  python3 warwatch/featurelab.py        writes docs/FEATURELAB.md
+  python3 warwatch/studies/featurelab.py        writes docs/FEATURELAB.md
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # warwatch/, which holds the modules this study reads (it lives in warwatch/studies/)
 import datetime as dt
 import os
 from collections import defaultdict
@@ -221,7 +223,7 @@ def verdicts(res):
 def write(res):
     V = verdicts(res)
     L_ = ["# Feature lab", "",
-          "Written by `warwatch/featurelab.py`. The features, cuts and pass rule were fixed on 2026-10-09 before any result was seen (see the module docstring). "
+          "Written by `warwatch/studies/featurelab.py`. The features, cuts and pass rule were fixed on 2026-10-09 before any result was seen (see the module docstring). "
           "Nothing was tuned afterward, and nothing here changes the live score or the fitted model.", "",
           "Hit rate: share of buildup onsets where the feature reached its cut in the 30 days before. False-alarm rate: same in windows with no event within 30 days either side. "
           "p is an exact binomial test of the hit count against the false-alarm rate (windows overlap, so it is generous).", "",

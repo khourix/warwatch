@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Base registry for the satellite base watch (docs/BASEWATCH_PLAN.md, B1). Standard library only.
 
-    python3 warwatch/basesites.py build          # data/bases_seed.csv + OpenStreetMap outlines -> data/bases.json, docs/BASES_REVIEW.md
-    python3 warwatch/basesites.py build al_udeid # rebuild named sites only (a plain build skips sites it already has)
-    python3 warwatch/basesites.py add sites.csv  # missile, air-defence and depot sites with no OSM outline: a circle each
+    python3 warwatch/studies/basesites.py build          # data/bases_seed.csv + OpenStreetMap outlines -> data/bases.json, docs/BASES_REVIEW.md
+    python3 warwatch/studies/basesites.py build al_udeid # rebuild named sites only (a plain build skips sites it already has)
+    python3 warwatch/studies/basesites.py add sites.csv  # missile, air-defence and depot sites with no OSM outline: a circle each
 
 For each seed site it asks Overpass for the military or aerodrome outline, the aprons (aeroway=apron) and, for naval
 sites, piers and quays. Hand-drawn shapes in data/bases_manual.geojson (properties: id, part = outline|apron|harbour|pier)
@@ -16,8 +16,8 @@ import os
 import sys
 import time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)   # warwatch/: this study lives in warwatch/studies/ (audit S4)
 import osmsource as O  # noqa: E402  (OpenStreetMap: QLever, Overpass as fallback)
 
 DATA = os.path.join(HERE, "data")
@@ -220,7 +220,7 @@ def copernicus(lat, lon, zoom=14):
 
 def write_review(recs, path=REVIEW):
     lines = ["# Base registry review", "",
-             "Built by `python3 warwatch/basesites.py build` from `warwatch/data/bases_seed.csv` and OpenStreetMap. Check each row against the",
+             "Built by `python3 warwatch/studies/basesites.py build` from `warwatch/data/bases_seed.csv` and OpenStreetMap. Check each row against the",
              "satellite image (link). Where OSM has no aprons, piers or outline, draw them in `warwatch/data/bases_manual.geojson`",
              "(properties `id` and `part` = outline, apron, harbour or pier) and rebuild. Mark the last column when a row is right.", "",
              "| Site | Kind | Outline polygons | Aprons (count, km²) | Piers / harbour | Flags | Image | OK? |", "|---|---|---|---|---|---|---|---|"]

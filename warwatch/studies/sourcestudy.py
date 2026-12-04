@@ -1,14 +1,14 @@
 """New free sources against past events, each to the plan fixed before its data was read.
 
-Same method as warwatch/wikistudy.py and warwatch/indicatorstudy.py: every series is scored day by day as the live build
+Same method as warwatch/studies/wikistudy.py and warwatch/studies/indicatorstudy.py: every series is scored day by day as the live build
 would have scored it (a day's data public the next day), and the highest z in the 30 days before each event is compared
 with the same measure in calm 30-day windows of the same theatre, on the original and the added events separately.
 
-    python3 warwatch/sourcestudy.py pla        Taiwan's daily PLA counts            -> docs/PLASTUDY.md
-    python3 warwatch/sourcestudy.py gdeltwide  wider GDELT event types and dyads    -> docs/GDELTWIDE.md  (docs/GDELTWIDE_PLAN.md)
-    python3 warwatch/sourcestudy.py senkaku    Japan Coast Guard Senkaku counts     -> docs/SENKAKU.md    (docs/SENKAKU_PLAN.md)
-    python3 warwatch/sourcestudy.py metaculus  Metaculus military questions         -> docs/METACULUS.md  (docs/METACULUS_PLAN.md)
-    python3 warwatch/sourcestudy.py fireanom   unusual satellite fires (classified) -> docs/FIREANOM.md   (docs/FIREANOM_PLAN.md)
+    python3 warwatch/studies/sourcestudy.py pla        Taiwan's daily PLA counts            -> docs/PLASTUDY.md
+    python3 warwatch/studies/sourcestudy.py gdeltwide  wider GDELT event types and dyads    -> docs/GDELTWIDE.md  (docs/GDELTWIDE_PLAN.md)
+    python3 warwatch/studies/sourcestudy.py senkaku    Japan Coast Guard Senkaku counts     -> docs/SENKAKU.md    (docs/SENKAKU_PLAN.md)
+    python3 warwatch/studies/sourcestudy.py metaculus  Metaculus military questions         -> docs/METACULUS.md  (docs/METACULUS_PLAN.md)
+    python3 warwatch/studies/sourcestudy.py fireanom   unusual satellite fires (classified) -> docs/FIREANOM.md   (docs/FIREANOM_PLAN.md)
 """
 import csv
 import datetime as dt
@@ -18,7 +18,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import indicatorstudy as S  # noqa: E402
 import stats  # noqa: E402
 import validate as V  # noqa: E402
@@ -107,7 +107,7 @@ def pla():
         if os.path.exists(p):
             res[nm] = test({"taiwan": zdaily(_csv_points(p))})
     write(os.path.join(DOCS, "PLASTUDY.md"), "Taiwan's daily PLA counts against past events",
-          "Written by `warwatch/sourcestudy.py pla`. Daily counts of PLA aircraft and naval vessels around Taiwan from Taiwan's "
+          "Written by `warwatch/studies/sourcestudy.py pla`. Daily counts of PLA aircraft and naval vessels around Taiwan from Taiwan's "
           "Ministry of National Defense (back-filled from August 2022), scored as the live build scores a daily count and tested "
           "on the Taiwan events with the indicator study's method.", res,
           "Too few Taiwan events fall inside the archive to judge either series. The archive starts in August 2022 and the yearly "
@@ -149,7 +149,7 @@ def gdeltwide():
         res[fam] = test(zs, alpha_added=0.05 / len(GW))
     days = sorted({d for v in rows.values() for d in v})
     write(os.path.join(DOCS, "GDELTWIDE.md"), "Wider GDELT event types against past events",
-          f"Written by `warwatch/sourcestudy.py gdeltwide` to the plan fixed before the data was read ([GDELTWIDE_PLAN.md](GDELTWIDE_PLAN.md)). "
+          f"Written by `warwatch/studies/sourcestudy.py gdeltwide` to the plan fixed before the data was read ([GDELTWIDE_PLAN.md](GDELTWIDE_PLAN.md)). "
           f"{len(days)} days of GDELT files, {days[0] if days else '-'} to {days[-1] if days else '-'}. Pass rule: added events p < 0.00625, "
           "original events p < 0.10, AUC above 0.55 on both.", res)
     return res
@@ -161,7 +161,7 @@ def senkaku():
         z = zdaily(_csv_points(os.path.join(DATA, nm + ".csv")))
         res[nm] = test({"taiwan": z, "scs": z}, alpha_added=0.05 / 2)
     write(os.path.join(DOCS, "SENKAKU.md"), "Senkaku vessel counts against past events",
-          "Written by `warwatch/sourcestudy.py senkaku` to the plan fixed before the data was read ([SENKAKU_PLAN.md](SENKAKU_PLAN.md)). "
+          "Written by `warwatch/studies/sourcestudy.py senkaku` to the plan fixed before the data was read ([SENKAKU_PLAN.md](SENKAKU_PLAN.md)). "
           "Daily China Coast Guard vessels around the Senkaku Islands (Japan Coast Guard), parsed by `backfill/senkaku_parse.py` and checked "
           "against each month's printed totals, tested against the Taiwan and South China Sea events. Pass rule: added events p < 0.025, "
           "original events p < 0.10, AUC above 0.55 on both.", res)
@@ -201,7 +201,7 @@ def metaculus():
     res["mc_new"] = test(zs, alpha_added=0.025)
     per = {th: sum(th in q["theatres"].split(";") for q in qs) for th in V.TH}
     write(os.path.join(DOCS, "METACULUS.md"), "Metaculus community forecasts against past events",
-          f"Written by `warwatch/sourcestudy.py metaculus` to the plan fixed before the data was read ([METACULUS_PLAN.md](METACULUS_PLAN.md)). "
+          f"Written by `warwatch/studies/sourcestudy.py metaculus` to the plan fixed before the data was read ([METACULUS_PLAN.md](METACULUS_PLAN.md)). "
           f"{len(qs)} questions match the rule, {sum(1 for q in qs if q['id'] in cp)} with a community history; per theatre: "
           + ", ".join(f"{th} {n}" for th, n in per.items()) + ". Pass rule: added events p < 0.025, original events p < 0.10, AUC above 0.55 on both.", res)
     return res
@@ -227,7 +227,7 @@ def fireanom():
                 zs[th] = z
         res[fam] = test(zs, alpha_added=0.05)
     write(os.path.join(DOCS, "FIREANOM.md"), "Unusual satellite fires against past events",
-          "Written by `warwatch/sourcestudy.py fireanom` to the plan fixed before the counts were read ([FIREANOM_PLAN.md](FIREANOM_PLAN.md)). "
+          "Written by `warwatch/studies/sourcestudy.py fireanom` to the plan fixed before the counts were read ([FIREANOM_PLAN.md](FIREANOM_PLAN.md)). "
           "Daily VIIRS S-NPP detections that `firecls` classes as unusual (`anom` or `hot`), replayed over the 2018–2025 archive with "
           "reference data from earlier years only, scored as the live build scores a daily count and tested against the events of the "
           "theatres each box covers. Pass rule (firms_anom only): added events p < 0.05, original events p < 0.10, AUC above 0.55 on both. "

@@ -12,7 +12,7 @@ import { levelVar, levelWord, short, asset, baseState, shortDate, useBase, emerg
 import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
 import { baseWord, fireWord } from './ground'
 import { reducedMotion as reduced, usePrefs, fmtAlt, fmtSpeed, useDialogFocus } from './settings'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { LAYERS, LAYER_GROUPS, type Layer, type Layers } from './layers'
 import { hoverTheatre, useHoveredTheatre } from './ui'
 // the map's own styles load with the map, not with the first paint
@@ -547,10 +547,10 @@ function LayerPanel({ layers, toggle, count }: { layers: Layers; toggle: (k: Lay
     <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="dialog" className={`inline-flex h-[28px] items-center gap-1.5 rounded-full pl-2 pr-2.5 text-2xs font-medium text-fg transition-colors duration-hover hover:border-line2 ${glass}`}>
       <LayersIcon size={14} aria-hidden />Layers<span className="num font-normal text-fg2">{shownN} of {avail.length}</span>
     </button>
-    <AnimatePresence>{open && <motion.div role="dialog" aria-label="Map layers" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
+    <AnimatePresence>{open && <m.div role="dialog" aria-label="Map layers" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
       className="absolute left-0 top-[34px] z-sticky w-[280px] rounded-r3 border border-line2 bg-s1 p-3 shadow-[var(--shadow)]">
       <LayerList layers={layers} toggle={toggle} count={count} dense />
-    </motion.div>}</AnimatePresence>
+    </m.div>}</AnimatePresence>
   </div>
 }
 
@@ -565,14 +565,14 @@ function LayerSheet({ open, onClose, layers, toggle, count }: { open: boolean; o
   }, [open])
   return (
     <AnimatePresence>
-      {open && <motion.div className="fixed inset-0 z-overlay flex items-end bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.hover }} onClick={onClose}>
-        <motion.div ref={box} role="dialog" aria-modal="true" aria-labelledby="lay-h" onClick={e => e.stopPropagation()} initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} transition={{ duration: T.arrive, ease: EASE }}
+      {open && <m.div className="fixed inset-0 z-overlay flex items-end bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.hover }} onClick={onClose}>
+        <m.div ref={box} role="dialog" aria-modal="true" aria-labelledby="lay-h" onClick={e => e.stopPropagation()} initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} transition={{ duration: T.arrive, ease: EASE }}
           className="w-full rounded-t-r3 border border-b-0 border-line2 bg-s1 px-4 pt-2 shadow-[var(--shadow)]" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
           <div className="flex items-center justify-between"><h2 id="lay-h" className="text-md font-semibold">Map layers</h2>
             <button ref={close} onClick={onClose} aria-label="Close map layers" className="-mr-2 grid h-11 w-11 place-items-center rounded-r2 text-fg2"><X size={17} /></button></div>
           <LayerList layers={layers} toggle={toggle} count={count} />
-        </motion.div>
-      </motion.div>}
+        </m.div>
+      </m.div>}
     </AnimatePresence>
   )
 }

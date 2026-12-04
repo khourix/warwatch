@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { LazyMotion } from 'motion/react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './styles.css'
@@ -16,7 +17,10 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60_000,
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={qc}><PrefsProvider><Boundary what="WarWatch" top><App /></Boundary></PrefsProvider></QueryClientProvider>
+    {/* motion's reduced feature set (audit P6), fetched after the first paint: animate and exit, no layout animation; strict refuses a full motion component */}
+    <LazyMotion features={() => import('./motion-features').then(r => r.default)} strict>
+      <QueryClientProvider client={qc}><PrefsProvider><Boundary what="WarWatch" top><App /></Boundary></PrefsProvider></QueryClientProvider>
+    </LazyMotion>
   </StrictMode>,
 )
 

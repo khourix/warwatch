@@ -12,6 +12,7 @@ from unittest import mock
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))   # the one-off studies (audit S4)
 os.environ.setdefault("WARWATCH_HISTORY", tempfile.mkdtemp())
 import firecls as F  # noqa: E402
 import fireref as R  # noqa: E402

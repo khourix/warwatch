@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import NumberFlow from '@number-flow/react'
 import { GROUPS, short, levelWord, groupTone, feedDetail, fmtZ, fmtChange, shortDate, parseGen, isKey, NOW_WORD, type Brief, type BriefTheatre, type FeedItem, type Route, wholeScore } from './data'
 import { usePrefs, fmtTime } from './settings'
@@ -276,7 +276,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
   const lvSay = level ? levelWord(level).toLowerCase() : 'level not kept for this day'
   const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Build-up ${lvSay}. ${groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? 'lit at that day\'s run' : 'fired this week'}.` : ''}`
   return (
-    <motion.div layout={st ? false : 'position'} transition={{ layout: { duration: T.travel, ease: EASE } }} data-row={t.id}
+    <m.div layout={st ? false : 'position'} transition={{ layout: { duration: T.travel, ease: EASE } }} data-row={t.id}
       className={`group relative border-t border-line transition-colors duration-hover ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`} style={{ ['--i' as string]: i }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}>
       {wash > 0 && !st && <i key={wash} aria-hidden className="ww-wash pointer-events-none absolute inset-0" />}
@@ -295,7 +295,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
         <GroupBars g={groups} />
         {day ? <span /> : <TrendSpark v={t.trend} line={line} />}
         <span className="relative h-1.5 rounded-r1 bg-z0" aria-hidden>
-          <motion.i className="absolute inset-0 origin-left rounded-r1 bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: (score ?? 0) / 100 }} transition={{ duration: st ? 0 : T.travel, ease: EASE, delay: rise ? Math.min(i, 8) * .02 : 0 }} />
+          <m.i className="absolute inset-0 origin-left rounded-r1 bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: (score ?? 0) / 100 }} transition={{ duration: st ? 0 : T.travel, ease: EASE, delay: rise ? Math.min(i, 8) * .02 : 0 }} />
           {line && !day && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
         </span>
         <b className="num text-right text-xs font-medium leading-none text-fg" aria-hidden>{score == null ? '–' : <NumberFlow value={wholeScore(score)} animated={!st} transformTiming={{ duration: MS.arrive, easing: EASE_CSS }} spinTiming={{ duration: MS.arrive, easing: EASE_CSS }} />}</b>
@@ -308,7 +308,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
         className={`tap absolute left-0 top-0 grid h-[28px] w-4 place-items-center pointer-coarse:hidden transition-opacity duration-hover ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}>
         <Pin size={10} strokeWidth={pin ? 2.2 : 1.7} fill={pin ? 'currentColor' : 'none'} aria-hidden />
       </button>
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -331,7 +331,7 @@ export function Switcher({ brief, sel, go, keys = true }: { brief: Brief; sel: s
           <li key={t.id} data-row={t.id} className="border-b border-line">
             <button onClick={e => { markTravel(t.id, e.currentTarget.querySelector('[data-name]')); go({ v: 'theatre', id: t.id }) }} aria-current={on ? 'true' : undefined} onPointerEnter={e => { if (e.pointerType === 'mouse') hoverTheatre(t.id) }} onPointerLeave={() => hoverTheatre(null)}
               className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}>
-              {on && <motion.i layoutId="switcher" className="absolute inset-y-0 left-0 w-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} aria-hidden />}
+              {on && <m.i layoutId="switcher" className="absolute inset-y-0 left-0 w-[2px] bg-sel" transition={{ duration: T.leave, ease: EASE }} aria-hidden />}
               <span className="grid place-items-center"><NowMark now={rp ? null : t.now} word={false} /></span>
               <span className="flex min-w-0 flex-wrap items-center gap-x-1.5"><span className={`text-xs leading-tight [overflow-wrap:break-word] ${on ? 'font-medium text-fg' : 'text-fg'}`}>{short(t.name)}</span>
                 {wires > 0 && <i className="h-1.5 w-1.5 shrink-0 rounded-full bg-z2" title={`${wires} ${wires === 1 ? 'tripwire' : 'tripwires'}`} />}
@@ -434,7 +434,7 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
           {week.map(d => { const i = days.indexOf(d), n = perDay.get(d) || 0, on = d === shown; return (
             <span key={d} className="flex flex-col items-center gap-1">
               <span className={`num text-2xs leading-none ${on ? 'text-fg' : 'text-fg3'}`} aria-hidden>{n}</span>
-              <span className="flex h-7 w-full items-end"><motion.i className={`block h-full w-full origin-bottom rounded-r1 ${on ? 'bg-sel' : 'bg-line2'}`} initial={false} animate={{ scaleY: Math.max(3, (n / mx) * 28) / 28 }} transition={{ duration: T.arrive, ease: EASE }} /></span>
+              <span className="flex h-7 w-full items-end"><m.i className={`block h-full w-full origin-bottom rounded-r1 ${on ? 'bg-sel' : 'bg-line2'}`} initial={false} animate={{ scaleY: Math.max(3, (n / mx) * 28) / 28 }} transition={{ duration: T.arrive, ease: EASE }} /></span>
               <span className={`whitespace-nowrap text-2xs leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`} aria-hidden>{i === 29 ? 'Today' : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
             </span>) })}
         </div>

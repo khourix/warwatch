@@ -1,6 +1,6 @@
 # Timing study: test plan (fixed before any result)
 
-Written 2026-10-11, before any candidate below was run. The study code is `warwatch/timingstudy.py`; the results go to `docs/TIMINGSTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
+Written 2026-10-11, before any candidate below was run. The study code is `warwatch/studies/timingstudy.py`; the results go to `docs/TIMINGSTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
 
 ## Question
 

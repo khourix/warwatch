@@ -2,8 +2,8 @@
 """Feature and methodology study: can the data WarWatch holds be turned into features, or the method changed, so the 30-day
 probability rises more reliably before past events than the published model does? Plan fixed in advance: docs/FEATURESTUDY_PLAN.md.
 
-    python3 warwatch/featurestudy.py           # every candidate on both event lists -> docs/FEATURESTUDY.md, backtest/featurestudy*.csv
-    python3 warwatch/featurestudy.py --quick   # one ridge strength per candidate (lambda 3), for checking the code
+    python3 warwatch/studies/featurestudy.py           # every candidate on both event lists -> docs/FEATURESTUDY.md, backtest/featurestudy*.csv
+    python3 warwatch/studies/featurestudy.py --quick   # one ridge strength per candidate (lambda 3), for checking the code
 
 Reuses validate.py for the panel, labels, fit, shrink and gates, so the baseline is the published model, scored the same way. Nothing
 here writes model_weights.json, events.csv or MODEL.md. Needs numpy, pandas, scipy and scikit-learn.
@@ -19,8 +19,8 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)   # warwatch/: this study lives in warwatch/studies/ (audit S4)
 import leadstudy as L  # noqa: E402
 import sources as S  # noqa: E402
 import validate as V  # noqa: E402
@@ -540,7 +540,7 @@ def fmt(x, f="{:+.4f}"):
 
 def write_report(tables, Vd, combo, E, prof, ev_cur, ev_ext, res):
     L_ = ["# Feature and methodology study", "",
-          "Written by `warwatch/featurestudy.py` to the plan fixed in advance in [FEATURESTUDY_PLAN.md](FEATURESTUDY_PLAN.md). Everything is out of sample: "
+          "Written by `warwatch/studies/featurestudy.py` to the plan fixed in advance in [FEATURESTUDY_PLAN.md](FEATURESTUDY_PLAN.md). Everything is out of sample: "
           "each test year 2021 to 2026 is scored by a model fitted on earlier years only (30-day embargo), with the shrink toward the base rate fitted on earlier test years only. "
           "Nothing here changes the live page, `model_weights.json` or `events.csv`.", "",
           f"Event lists: current {len(ev_cur)} events (`events.csv`); extended {len(ev_ext)} (`events.csv` plus the {int(ev_ext.added.sum())} in `events_added.csv`).", ""]

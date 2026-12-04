@@ -14,8 +14,8 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backfill"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "backfill"))
 import indicatorstudy as S  # noqa: E402
 import sourcestudy as Q  # noqa: E402
 import stats  # noqa: E402
@@ -146,7 +146,7 @@ def benchmark(srcs, until):
 def write(A, B, BM):
     f = lambda x, s: "n/a" if x != x else format(x, s)      # noqa: E731
     L = ["# Outside forecasts against past events", "",
-         "Written by `warwatch/outsidestudy.py` to the plan fixed before the data was read ([OUTSIDE_PLAN.md](OUTSIDE_PLAN.md)). "
+         "Written by `warwatch/studies/outsidestudy.py` to the plan fixed before the data was read ([OUTSIDE_PLAN.md](OUTSIDE_PLAN.md)). "
          "ConflictForecast: the full-model probability of armed conflict, or of any violence, in the next 3 months, for each theatre the highest among its countries, "
          "public from the first day of the month after its vintage. VIEWS: the probability of 25 or more state-based deaths in the first forecast month, same lag.", "",
          "## Test B: the probability itself, the day before each event, against calm days", "",

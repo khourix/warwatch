@@ -20,7 +20,7 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import catalog  # noqa: E402
 import validate as V  # noqa: E402
 
@@ -143,7 +143,7 @@ def write(R, E, on):
     rep = R[(R.p_orig < 0.05) & (R.p_added < 0.05)]
     sig = R[R.q_all < 0.10]
     L = ["# Which indicators rose before events", "",
-         "Written by `warwatch/indicatorstudy.py`. No model and no tuning: each tracked series is scored day by day as the live build "
+         "Written by `warwatch/studies/indicatorstudy.py`. No model and no tuning: each tracked series is scored day by day as the live build "
          "scores it, turned to the warning direction, and pooled into its family. For each event the highest z in the 30 days before it is "
          f"compared with the same measure in calm 30-day windows of the same theatre. Events from 2019 on, after merging any within 30 days "
          f"of an earlier one in the same theatre: {n_ev} ({n_ev - n_add} from `events.csv`, {n_add} from `events_added.csv`). A family is "

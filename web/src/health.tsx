@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBackCloses } from './pane'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { useRecord, parseGen, type Brief, type Route } from './data'
 import { usePrefs, fmtTime } from './settings'
 import { fmtAsOf } from './ui'
@@ -60,7 +60,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div ref={panel} tabIndex={-1} role="dialog" aria-label="Data health" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
+          <m.div ref={panel} tabIndex={-1} role="dialog" aria-label="Data health" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
             className={`z-overlay flex flex-col overflow-hidden rounded-r3 border border-line2 bg-s1 text-left shadow-[var(--shadow)] outline-none ${phone ? 'fixed inset-x-2 top-[60px] max-h-[74dvh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[420px]'}`}>
             <div className="shrink-0 border-b border-line px-4 py-3">
               <h2 className="text-sm font-medium text-fg">Data health</h2>
@@ -85,7 +85,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
               </section>
             </div>
             <div className="shrink-0 border-t border-line px-4 py-2.5 text-xs"><button onClick={() => { setOpen(false); go({ v: 'record' }); requestAnimationFrame(() => document.getElementById('rec-health')?.scrollIntoView({ block: 'start' })) }} className="lnk">Data health on the Record page</button></div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

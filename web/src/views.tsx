@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { ArrowLeft, ChevronRight, Info, Pin } from 'lucide-react'
 import { useFollow } from './follow'
 import { useReplay } from './replay'
@@ -253,7 +253,7 @@ function Reading({ t, active, today = false, sure }: { t: Theatre; active: boole
         <p className="text-right text-2xs leading-snug text-fg2">{say}<br /><span className="num text-fg3">{ch == null ? '' : `${fmtChange(ch)} over 7 days`}</span></p>
       </div>
       <div className={`relative ${line ? 'mb-5' : 'mb-2'} ${line && E != null ? 'mt-6' : 'mt-3'} h-2 rounded-r1 bg-z0`} aria-hidden>
-        {s != null && <motion.i className="absolute inset-0 origin-left rounded-r1 bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: Math.max(s, 1.2) / 100 }} transition={{ duration: T.travel, ease: EASE }} />}
+        {s != null && <m.i className="absolute inset-0 origin-left rounded-r1 bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: Math.max(s, 1.2) / 100 }} transition={{ duration: T.travel, ease: EASE }} />}
         {line && ticks.map(([x, l], i) => <i key={l} className="absolute -bottom-[3px] -top-[3px] w-px bg-fg3" style={{ left: `${x}%` }}><em className={`absolute left-0 ${i === 1 && E != null ? '-top-[14px]' : 'top-[15px]'} -translate-x-1/2 whitespace-nowrap text-2xs not-italic leading-none text-fg3`}>{l}</em></i>)}
       </div>
       {line && <p className="sr-only">{ticks.map(x => x[1]).join(', ')}.</p>}

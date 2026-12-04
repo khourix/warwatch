@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { Command } from 'cmdk'
 import { Globe, Activity, ClipboardCheck, Sun, SlidersHorizontal, Search, Satellite, BookOpen, Link2, History, CornerDownLeft, Monitor, MapPin, Newspaper, RefreshCw } from 'lucide-react'
 import { useSignals, short, baseState, fmtZ, levelWord, wholeScore, type Brief, type LiveMap, type Route } from './data'
@@ -110,8 +110,8 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-overlay grid place-items-start justify-center bg-black/50 px-3 pt-[10vh] max-[899px]:p-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.hover }} onClick={() => setOpen(false)}>
-          <motion.div ref={box} role="dialog" aria-modal="true" aria-label="Search and go to" initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }} onClick={e => e.stopPropagation()}
+        <m.div className="fixed inset-0 z-overlay grid place-items-start justify-center bg-black/50 px-3 pt-[10vh] max-[899px]:p-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.hover }} onClick={() => setOpen(false)}>
+          <m.div ref={box} role="dialog" aria-modal="true" aria-label="Search and go to" initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.leave, ease: EASE }} onClick={e => e.stopPropagation()}
             className="w-[min(640px,calc(100vw-24px))] overflow-hidden rounded-r3 border border-line2 bg-s1 shadow-[var(--shadow)] max-[899px]:h-[100dvh] max-[899px]:w-screen max-[899px]:rounded-none max-[899px]:border-0">
             <Command label="Search WarWatch" loop shouldFilter={false} value={sel} onValueChange={setSel}>
               <div className="flex items-center gap-2.5 border-b border-line px-4">
@@ -161,8 +161,8 @@ export default function CommandMenu({ open, setOpen, go, toggleTheme, openSettin
                 <span><kbd className="font-mono">↑</kbd> <kbd className="font-mono">↓</kbd> to move</span><span className="inline-flex items-center gap-1"><CornerDownLeft size={11} /> to open</span><span><kbd className="font-mono">esc</kbd> to close</span>
               </div>
             </Command>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   )

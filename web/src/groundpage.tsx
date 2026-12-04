@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { Flame, MapPin } from 'lucide-react'
 import { focusOnMap } from './sat'
 import { asset, shortDate, short, heatColour, routeHref, useLiveMap, type Brief, type LiveMap, type Route, type MapBase, type MapFire, type LonLat } from './data'
-import { Failed, Explain, Shape, Lnk, Door } from './ui'
+import { Failed, Explain, Shape, Lnk, Door, Opening } from './ui'
 import { usePrefs, fmtDist } from './settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
 import { StatusFilter, ContactSheet, Segs, Pager, usePager, useArrowKeys, takeIntent } from './pane'
@@ -47,6 +47,10 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
   useArrowKeys(!phone && tab === 'bases' && order.length > 1, () => step(-1), () => step(1))
   const ths = useMemo(() => brief.theatres.map(t => [t.id, short(t.name), bases.filter(b => b.theatres.includes(t.id)).length] as const).filter(x => x[2] > 0), [brief, bases])
   const nChecks = useMemo(() => new Set((live?.fires || []).filter(x => x.images?.a).map(x => x.images!.a)).size, [live])
+  /* the opening (audit B4): what the ground shows today, worked out from map/live.json; the per-tab notes fold under it */
+  const seen = bases.filter(b => b.thumb && b.state !== 'nodata').length, nCh = bases.filter(b => CHANGED.includes(b.state)).length
+  const opening = live && <Opening sentence={`${plural(bases.length, 'base is', 'bases are')} watched on satellite radar and ${seen} have a recent picture; ${nCh ? `${plural(nCh, 'base', 'bases')} changed at the last pass` : 'none changed at the last pass'}, and ${plural(nChecks, 'heat report was', 'heat reports were')} checked on Sentinel-2.`}
+    how={<>Sentinel-1 radar passes most bases every two to three days, and a pass is compared with the base's own usual: a ring marks a base that changed. Heat from NASA VIIRS that looked unusual is checked on a Sentinel-2 picture for burnt ground. Chokepoints lists what the map data holds near each strait. A picture is evidence to look at, not a verdict.</>} />
   const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num font-normal">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num font-normal">{nChecks}</span></>]]} />
   const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 pointer-coarse:h-11 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-xs text-fg">
     <option value="all">All theatres</option>{ths.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
@@ -87,6 +91,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
         {tabs}
         {tab === 'bases' && <span className="ml-auto">{select}</span>}
       </div>
+      {opening && <div className="mb-3">{opening}</div>}
       {body}
       <Door to={{ v: 'record' }} go={go} label="Record" sub="How WarWatch has done: the model's test and what it cannot see" />
     </div>
@@ -96,9 +101,9 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Ground</h1>
         {tabs}
-        {!phone && <p className="min-w-0 text-xs text-fg2">{tab === 'bases' ? 'Sentinel-1 radar passes most bases every two to three days.' : tab === 'heat' ? 'Unusual heat checked on a Sentinel-2 picture.' : `What the map data holds near each strait.`}</p>}
         {tab === 'bases' && <span className="ml-auto">{select}</span>}
       </div>
+      {opening && <div className="-mt-1 mb-3 shrink-0">{opening}</div>}
       {body}
     </div>
   )
