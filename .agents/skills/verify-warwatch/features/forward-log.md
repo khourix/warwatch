@@ -20,7 +20,7 @@ Preconditions:
 
 - **Chain.** `forward-chain` runs `model.forward_verify` on the three files and prints their row counts.
 - **Untouched.** `no-writes` requires `forward/` byte-for-byte unchanged after the run.
-- **Page.** `links-rendered` renders `#record` in headless Chrome.
+- **Page.** `app-smoke` opens `/record/` at laptop and phone size in both themes.
 - **By hand.** Run `python3 -c "import sys; sys.path.insert(0,'warwatch'); import model; print(model.forward_verify()[:2])"`. It prints `(True, None)`.
 
 ## Gotchas

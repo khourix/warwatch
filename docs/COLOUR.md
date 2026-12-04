@@ -1,6 +1,8 @@
 # Colour
 
-The tokens live in `warwatch/page.html` (`:root`). The look is "night ops": cool neutrals that step back, so the few warm marks stand out. There are three rules.
+> Historical: this describes the old page (`warwatch/page.html`), retired on 7 Dec 2026. The app's tokens live in `web/src/styles.css` (`:root`).
+
+The tokens lived in `warwatch/page.html` (`:root`). The look is "night ops": cool neutrals that step back, so the few warm marks stand out. There are three rules.
 
 1. **Warm means unusual, and nothing else.** One warm scale carries every measure: amber, then orange, then red. Grey and near-white are the calm state and context.
 2. **Cyan means you can click it, or you picked it.** Links, the selected tab, focus rings and buttons. Cyan never carries data.

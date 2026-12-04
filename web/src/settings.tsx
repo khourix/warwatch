@@ -145,10 +145,6 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
               <div className="min-w-[180px] flex-1"><span className="block text-sm text-fg">Wall</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">Watch in large type for a spare screen, updating itself. Escape leaves it.</span></div>
               <a href={new URL('wall/', ROOT).href} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onClose(); go({ v: 'wall' }) }} className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-xs">Open</a>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
-              <div className="min-w-[180px] flex-1"><span className="block text-sm text-fg">Classic page</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">The old dashboard stays available until 7 Dec 2026.</span></div>
-              <a href={new URL('classic/', ROOT).href} className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-xs">Open</a>
-            </div>
             <div className="border-t border-line py-3">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="min-w-[180px] flex-1"><span className="block text-sm text-fg">What this browser remembers</span><span className="mt-0.5 block text-2xs leading-normal text-fg2">These settings, the theatres you follow and whether to notify, the map layers, your last visit, the read marks on the bell and recent searches. They stay in this browser and are never sent anywhere.</span></div>

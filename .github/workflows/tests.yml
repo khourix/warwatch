@@ -5,7 +5,7 @@ name: tests
 on:
   push:
     branches: [main]
-    paths: ["warwatch/**/*.py", "warwatch/page.html", "web/**", ".github/workflows/tests.yml"]
+    paths: ["warwatch/**/*.py", "web/**", ".github/workflows/tests.yml"]
   pull_request:
   schedule:
     - cron: "23 5 * * *"

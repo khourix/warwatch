@@ -11,8 +11,9 @@ domains move together; since the Phase 2 model they are set from a fitted, valid
 for the design, the verified data routes and the limits.
 
 - Runs on GitHub Actions every 6 hours, standard-library Python, no database.
-- `python3 warwatch/run.py --out site/index.html` builds the page;
-  `--demo buildup` shows a synthetic scenario.
+- `python3 warwatch/run.py --out site/index.html` builds the data (`site/data/v1/`, the feed);
+  `--demo buildup` uses a synthetic scenario. The page is the app in `web/`: `npm run build` there, then
+  `python3 warwatch/pages.py site web/dist` writes it at every address.
 - Tests: `python3 warwatch/tests/test_warwatch.py`.
 - Keys (all free) go in Settings > Secrets and variables > Actions:
   `CENSUS_API_KEY`, `SAM_API_KEY`, `FRED_API_KEY`. Never commit a key.
