@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { useBackCloses } from './pane'
-import { m, AnimatePresence } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { Popover, usePopover } from './popover'
 import { useRecord, parseGen, type Brief, type Route } from './data'
 import { usePrefs, fmtTime } from './settings'
 import { fmtAsOf } from './ui'
-import { EASE, T } from './motion'
 
 /* Data health in view: the top bar's readout says how old the data is and how many sources reported a problem; opening it lists
    the signals scoring, collecting and failed, each source's problem and how often each source updates. Read from brief.health
@@ -30,20 +28,8 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
   const { prefs } = usePrefs()
   const age = useAge(brief), late = age > lateAfter(brief)
   const sources = brief.health?.sources || []
-  const [open, setOpen] = useState(false)
-  useBackCloses(open, () => setOpen(false))   // Back closes the readout first (proposal 26)
-  const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null)
+  const pop = usePopover(), { open, setOpen, box, btn } = pop   // Back closes the readout first (proposal 26)
   const rec = useRecord(open)
-  useEffect(() => {
-    if (!open) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); setOpen(false); btn.current?.focus() } }
-    const c = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    /* a non-modal panel: it closes when the focus moves out of it (Tab past its last link), as on a tap elsewhere */
-    const out = (e: FocusEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    addEventListener('keydown', k, true); addEventListener('pointerdown', c); document.addEventListener('focusin', out)
-    requestAnimationFrame(() => panel.current?.focus())
-    return () => { removeEventListener('keydown', k, true); removeEventListener('pointerdown', c); document.removeEventListener('focusin', out) }
-  }, [open])
   const at = parseGen(brief.generated)
   const say = `Data updated ${fmtTime(at, prefs.tz)}, ${ageWords(age)}${late ? ', later than expected' : ''}.${sources.length ? ` ${sources.length} ${sources.length === 1 ? 'source' : 'sources'} reported a problem.` : ''} Show data health.`
   const trouble = late || sources.length > 0
@@ -58,10 +44,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
         {phone ? <span className="num whitespace-nowrap" aria-hidden>{ageShort(age)}</span>
           : <span className="num" aria-hidden>Updated {fmtTime(at, prefs.tz)}{late && <b className="font-medium text-fg">, {ageShort(age)} old</b>}{sources.length ? <span className="text-fg2"> · {sources.length} <span className="max-[1279px]:hidden">{sources.length === 1 ? 'source' : 'sources'} reported a problem</span><span className="min-[1280px]:hidden">{sources.length === 1 ? 'problem' : 'problems'}</span></span> : null}</span>}
       </button>
-      <AnimatePresence>
-        {open && (
-          <m.div ref={panel} tabIndex={-1} role="dialog" aria-label="Data health" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
-            className={`z-overlay flex flex-col overflow-hidden rounded-r3 border border-line2 bg-s1 text-left shadow-[var(--shadow)] outline-none ${phone ? 'fixed inset-x-2 top-[60px] max-h-[74dvh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[420px]'}`}>
+      <Popover open={open} label="Data health" phone={phone} width={420} dismiss={pop} focusOut focusPanel>
             <div className="shrink-0 border-b border-line px-4 py-3">
               <h2 className="text-sm font-medium text-fg">Data health</h2>
               <p className="mt-0.5 text-2xs leading-normal text-fg2">This run was built {fmtAsOf(brief.generated, prefs.tz)}, {ageWords(age)}. A new run is due every {brief.health?.everyMinutes ?? EVERY} minutes{late ? ', so this data is later than it should be' : ''}.</p>
@@ -85,9 +68,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
               </section>
             </div>
             <div className="shrink-0 border-t border-line px-4 py-2.5 text-xs"><button onClick={() => { setOpen(false); go({ v: 'record' }); requestAnimationFrame(() => document.getElementById('rec-health')?.scrollIntoView({ block: 'start' })) }} className="lnk">Data health on the Record page</button></div>
-          </m.div>
-        )}
-      </AnimatePresence>
+      </Popover>
     </div>
   )
 }

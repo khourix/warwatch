@@ -3,9 +3,9 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type 
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useBase, asset, baseState, shortDate, short, emergency,
   type Brief, type LiveMap, type Route, type BasePart, type BaseFile, type Pic, type MapBase, type Theatre, type AirKey, type MapAirport } from './data'
-import { Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape, Door } from './ui'
+import { Tabs, Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape, Door } from './ui'
 import { Crumbs, Tile } from './views'
-import { Pager, Keys, Segs, usePager, useArrowKeys, useGrow, More } from './pane'
+import { Pager, Keys, usePager, useArrowKeys, useGrow, More } from './pane'
 import { NotFound } from './notfound'
 
 /* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
@@ -95,7 +95,7 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
       <span className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3" style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}>{b.thumb ? <img src={asset(b.thumb)} alt="" loading="lazy" className="h-full w-full object-cover transition-opacity duration-hover group-hover:opacity-80" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="grid h-full place-items-center"><Satellite size={16} className="text-fg3" aria-hidden /></span>}</span>
       <span className="mt-1 block text-2xs font-medium leading-tight text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{b.name.split(',')[0]}</span>
       <span className="mt-0.5 flex items-center justify-between gap-1.5 text-2xs text-fg3"><span className="flex min-w-0 items-center gap-1.5">{<i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark || 'var(--fg3)' }} />}<span className={`truncate ${mark ? 'text-fg2' : ''}`} title={baseWord(b.state, b.part)}>{baseWord(b.state, b.part)}</span></span>
-        <span aria-hidden className="shrink-0 max-[520px]:hidden"><Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} fill={false} /></span></span>
+        <span aria-hidden className="shrink-0 max-[520px]:hidden"><Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} variant="line" /></span></span>
     </Lnk>
   )
 }
@@ -237,17 +237,12 @@ function BaseLite({ b, crumbs }: { b: MapBase; crumbs: ReactNode }) {
       <BaseHead name={b.name} state={b.state} part={b.part} kind={b.kind} side={b.side} why={b.why} />
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 px-5 pb-3">
         {b.thumb ? <div className="aspect-square overflow-hidden rounded-r2 bg-black"><img loading="lazy" decoding="async" src={asset(b.thumb)} alt={`Latest radar image of ${b.name}`} className="block h-full w-full object-cover" /></div> : <span />}
-        {b.radar.length > 1 && <Tile title="Radar on each pass" aside="band is the usual range"><RadarSpark v={b.radar} mark={baseMark(b.state)} /></Tile>}
+        {b.radar.length > 1 && <Tile title="Radar on each pass" aside="band is the usual range"><Spark v={b.radar} w="fill" h={60} variant="line" band={[-1, 1]} dot={baseMark(b.state) || 'var(--fg)'} label={`Radar reading against this base's usual on the last ${b.radar.length} passes; latest ${b.radar[b.radar.length - 1]?.toFixed(1)} standard deviations`} /></Tile>}
       </div>
       <p className="px-5 pb-3 text-2xs text-fg3">A change on radar is a reason to look, not proof. Coordinates {coords(b.ll)}.</p>
     </div>
   )
 }
-function RadarSpark({ v, mark }: { v: number[]; mark?: string }) {
-  const [ref, w] = useWidth<HTMLDivElement>()
-  return <div ref={ref} role="img" aria-label={`Radar reading against this base's usual on the last ${v.length} passes; latest ${v[v.length - 1]?.toFixed(1)} standard deviations`} style={{ height: 60 }}>{w > 0 && <Spark v={v} w={w} h={60} stroke="var(--fg2)" band={[-1, 1]} dot={mark || 'var(--fg)'} fill={false} />}</div>
-}
-
 function BaseFull({ b, mb, crumbs, th, thName, go, phone, next }: { b: BaseFile; mb?: MapBase; crumbs: ReactNode; th?: string; thName: string | null; go: Go; phone: boolean; next?: MapBase }) {
   const main = Math.max(0, b.parts.findIndex(p => p.part === b.mainPart))
   const [sel, setSel] = useState(main)
@@ -268,7 +263,7 @@ function BaseFull({ b, mb, crumbs, th, thName, go, phone, next }: { b: BaseFile;
     </ul>
   const picture = <div className="flex min-h-0 min-w-0 flex-col">
     <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
-      {radarPair && optPair ? <Segs size="sm" label="Kind of image" value={showOpt ? 'opt' : 'radar'} onChange={k => setOptical(k === 'opt')} items={[['radar', 'Radar'], ['opt', 'Optical']]} /> : <span />}
+      {radarPair && optPair ? <Tabs variant="seg" size="sm" label="Kind of image" value={showOpt ? 'opt' : 'radar'} onChange={k => setOptical(k === 'opt')} tabs={[['radar', 'Radar'], ['opt', 'Optical']]} /> : <span />}
       <span className="min-w-0 text-right text-2xs text-fg3">{!showOpt && p ? <>{PART_TITLE[p.part] || p.what} {p.where} · </> : null}drag to compare</span>
     </div>
     {pair ? <Compare before={pair[0]} after={pair[1]} what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'} name={b.name.split(',')[0]} className={`min-h-0 ${phone ? '[&>img:first-child]:aspect-[16/10]' : '[&>img:first-child]:aspect-square'} [&>img:first-child]:object-cover`} />
@@ -277,7 +272,7 @@ function BaseFull({ b, mb, crumbs, th, thName, go, phone, next }: { b: BaseFile;
     {!phone && parts}
     {!phone && caveat}
   </div>
-  const pass = p ? <PassTile p={p} hot={hot} /> : b.radar.length > 1 && <Tile title="Radar on each pass" aside="band is the usual range"><RadarSpark v={b.radar} mark={baseMark(b.state)} /></Tile>
+  const pass = p ? <PassTile p={p} hot={hot} /> : b.radar.length > 1 && <Tile title="Radar on each pass" aside="band is the usual range"><Spark v={b.radar} w="fill" h={60} variant="line" band={[-1, 1]} dot={baseMark(b.state) || 'var(--fg)'} label={`Radar reading against this base's usual on the last ${b.radar.length} passes; latest ${b.radar[b.radar.length - 1]?.toFixed(1)} standard deviations`} /></Tile>
   const why = <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
     {(b.about || b.note) && <Tile title="Why it is watched"><p className="text-xs leading-normal text-fg2">{b.about || plainDates(b.note!)}</p></Tile>}
     <div className="grid gap-1.5">

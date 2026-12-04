@@ -1,6 +1,7 @@
 import { gradeAll, gradeClass, GRADE_WORD, GRADE_SAYS } from './grade'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useBackCloses } from './pane'
+import { Popover, usePopover } from './popover'
 import * as maplibregl from 'maplibre-gl'
 import { Protocol, PMTiles } from 'pmtiles'
 import { X, Layers as LayersIcon, Flame, Plane, Ship, TriangleAlert, Satellite, ExternalLink, ImageIcon, Maximize2, PlaneLanding, Radar, Anchor, Plus, Minus, Scan, Map as MapIcon, Globe, Newspaper } from 'lucide-react'
@@ -533,24 +534,15 @@ function LayerList({ layers, toggle, count, dense = false }: { layers: Layers; t
 
 /* the desktop layer panel: one button that opens the grouped switches; Escape or a click outside closes it */
 function LayerPanel({ layers, toggle, count }: { layers: Layers; toggle: (k: Layer) => void; count: Record<Layer, number> }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }
-    const c = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
-    addEventListener('keydown', k, true); addEventListener('pointerdown', c, true)
-    return () => { removeEventListener('keydown', k, true); removeEventListener('pointerdown', c, true) }
-  }, [open])
+  const pop = usePopover()
   const avail = LAYERS.filter(([k]) => count[k] > 0), shownN = avail.filter(([k]) => layers[k]).length
-  return <div ref={box} className="relative">
-    <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="dialog" className={`inline-flex h-[28px] items-center gap-1.5 rounded-full pl-2 pr-2.5 text-2xs font-medium text-fg transition-colors duration-hover hover:border-line2 ${glass}`}>
+  return <div ref={pop.box} className="relative">
+    <button ref={pop.btn} onClick={pop.toggle} aria-expanded={pop.open} aria-haspopup="dialog" className={`inline-flex h-[28px] items-center gap-1.5 rounded-full pl-2 pr-2.5 text-2xs font-medium text-fg transition-colors duration-hover hover:border-line2 ${glass}`}>
       <LayersIcon size={14} aria-hidden />Layers<span className="num font-normal text-fg2">{shownN} of {avail.length}</span>
     </button>
-    <AnimatePresence>{open && <m.div role="dialog" aria-label="Map layers" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
-      className="absolute left-0 top-[34px] z-sticky w-[280px] rounded-r3 border border-line2 bg-s1 p-3 shadow-[var(--shadow)]">
+    <Popover open={pop.open} label="Map layers" side="left" width={280} dismiss={pop} className="!top-[34px] !z-sticky !overflow-visible p-3">
       <LayerList layers={layers} toggle={toggle} count={count} dense />
-    </m.div>}</AnimatePresence>
+    </Popover>
   </div>
 }
 

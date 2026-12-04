@@ -6,6 +6,7 @@ import { levelVar, levelWord, zColor, routeHref, shortDate, parseGen, NOW_WORD, 
 import { term, type TermKey } from './glossary'
 import { usePrefs, fmtTime } from './settings'
 import { EASE, T } from './motion'
+import { Popover } from './popover'
 
 export function Mark({ size = 22, live = true }: { size?: number; live?: boolean }) {
   // The trace-W: a reading that dips, rises and dips again, ending in the live dot (a CSS pulse, so reduced motion stops it).
@@ -44,19 +45,39 @@ export function LevelChip({ level, size = 'sm' }: { level: Level; size?: 'sm' | 
   )
 }
 
-export function Spark({ v, w = 96, h = 24, stroke = 'var(--fg2)', fill = true, band, dot }: { v: (number | null)[]; w?: number; h?: number; stroke?: string; fill?: boolean; band?: [number, number]; dot?: string }) {
+/* The one sparkline (audit D2). Variants:
+   area  (default) a line over a faint fill, ending in a dot;
+   line  the same without the fill;
+   trend the board's 30-day reading: a thinner, quieter line on a 0..60+ scale, the Watch line (50) dotted, drawn in once.
+   w='fill' measures its box and draws at that width. band shades a usual range; rule draws a dotted reference value. */
+type SparkProps = { v: (number | null)[]; w?: number | 'fill'; h?: number; variant?: 'area' | 'line' | 'trend'; stroke?: string; band?: [number, number]; dot?: string; rule?: number | false; label?: string }
+export function Spark(p: SparkProps) {
+  if (p.w === 'fill') return <FillSpark {...p} />
+  return <SparkSvg {...p} w={p.w ?? 96} />
+}
+function FillSpark(p: SparkProps) {
+  const [ref, w] = useWidth<HTMLSpanElement>(), h = p.h ?? 24
+  return <span ref={ref} role={p.label ? 'img' : undefined} aria-label={p.label} className="block w-full" style={{ height: h }}>{w > 0 && <SparkSvg {...p} label={undefined} w={w} />}</span>
+}
+function SparkSvg({ v, w, h = 24, variant = 'area', stroke, band, dot, rule, label }: SparkProps & { w: number }) {
+  const trend = variant === 'trend'
   const xs = v.map((x, i) => [i, x] as const).filter(([, x]) => x != null) as [number, number][]
-  if (xs.length < 2) return <svg width={w} height={h} />
-  const lo = Math.min(...xs.map(p => p[1]), band?.[0] ?? Infinity), hi = Math.max(...xs.map(p => p[1]), band?.[1] ?? -Infinity), r = hi - lo || 1
-  const X = (i: number) => (i / (v.length - 1)) * (w - 4) + 2, Y = (y: number) => h - 3 - ((y - lo) / r) * (h - 6)
+  if (xs.length < 2) return <span className="block" style={{ width: w, height: h }} aria-hidden />
+  const ref = rule === false ? undefined : rule ?? (trend ? 50 : undefined)
+  const vals = xs.map(p => p[1])
+  const lo = trend ? 0 : Math.min(...vals, band?.[0] ?? Infinity, ref ?? Infinity)
+  const hi = trend ? Math.max(60, ...vals) : Math.max(...vals, band?.[1] ?? -Infinity, ref ?? -Infinity), r = hi - lo || 1
+  const pad = trend ? 1.5 : 3
+  const X = (i: number) => (i / Math.max(1, v.length - 1)) * (w - 4) + 2, Y = (y: number) => h - pad - ((y - lo) / r) * (h - 2 * pad)
   const d = xs.map(([i, y], k) => `${k ? 'L' : 'M'}${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join('')
-  const lastP = xs[xs.length - 1]
+  const last = xs[xs.length - 1], ink = stroke ?? (trend ? 'var(--fg3)' : 'var(--fg2)')
   return (
-    <svg width={w} height={h} className="overflow-visible" aria-hidden>
+    <svg width={w} height={h} className="block overflow-visible" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {band && <rect x={0} width={w} y={Y(band[1])} height={Math.max(1, Y(band[0]) - Y(band[1]))} fill="var(--line)" />}
-      {fill && <path d={`${d}L${X(lastP[0])},${h}L${X(xs[0][0])},${h}Z`} fill={stroke} opacity={.1} />}
-      <path d={d} fill="none" stroke={stroke} strokeWidth={1.4} strokeLinejoin="round" />
-      <circle cx={X(lastP[0])} cy={Y(lastP[1])} r={dot ? 2.4 : 2.2} fill={dot || stroke} />
+      {ref != null && <line x1={0} x2={w} y1={Y(ref)} y2={Y(ref)} stroke="var(--line2)" strokeDasharray="1.5 2.5" />}
+      {variant === 'area' && <path d={`${d}L${X(last[0])},${h}L${X(xs[0][0])},${h}Z`} fill={ink} opacity={.1} />}
+      <path d={d} fill="none" stroke={ink} strokeWidth={trend ? 1.2 : 1.4} strokeLinejoin="round" className={trend ? 'ww-draw' : undefined} pathLength={trend ? 1 : undefined} />
+      <circle cx={X(last[0])} cy={Y(last[1])} r={trend ? 1.9 : dot ? 2.4 : 2.2} fill={dot || (trend ? 'var(--fg2)' : ink)} />
     </svg>
   )
 }
@@ -79,28 +100,44 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   )
 }
 
-/* Tabs: arrow keys, Home and End move between them (and choose, as the panels are cheap); only the chosen tab is in the tab order.
-   Give panel to name the tabpanel the tabs control (render it with tabPanel()). */
-export function Tabs({ tabs, value, onChange, id, panel, sticky, label }: { tabs: [string, string, number?][]; value: string; onChange: (v: string) => void; id: string; panel?: boolean; sticky?: boolean; label?: string }) {
+/* The one tab bar (audit D2), in three variants:
+   line  page and dossier tabs: a tablist with an underline; arrow keys, Home and End move between them (and choose, as the panels
+         are cheap); only the chosen tab is in the tab order. Give panel to name the tabpanel they control (render it with tabPanel()).
+   seg   a segmented switch for a view or an order: a group of pressed buttons in a bordered box.
+   chip  the same as seg, drawn as round chips (inside a popover).
+   A tab is [key, label, count?]. */
+export function Tabs<K extends string>({ tabs, value, onChange, label, variant = 'line', id, panel, sticky, size = 'md', className = '' }: { tabs: readonly (readonly [K, ReactNode, number?])[]; value: K; onChange: (v: K) => void; label: string; variant?: 'line' | 'seg' | 'chip'; id?: string; panel?: boolean; sticky?: boolean; size?: 'sm' | 'md'; className?: string }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const [auto] = useState(() => `tb${++tabsN}`), tid = id ?? auto
+  const count = (n?: number, on?: boolean) => n != null && <span className={`num ml-1.5 font-mono text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>{n}</span>
+  if (variant !== 'line') {
+    const chip = variant === 'chip'
+    return (
+      <span role="group" aria-label={label} className={chip ? `flex gap-0.5 overflow-x-auto text-2xs ${className}` : `inline-flex shrink-0 rounded-r2 border border-edge p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`}>
+        {tabs.map(([k, l, n]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
+          className={`tap relative shrink-0 whitespace-nowrap ${chip ? 'rounded-full px-2 py-1' : `rounded-r2 ${size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1'}`} transition-colors duration-hover ${value === k ? `bg-sel text-selink ${chip ? '' : 'font-medium'}` : 'text-fg2 hover:text-fg'}`}>{l}{count(n, value === k)}</button>)}
+      </span>
+    )
+  }
   const key = (e: KeyboardEvent, i: number) => {
     const n = tabs.length, to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null
     if (to == null) return
     e.preventDefault(); onChange(tabs[to][0]); refs.current[to]?.focus()
   }
   return (
-    <div role="tablist" aria-label={label} className={`flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] ${sticky ? 'sticky top-[var(--stick,0px)] z-raised border-b border-line bg-s1' : ''}`}>
-      {tabs.map(([k, label, n], i) => (
-        <button key={k} ref={el => { refs.current[i] = el }} role="tab" id={`${id}-tab-${k}`} aria-selected={value === k} aria-controls={panel ? `${id}-panel` : undefined} tabIndex={value === k ? 0 : -1}
+    <div role="tablist" aria-label={label} className={`flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] ${sticky ? 'sticky top-[var(--stick,0px)] z-raised border-b border-line bg-s1' : ''} ${className}`}>
+      {tabs.map(([k, l, n], i) => (
+        <button key={k} ref={el => { refs.current[i] = el }} role="tab" id={`${tid}-tab-${k}`} aria-selected={value === k} aria-controls={panel ? `${tid}-panel` : undefined} tabIndex={value === k ? 0 : -1}
           onClick={() => onChange(k)} onKeyDown={e => key(e, i)}
           className={`relative shrink-0 px-2.5 pb-2.5 pt-2 text-sm max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}>
-          {label}{n != null && <span className="num ml-1.5 font-mono text-2xs text-fg3">{n}</span>}
-          {value === k && <m.i layoutId={'tab-' + id} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" transition={{ duration: T.leave, ease: EASE }} />}
+          {l}{count(n)}
+          {value === k && <i className="ww-fade absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" />}
         </button>
       ))}
     </div>
   )
 }
+let tabsN = 0
 export const tabPanel = (id: string, value: string) => ({ role: 'tabpanel', id: `${id}-panel`, 'aria-labelledby': `${id}-tab-${value}` } as const)
 
 /* the width of a box, kept as it resizes, so a chart draws at its real size (text in it stays the size it says) */
@@ -211,7 +248,7 @@ export function Opening({ sentence, how, className = '' }: { sentence: ReactNode
 export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asOf?: string; children?: ReactNode; className?: string }) {
   const t = term(k), { prefs } = usePrefs()
   const [id] = useState(() => `xp-${++explainN}`)
-  const btn = useRef<HTMLButtonElement>(null), tip = useRef<HTMLSpanElement>(null)
+  const btn = useRef<HTMLButtonElement>(null), tip = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState(false), [pinned, setPinned] = useState(false)
   const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null)
   const open = hover || pinned
@@ -246,7 +283,7 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
     <span id={id} hidden>{t.says} {t.from}{when ? ` Updated ${when}.` : ''}</span>
     {open && sheet && createPortal(
       <m.div role="dialog" aria-label={t.term} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: T.arrive, ease: EASE }}
-        onPointerDown={e => e.preventDefault()} ref={tip as unknown as React.Ref<HTMLDivElement>}
+        onPointerDown={e => e.preventDefault()} ref={tip}
         className="fixed inset-x-0 bottom-0 z-top rounded-t-r3 border-t border-line2 bg-s2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-left text-sm leading-normal text-fg2 shadow-[var(--shadow)]">
         <div className="flex items-start justify-between gap-3"><b className="pt-2 text-md font-semibold text-fg">{t.term}</b>
           <button type="button" onClick={() => { setPinned(false); setHover(false) }} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-edge text-fg" aria-label="Close">✕</button></div>
@@ -255,11 +292,8 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
         <a href={routeHref({ v: 'glossary', term: k })} onClick={e => { e.preventDefault(); setPinned(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
           className="lnk mt-2.5 inline-flex min-h-11 items-center text-sm">In the glossary</a>
       </m.div>, document.body)}
-    {open && !sheet && createPortal(
-      <m.span ref={tip} aria-hidden initial={{ opacity: 0, y: pos?.up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: T.hover, ease: EASE }}
-        onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
-        className="fixed z-top block w-[min(300px,calc(100vw-32px))] rounded-r2 border border-line2 bg-s2 px-3 py-2.5 text-left text-xs font-normal not-italic leading-normal tracking-normal text-fg2 shadow-[var(--shadow)]"
-        style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
+    <Popover variant="card" open={open && !sheet} label={t.term} panelRef={tip} up={pos?.up} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
+      className="font-normal not-italic tracking-normal" style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
         <b className="block font-sans font-medium text-fg">{t.term}</b>
         <span className="mt-0.5 block font-sans">{t.says}</span>
         <span className="mt-1 block font-sans">{t.from}</span>
@@ -268,7 +302,7 @@ export function Explain({ k, asOf, children, className = '' }: { k: TermKey; asO
         <a href={routeHref({ v: 'glossary', term: k })} tabIndex={-1} onMouseDown={e => e.preventDefault()}
           onClick={e => { e.preventDefault(); setPinned(false); setHover(false); history.pushState(null, '', routeHref({ v: 'glossary', term: k })); dispatchEvent(new PopStateEvent('popstate')) }}
           className="lnk mt-1.5 block font-sans text-2xs">In the glossary</a>
-      </m.span>, document.body)}
+    </Popover>
   </>
 }
 /* "13 Nov, 15:14 UTC" for a run time, "2 Nov" for a day */

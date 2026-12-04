@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useBackCloses } from './pane'
-import { m, AnimatePresence } from 'motion/react'
+import { useMemo, useState } from 'react'
+import { Popover, usePopover } from './popover'
+import { Tabs } from './ui'
 import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp } from 'lucide-react'
 import { ago, daysBetween, parseGen, feedDetail, isKey, type Brief, type FeedItem, type LiveMap, type Route } from './data'
 import { toRoute } from './views'
-import { EASE, T } from './motion'
 
 /* The bell: the week's changes from the same stream as What changed (contract.tier), newest first, with live alerts on top
    (emergency squawks, incidents at sea). Only key changes and live alerts from the last 48 hours that have not been opened count on
@@ -38,20 +37,11 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
   const now = parseGen(brief.generated)
   const all = useMemo(() => notes(brief, live), [brief, live])
   const [read, setRead] = useState(load)
-  const [open, setOpen] = useState(false)
-  useBackCloses(open, () => setOpen(false))   // Back closes the list first (proposal 26)
+  const pop = usePopover(), { open, setOpen, box } = pop   // Back closes the list first (proposal 26)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Key')
-  const box = useRef<HTMLDivElement>(null)
   const fresh = (n: Note) => n.live || daysBetween(now, n.date) <= 1
   const unread = all.filter(n => n.key && fresh(n) && !read.has(n.id)).length
   const markAll = () => { const s = new Set(read); all.forEach(n => s.add(n.id)); setRead(s); save(s) }
-  useEffect(() => {
-    if (!open) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }
-    const c = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    addEventListener('keydown', k, true); addEventListener('pointerdown', c)
-    return () => { removeEventListener('keydown', k, true); removeEventListener('pointerdown', c) }
-  }, [open])
   const tabs = TABS
   const list = all.filter(n => tab === 'All' || n.key)
   const name = (id: string) => brief.theatres.find(t => t.id === id)?.name || ''
@@ -63,17 +53,13 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
         <Bell size={phone ? 16 : 15} />
         {unread > 0 && <span className="num absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-sel px-1 text-2xs font-semibold leading-none text-selink">{unread > 99 ? '99+' : unread}</span>}
       </button>
-      <AnimatePresence>
-        {open && (
-          <m.div role="dialog" aria-label="What changed" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: T.hover, ease: EASE }}
-            className={`z-overlay flex flex-col overflow-hidden rounded-r3 border border-line2 bg-panel shadow-[var(--shadow)] ${phone ? 'fixed inset-x-2 top-[60px] max-h-[72vh]' : 'absolute right-0 top-10 max-h-[min(640px,calc(100vh-90px))] w-[440px]'}`}>
+      <Popover open={open} label="What changed" phone={phone} width={440} dismiss={pop}>
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
               <div><div className="text-sm font-medium">What changed</div><div className="text-2xs text-fg3">This week, newest first. The badge counts new key changes only.</div></div>
               {unread > 0 ? <button onClick={markAll} className="shrink-0 text-2xs lnk">Mark all as read</button> : <span className="shrink-0 text-2xs text-fg3">All read</span>}
             </div>
-            <div className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-line px-3 py-2 text-2xs">
-              {tabs.map(t => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`shrink-0 rounded-full px-2 py-1 ${tab === t ? 'bg-sel text-selink' : 'text-fg2 hover:text-fg'}`}>
-                {t} <span className={`num ${tab === t ? 'text-selink/75' : 'text-fg3'}`}>{t === 'All' ? all.length : all.filter(n => n.key).length}</span></button>)}
+            <div className="shrink-0 border-b border-line px-3 py-2">
+              <Tabs variant="chip" label="Show" value={tab} onChange={setTab} tabs={tabs.map(t => [t, t, t === 'All' ? all.length : all.filter(n => n.key).length] as const)} />
             </div>
             <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-2">
               {list.length === 0 && <p className="px-4 py-6 text-xs text-fg3">{tab === 'Key' ? 'No key change this week: no tripwire, build-up change, base changed on two passes or raised advice.' : 'Nothing new this week: no tripwire, base change, unusual fire, official step or live alert.'}</p>}
@@ -94,9 +80,7 @@ export function NotificationBell({ brief, live, go, phone = false, onOpen }: { b
                 </ul>
               </div>)}
             </div>
-          </m.div>
-        )}
-      </AnimatePresence>
+      </Popover>
     </div>
   )
 }

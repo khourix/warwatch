@@ -5,7 +5,7 @@ import { useRecord, useTheatre, useSignals, gatesSentence, gatesPassed, wireName
   type Brief, type Route, type Forward, type PastEvent, type RecordFile } from './data'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door, Opening } from './ui'
 import { recordLine } from './views'
-import { ScoreTile, Segs, Slide, useDirection, takeIntent, useGrow, More, JumpChips, pinTop } from './pane'
+import { ScoreTile, Slide, useDirection, takeIntent, useGrow, More, JumpChips, pinTop } from './pane'
 import { VList } from './vlist'
 import { usePrefs, fmtTime } from './settings'
 import { StatusBar, statusRows } from './health'
@@ -94,7 +94,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
         <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Record</h1>
         {!phone && <Opening sentence={opening} how={how} />}
       </div>
-      {phone && <Segs label="Show" value={cards ? 'card' : 'more'} onChange={k => setCards(k === 'card')} items={[['card', 'Scorecard'], ['more', 'The detail']]} className="mt-2.5 w-full" />}
+      {phone && <Tabs variant="seg" label="Show" value={cards ? 'card' : 'more'} onChange={k => setCards(k === 'card')} tabs={[['card', 'Scorecard'], ['more', 'The detail']]} className="mt-2.5 w-full" />}
       {(!phone || cards) && <div className={`mt-3 grid shrink-0 gap-2.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>}
       {(!phone || !cards) && <>
         <div className="mt-3 shrink-0 border-b border-line">

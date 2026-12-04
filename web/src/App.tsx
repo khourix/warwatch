@@ -11,9 +11,9 @@ import { ReplayProvider, replayWords, replayHead } from './replay'
 import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
-import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from './ui'
+import { Tabs, Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from './ui'
 import { NotFound } from './notfound'
-import { Segs, CoachMark, EASE, T, useBackCloses, overlayStack, JumpChips } from './pane'
+import { CoachMark, EASE, T, useBackCloses, overlayStack, JumpChips } from './pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from './layers'
 import { useQueryClient } from '@tanstack/react-query'
 import { useBrief, useLiveMap, currentRoute, legacyHash, hashIsLegacy, routeHref, parseGen, shortDate, ROOT, type Brief, type Route } from './data'
@@ -430,7 +430,7 @@ function Shell({ brief }: { brief: Brief }) {
             <aside aria-label={dossier ? 'Theatres' : 'Dispatch and theatres'} className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-line bg-s1">
               {dossier ? roomy && (route.v === 'base' ? <BaseList id={route.id} brief={brief} live={live} go={go} /> : <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre'} />)
                 : <>{dispatch}
-                  {!roomy && <div className="shrink-0 px-4 pb-1"><Segs label="Show" value={side === 'days' ? 'theatres' : side} onChange={setSide} items={[['theatres', 'Theatres'], ['changes', 'What changed']]} className="w-full" /></div>}
+                  {!roomy && <div className="shrink-0 px-4 pb-1"><Tabs variant="seg" label="Show" value={side === 'days' ? 'theatres' : side} onChange={setSide} tabs={[['theatres', 'Theatres'], ['changes', 'What changed']]} className="w-full" /></div>}
                   <div className="flex min-h-0 flex-1 flex-col border-t border-line">{roomy || side !== 'changes' ? board : feed}</div></>}
             </aside>
             <div className="relative min-h-0 min-w-0 overflow-hidden" style={{ ['--time-h' as string]: `${TIME_H + 4}px` }}>

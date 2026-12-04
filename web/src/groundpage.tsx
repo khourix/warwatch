@@ -2,10 +2,10 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { Flame, MapPin } from 'lucide-react'
 import { focusOnMap } from './sat'
 import { asset, shortDate, short, heatColour, routeHref, useLiveMap, type Brief, type LiveMap, type Route, type MapBase, type MapFire, type LonLat } from './data'
-import { Failed, Explain, Shape, Lnk, Door, Opening } from './ui'
+import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening } from './ui'
 import { usePrefs, fmtDist } from './settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
-import { StatusFilter, ContactSheet, Segs, Pager, usePager, useArrowKeys, takeIntent } from './pane'
+import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, takeIntent } from './pane'
 
 /* Ground: every watched base as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
    holds near each sea chokepoint. Everything here reads map/live.json. */
@@ -51,7 +51,7 @@ export function GroundView({ brief, live, go, phone = false }: { brief: Brief; l
   const seen = bases.filter(b => b.thumb && b.state !== 'nodata').length, nCh = bases.filter(b => CHANGED.includes(b.state)).length
   const opening = live && <Opening sentence={`${plural(bases.length, 'base is', 'bases are')} watched on satellite radar and ${seen} have a recent picture; ${nCh ? `${plural(nCh, 'base', 'bases')} changed at the last pass` : 'none changed at the last pass'}, and ${plural(nChecks, 'heat report was', 'heat reports were')} checked on Sentinel-2.`}
     how={<>Sentinel-1 radar passes most bases every two to three days, and a pass is compared with the base's own usual: a ring marks a base that changed. Heat from NASA VIIRS that looked unusual is checked on a Sentinel-2 picture for burnt ground. Chokepoints lists what the map data holds near each strait. A picture is evidence to look at, not a verdict.</>} />
-  const tabs = <Segs label="Ground" value={tab} onChange={setTab} items={[['bases', <>Bases <span className="num font-normal">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num font-normal">{nChecks}</span></>]]} />
+  const tabs = <Tabs variant="seg" label="Ground" value={tab} onChange={setTab} tabs={[['bases', <>Bases <span className="num font-normal">{bases.length}</span></>], ['chokepoints', <>Chokepoints <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span></>], ['heat', <>Heat <span className="num font-normal">{nChecks}</span></>]]} />
   const select = <select value={th} onChange={e => setTh(e.target.value)} aria-label="Theatre" className="h-8 pointer-coarse:h-11 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-xs text-fg">
     <option value="all">All theatres</option>{ths.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
   const curB = order.find(b => b.id === cur)

@@ -2,8 +2,8 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 import { Search, ExternalLink, X } from 'lucide-react'
 import { GROUPS, useSignals, useSeries, useBuildup, fmtZ, shortDate, short, groupTone, stepFixed, routeHref, wireName,
   signalsPhrase, type Brief, type Route, type Signal, type Group, type Buildup, type SeriesFile } from './data'
-import { Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door, Opening } from './ui'
-import { Drawer, Keys, Segs, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from './pane'
+import { Tabs, Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door, Opening } from './ui'
+import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from './pane'
 import { VList } from './vlist'
 import { NotFound } from './notfound'
 import { Crumbs, zMark } from './views'
@@ -117,7 +117,7 @@ export function SignalsView({ th, open: openId, brief, go, phone = false }: { th
   const counts: [number, string][] = [[all.length, 'public signals'], [sc, 'scored today'], [stT, 'strong in the theatres'], [stG, 'strong worldwide']]
   const filter = <label data-filter className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"><Search size={14} className="shrink-0 text-fg3" aria-hidden />
     <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filter by name, source or theatre" aria-label="Filter signals by name, source or theatre" className="w-full bg-transparent text-sm outline-none placeholder:text-fg3" /></label>
-  const onlySegs = <Segs label="Show" value={only} onChange={setOnly} items={ONLY} />
+  const onlySegs = <Tabs variant="seg" label="Show" value={only} onChange={setOnly} tabs={ONLY} />
   const matrix = <Matrix all={all} pending={sq.isPending} brief={brief} t={t} g={g} pick={pick} />
   const lst = only === 'wires' ? <WireWeek brief={brief} t={t} go={go} phone={phone} /> : <SignalList list={list} total={all.length} pending={sq.isPending} brief={brief} g={g} setG={pickG} t={t} clearT={() => go({ v: 'signals' })} sel={open?.id} select={setSel} phone={phone} />
   const drawer = <Drawer open={!!open} onClose={close} label="The selected signal" width={phone ? '100%' : 'min(520px, 40vw)'}>
@@ -448,7 +448,7 @@ function SignalList({ list, total, pending, brief, g, setG, t, clearT, sel, sele
                 <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere]">{s.label}</span>
                 <span className="mt-0.5 block truncate text-2xs leading-tight text-fg3">{where(brief, s.theatre)} · {s.group}{s.sub ? ` · ${s.sub}` : ''}{s.untested ? ' · not tested' : ''}{!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}</span>
               </span>
-              {!phone && <Spark v={s.spark} w={80} h={20} stroke="var(--fg3)" dot={zMark(z)} fill={false} />}
+              {!phone && <Spark v={s.spark} w={80} h={20} stroke="var(--fg3)" dot={zMark(z)} variant="line" />}
               <ZBar z={z} />
             </button>
           </div>) }} />)}
@@ -589,10 +589,9 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
 
 /* when the series file is missing: the recent readings the list carries */
 function RecentOnly({ s }: { s: Signal }) {
-  const [ref, w] = useWidth<HTMLDivElement>()
   const k = s.spark.length
   return <div>
-    <div ref={ref} role="img" aria-label={`The last ${k} readings of ${s.label}`} style={{ height: 60 }}>{w > 0 && <Spark v={s.spark} w={w} h={60} stroke="var(--fg)" dot={zMark(s.z) === 'var(--fg2)' ? 'var(--fg)' : zMark(s.z)} fill={false} />}</div>
+    <Spark v={s.spark} w="fill" h={60} stroke="var(--fg)" dot={zMark(s.z) === 'var(--fg2)' ? 'var(--fg)' : zMark(s.z)} variant="line" label={`The last ${k} readings of ${s.label}`} />
     <p className="mt-1.5 text-2xs text-fg3">The last {k} readings. The full history is not in this data run.</p>
   </div>
 }

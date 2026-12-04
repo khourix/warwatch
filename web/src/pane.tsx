@@ -215,16 +215,6 @@ export function ContactSheet({ groups, picked, onPick, size = 26 }: { groups: { 
   )
 }
 
-/* ---------------------------------------------------------------- Segmented switch */
-export function Segs<K extends string>({ items, value, onChange, label, className = '', size = 'md' }: { items: [K, ReactNode][]; value: K; onChange: (k: K) => void; label: string; className?: string; size?: 'sm' | 'md' }) {
-  return (
-    <span role="group" aria-label={label} className={`inline-flex shrink-0 rounded-r2 border border-edge p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`}>
-      {items.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
-        className={`tap relative whitespace-nowrap rounded-r2 ${size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1'} transition-colors duration-hover ${value === k ? 'bg-sel font-medium text-selink' : 'text-fg2 hover:text-fg'}`}>{l}</button>)}
-    </span>
-  )
-}
-
 /* ---------------------------------------------------------------- tab panes that slide */
 /* Content moves 24 px in the direction of the tab you picked; the pane keeps its height, so nothing below it jumps */
 export function useDirection(value: string, order: string[]) {

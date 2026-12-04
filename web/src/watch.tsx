@@ -5,11 +5,11 @@ import { GROUPS, short, levelWord, groupTone, feedDetail, fmtZ, fmtChange, short
 import { usePrefs, fmtTime } from './settings'
 import { toRoute } from './views'
 import { feedKey, type Since } from './since'
-import { Explain, NowMark, hoverTheatre, useHoveredTheatre } from './ui'
+import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre } from './ui'
 import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft } from 'lucide-react'
 import { useFollow } from './follow'
 import { useReplay, minusDays, WINDOW, isWave, type Replay, type DayTheatre } from './replay'
-import { Keys, Segs, leaveIntent, useArrowKeys, markTravel, EASE as E2, T } from './pane'
+import { Keys, leaveIntent, useArrowKeys, markTravel, EASE as E2, T } from './pane'
 import { EASE_CSS, MS } from './motion'
 
 /* World: the dispatch, the theatre board, what changed, and the 30-day timeline under the map. Everything here is written
@@ -197,7 +197,7 @@ export function Board({ brief, sel, go, order, setOrder, keys = true, limit, flo
     <section aria-label="Theatres" data-tour="board" className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1.5 pt-2.5">
         <h2 className="text-sm font-semibold tracking-tight">Theatres{rp && <span className="font-normal text-fg2"> {shortDate(rp.day)}</span>}</h2>
-        <Segs size="sm" label="Order of the board" value={order} onChange={setOrder} items={[['closest', rp ? 'By level' : 'Closest to Watch'], ['region', 'By region']]} />
+        <Tabs variant="seg" size="sm" label="Order of the board" value={order} onChange={setOrder} tabs={[['closest', rp ? 'By level' : 'Closest to Watch'], ['region', 'By region']]} />
       </div>
       {/* the column heads, on the row's own grid (BOARD_COLS), so each head sits over its column */}
       {/* the phone's top eight (limit) leave out the heads and the foot: the Guide's live row names each part */}
@@ -241,23 +241,6 @@ export function GroupBars({ g, className = '' }: { g: Partial<Record<string, num
 }
 const levelText = (l: string) => l === 'Critical' ? 'var(--crit)' : l === 'Elevated' ? 'var(--z3-text)' : l === 'Watch' ? 'var(--z2-text)' : 'var(--fg3)'
 
-/* the reading over the last 30 days on one row: a thin line with the Watch line dotted, ending in a dot */
-export function TrendSpark({ v, w = 50, h = 16, line = true }: { v?: (number | null)[]; w?: number; h?: number; line?: boolean }) {
-  const pts = (v || []).map((y, i) => [i, y] as const).filter((p): p is readonly [number, number] => p[1] != null)
-  if (pts.length < 2) return <span className="block" style={{ width: w, height: h }} aria-hidden />
-  const n = (v || []).length, hi = Math.max(60, ...pts.map(p => p[1]))
-  const X = (i: number) => 1 + (i / Math.max(1, n - 1)) * (w - 3), Y = (y: number) => h - 1.5 - (y / hi) * (h - 3)
-  const d = pts.map(([i, y], k) => `${k ? 'L' : 'M'}${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join('')
-  const last = pts[pts.length - 1]
-  return (
-    <svg width={w} height={h} className="block overflow-visible" aria-hidden>
-      {line && <line x1={0} x2={w} y1={Y(50)} y2={Y(50)} stroke="var(--line2)" strokeDasharray="1.5 2.5" />}
-      <path d={d} fill="none" stroke="var(--fg3)" strokeWidth={1.2} strokeLinejoin="round" className="ww-draw" pathLength={1} />
-      <circle cx={X(last[0])} cy={Y(last[1])} r={1.9} fill="var(--fg2)" />
-    </svg>
-  )
-}
-
 /* a row: the theatre (opens its dossier) and its follow pin, shown on hover beside the name. Replaying (day), the level, bars and
    tripwire count are that day's, and the reading and its change are left empty because they are not kept per day. A reading that
    changes while the page is open (a new run) rolls to its new value and the row washes once in ivory. Rows slide to a new rank. */
@@ -293,7 +276,7 @@ export function BoardRow({ t, i, rise, on, at, line, go, day }: { t: BriefTheatr
           {!level && <span className="shrink-0 text-2xs text-fg3">not kept</span>}
         </span>
         <GroupBars g={groups} />
-        {day ? <span /> : <TrendSpark v={t.trend} line={line} />}
+        {day ? <span /> : <Spark v={t.trend || []} w={50} h={16} variant="trend" rule={line ? 50 : false} />}
         <span className="relative h-1.5 rounded-r1 bg-z0" aria-hidden>
           <m.i className="absolute inset-0 origin-left rounded-r1 bg-fg2" initial={{ scaleX: 0 }} animate={{ scaleX: (score ?? 0) / 100 }} transition={{ duration: st ? 0 : T.travel, ease: EASE, delay: rise ? Math.min(i, 8) * .02 : 0 }} />
           {line && !day && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
@@ -425,7 +408,7 @@ export function Feed({ brief, day, setDay, kind, setKind, go, since, dismiss, ne
     <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
       <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
         <h2 className="text-sm font-semibold leading-6 tracking-tight">What changed</h2>
-        <Segs size="sm" label="Show" value={kind} onChange={setKind} items={[['key', <>Key <span className="num font-normal">{nKey}</span></>], ['all', <>All <span className="num font-normal">{scope.length}</span></>]]} />
+        <Tabs variant="seg" size="sm" label="Show" value={kind} onChange={setKind} tabs={[['key', <>Key <span className="num font-normal">{nKey}</span></>], ['all', <>All <span className="num font-normal">{scope.length}</span></>]]} />
       </div>
       {block && since && dismiss && setNewOnly && <SinceBlock since={since} dismiss={dismiss} newOnly={only} setNewOnly={v => { setDay(null); setNewOnly(v) }} className="mx-4 mb-1 mt-1" />}
       {!only && <>

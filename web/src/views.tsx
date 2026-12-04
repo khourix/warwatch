@@ -474,7 +474,7 @@ function SignalRow({ s, go }: { s: Signal; go: Go }) {
     <Lnk to={{ v: 'signal', id: s.id }} go={go} className="group grid min-h-[47px] grid-cols-[minmax(0,1fr)_72px_64px_40px] items-center gap-2.5 py-1">
       <span className="min-w-0"><span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere] group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">{s.label}</span>
         <span className="block text-2xs text-fg3">{s.group} · {s.sub}{s.lagging ? ' · confirms' : ''}{s.stale ? ' · last good copy' : ''}</span></span>
-      <Spark v={s.spark} w={72} h={22} stroke="var(--fg3)" dot={zMark(z)} fill={false} />
+      <Spark v={s.spark} w={72} h={22} stroke="var(--fg3)" dot={zMark(z)} variant="line" />
       <span className="relative h-1 rounded-full bg-z0" aria-hidden><i className="absolute inset-y-0 w-px bg-fg3" style={{ left: '50%' }} />{z != null && <i className="absolute inset-y-0 rounded-full" style={{ background: zMark(z), left: z < 0 ? `${50 - w}%` : '50%', width: `${w}%` }} />}</span>
       <span className="num text-right text-2xs font-medium text-fg">{fmtZ(z)}</span>
     </Lnk>
@@ -496,7 +496,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
   const track = <EventTrack events={t.events} through={brief.eventsThrough} />
   const risk = hs.length > 1 && <section className="shrink-0 rounded-r3 border border-line bg-s2 px-3.5 pb-2.5 pt-2.5">
     <div className="mb-1.5 flex items-baseline justify-between gap-3"><h2 className="eyebrow"><Explain k="standing">Standing risk</Explain>, since {shortDate(rows[0][0])}</h2><span className="num text-2xs text-fg2"><b className="font-medium text-fg">{last[1].toFixed(2)}×</b> usual, today</span></div>
-    <span role="img" aria-label={`Standing risk since ${shortDate(rows[0][0])}, from ${hs[0]} to ${last[1]} times the usual chance.`} className="block"><SizedSpark v={hs} h={phone ? 40 : 52} /></span>
+    <span role="img" aria-label={`Standing risk since ${shortDate(rows[0][0])}, from ${hs[0]} to ${last[1]} times the usual chance.`} className="block"><Spark v={hs} w="fill" h={phone ? 40 : 52} variant="line" /></span>
     <p className="mt-1.5 text-2xs leading-normal text-fg3">{on ? "The model's 30-day chance here, divided by its usual chance. The model has passed its checks and sets the level." : `The shadow model's 30-day chance here, divided by its usual chance. ${brief.model.gates?.pass || brief.model.active ? 'It does not set the level for this theatre.' : 'It has not passed its tests and does not set the level.'}`}</p>
   </section>
   const list = <section className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2 px-3.5 pt-2">
@@ -557,8 +557,3 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
   )
 }
 
-/* a sparkline that fills its box: measured once, then drawn at that width */
-function SizedSpark({ v, h }: { v: number[]; h: number }) {
-  const [ref, w] = useWidth<HTMLSpanElement>()
-  return <span ref={ref} className="block w-full" style={{ height: h }}>{w > 0 && <Spark v={v} w={w} h={h} stroke="var(--fg2)" fill={false} />}</span>
-}
