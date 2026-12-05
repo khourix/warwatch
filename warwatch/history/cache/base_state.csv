@@ -1,6 +1,6 @@
 site,state,dates,last_radar,last_optical,z,part,note,parts
 al_udeid,nodata,,2026-11-24,2026-11-29,0.45,apron,,apron:nodata:0.45::52:50:36:55;ground:nodata:0.32::570:563:548:576
-al_dhafra,nodata,,2026-11-05,2026-11-28,0.45,apron,,apron:nodata:0.45::33:32:30:37;ground:nodata:0.00::472:474:450:496
+al_dhafra,nodata,,2026-11-08,2026-11-28,0.67,apron,,apron:nodata:0.67::39:35:28:44;ground:nodata:0.73::438:418:196:435
 prince_sultan,nodata,,2026-10-14,2026-12-04,1.35,apron,,apron:nodata:1.35::44:38:33:44
 ali_al_salem,nodata,,2026-11-22,2026-11-27,0.67,apron,,apron:nodata:0.67::20:19:18:21;ground:nodata:-0.71::258:268:254:279
 muwaffaq_salti,nodata,,2026-11-23,2026-11-29,-0.67,apron,,apron:nodata:-0.67::4:5:3:7;ground:nodata:0.26::180:178:168:192
@@ -10,7 +10,7 @@ akrotiri,nodata,,2026-11-19,2026-11-25,0.84,apron,,apron:nodata:0.84::18:16:13:1
 incirlik,nodata,,2026-11-08,2026-11-30,2.02,apron,,apron:nodata:2.02::12:8:5:12;ground:nodata:-2.68::209:270:229:285
 lemonnier,nodata,,2026-11-22,2026-11-30,-0.67,apron,,apron:nodata:-0.67::2:3:2:4;harbour:nodata:0.00::3:3:2:3;ground:nodata:0.67::30:29:27:33
 souda,nodata,,2026-11-22,2026-11-25,0.65,apron,,apron:nodata:0.65::32:31:29:34;harbour:nodata:1.00::1:0:0:1;ground:nodata:-0.87::61:66:57:77
-nevatim,nodata,,2026-11-08,2026-11-30,-1.01,apron,,apron:nodata:-1.01::16:19:16:21;ground:nodata:2.35::285:256:247:277
+nevatim,nodata,,2026-11-09,2026-11-30,-0.67,apron,,apron:nodata:-0.67::9:10:9:13;ground:nodata:1.94::219:197:182:223
 ramon,nodata,,2026-11-22,2026-11-30,-0.50,apron,,apron:nodata:-0.50::0:1:0:1
 hatzerim,nodata,,2026-11-04,2026-11-30,-0.67,apron,,apron:nodata:-0.67::2:3:2:4;ground:nodata:-0.93::210:244:202:257
 bandar_abbas,nodata,,2026-11-24,2026-11-28,-0.50,apron,,apron:nodata:-0.50::0:1:0:2;harbour:nodata:1.12::35:33:30:35;ground:nodata:-0.34::33:34:30:40
@@ -109,7 +109,7 @@ tartus,nodata,,2026-11-22,2026-11-30,0.67,harbour,,harbour:nodata:0.67::15:14:11
 erbil,nodata,,2026-11-02,2026-12-03,0.00,apron,,apron:nodata:0.00::22:22:21:28;ground:nodata:-3.24::243:291:262:311
 tel_nof,nodata,,2026-11-22,2026-11-30,-1.24,apron,,apron:nodata:-1.24::36:42:36:46;ground:nodata:-0.53::146:150:143:169
 ramat_david,nodata,,2026-11-22,2026-11-30,1.00,apron,,apron:nodata:1.00::1:0:0:2;ground:nodata:-1.12::102:114:104:125
-palmachim,nodata,,2026-11-08,2026-11-30,0.00,apron,,apron:nodata:0.00::0:0:0:0;ground:nodata:3.57::241:205:191:227
+palmachim,nodata,,2026-11-09,2026-11-30,0.00,apron,,apron:nodata:0.00::0:0:0:1;ground:nodata:2.62::338:289:267:308
 haifa_naval,nodata,,2026-11-22,2026-11-30,0.47,harbour,,harbour:nodata:0.47::84:81:73:89;ground:nodata:0.67::13:11:9:14
 sanaa_dulaimi,nodata,,2026-11-23,2026-11-30,0.67,apron,,apron:nodata:0.67::29:27:24:31;ground:nodata:0.84::80:75:70:80
 shiraz_7tab,nodata,,2026-11-24,2026-12-01,-1.12,apron,,apron:nodata:-1.12::8:11:8:13;ground:nodata:-3.99::89:126:114:139
