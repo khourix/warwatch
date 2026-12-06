@@ -5,8 +5,8 @@ ain_al_asad,apron,2026-11-25,2026-11-19,3,0,1
 ain_al_asad,ground,2026-11-25,2026-11-19,395,68,70
 akrotiri,apron,2026-11-19,2026-11-13,18,3,3
 akrotiri,ground,2026-11-19,2026-11-13,207,45,37
-al_dhafra,apron,2026-11-23,2026-11-17,33,7,8
-al_dhafra,ground,2026-11-23,2026-11-17,459,85,105
+al_dhafra,apron,2026-12-05,2026-11-23,38,8,3
+al_dhafra,ground,2026-12-05,2026-11-23,459,98,96
 al_jufra,apron,2026-12-06,2026-11-24,44,5,6
 al_jufra,ground,2026-12-06,2026-11-24,8,1,2
 al_khadim,apron,2026-11-21,2026-11-15,7,2,0
@@ -198,9 +198,9 @@ pk_akro_garrison,ground,2026-11-17,2026-11-05,35,13,11
 pk_gujranwala_garrison,ground,2026-11-22,2026-11-10,84,37,43
 pk_khuzdar_garrison,ground,2026-11-25,2026-11-13,239,81,43
 pk_sargodha_garrison,ground,2026-11-22,2026-11-10,58,17,17
-port_sudan,apron,2026-11-24,2026-11-18,2,1,1
-port_sudan,ground,2026-11-24,2026-11-18,17,8,8
-port_sudan,harbour,2026-11-24,2026-11-18,203,79,63
+port_sudan,apron,2026-12-06,2026-11-24,4,2,0
+port_sudan,ground,2026-12-06,2026-11-24,18,5,6
+port_sudan,harbour,2026-12-06,2026-11-24,215,93,82
 powidz,apron,2026-11-23,2026-11-17,10,2,5
 powidz,ground,2026-11-23,2026-11-17,109,31,18
 prince_sultan,apron,2026-11-19,2026-11-07,40,7,6
