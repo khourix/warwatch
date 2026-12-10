@@ -5,13 +5,14 @@ name: tests
 on:
   push:
     branches: [main]
-    paths: ["warwatch/**/*.py", "web/**", ".github/workflows/tests.yml"]
+    paths: ["warwatch/**/*.py", "web/**", "tools/**", ".github/workflows/tests.yml"]
   pull_request:
   schedule:
     - cron: "23 5 * * *"
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read   # tools/check-agent-text.py reads the llm-forecast workflow state
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -28,6 +29,12 @@ jobs:
             https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json || echo "basemap download failed; those tests skip"
       - name: Unit tests
         run: python3 warwatch/tests/test_warwatch.py
+      - name: Agent text
+        # AGENTS.md fits its standard, no secret literal, the live build is standard library only,
+        # and the repo stays public with llm-forecast disabled (the two checks that read GitHub).
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/check-agent-text.py --github
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20
