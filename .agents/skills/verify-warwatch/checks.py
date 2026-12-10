@@ -92,6 +92,7 @@ class Run:
 # ---------- quick ----------
 
 def c_never_guard(r):
+    "The guard refuses every Never command and allows the demo render."
     for cmd in (["git", "push", "origin", "HEAD"], ["gh", "workflow", "run", "warwatch.yml"],
                 ["python3", "warwatch/run.py", "--out", "site/index.html"], ["python3", "warwatch/validate.py", "fit"]):
         try:
@@ -104,6 +105,7 @@ def c_never_guard(r):
 
 
 def c_unit_tests(r):
+    "Unittest discovery in warwatch/tests passes."
     # unittest discovery. The README form (`python3 test_warwatch.py`) runs the same tests while the
     # unittest.main() guard stays last (MainGuardIsLast checks it); discovery does not depend on that order.
     p = sh([sys.executable, "-m", "unittest", "test_warwatch"], log=os.path.join(r.ev, "unit-tests.log"),
@@ -128,6 +130,7 @@ def snapshot():
 
 
 def c_render(r):
+    "The demo render writes feed.xml, audit.json, index.json and data/v1/brief.json."
     r.site = os.path.join(r.tmp, "site")
     p = sh([sys.executable, "warwatch/run.py", "--demo", "buildup", "--out", os.path.join(r.site, "index.html")],
            log=os.path.join(r.ev, "render.log"), env={"WARWATCH_HISTORY": os.path.join(r.tmp, "history-render")})
@@ -149,6 +152,7 @@ def data_files(site):
 
 
 def c_parse(r):
+    "Every JSON output and the feed parse."
     for f in ("audit.json", "index.json"):
         with open(os.path.join(r.site, f)) as fh:
             json.load(fh)
@@ -161,6 +165,7 @@ def c_parse(r):
 
 
 def c_levels(r):
+    "Every theatre, region and the global area has a level."
     with open(os.path.join(r.site, "index.json")) as f:
         s = json.load(f)
     areas = dict(s["theatres"], **{"global": s["global"]})
@@ -186,6 +191,7 @@ def walk_urls(x, path=""):
 
 
 def c_links_data(r):
+    "Every source link in data/v1 is an http(s) URL."
     urls = []
     for f in data_files(r.site):
         with open(f) as fh:
@@ -198,6 +204,7 @@ def c_links_data(r):
 
 
 def c_model_ran_key(r):
+    "audit.json carries model_ran, and it is false on the demo render."
     with open(os.path.join(r.site, "audit.json")) as f:
         a = json.load(f)
     assert "model_ran" in a, "audit.json has no model_ran"
@@ -218,6 +225,7 @@ print(json.dumps({"ran": bool(m), "version": m.get("version"), "active": m.get("
 
 
 def c_model_runs(r):
+    "model.apply gives a probability for every theatre."
     p = sh([sys.executable, "-c", MODEL_PROBE], log=os.path.join(r.ev, "model-probe.log"),
            env={"WARWATCH_HISTORY": os.path.join(r.tmp, "history-model")})
     assert p.returncode == 0, f"model probe exit {p.returncode}; see model-probe.log"
@@ -231,6 +239,7 @@ def c_model_runs(r):
 
 
 def c_forward_chain(r):
+    "The hash chains of the forward records verify."
     p = sh([sys.executable, "-c", "import sys; sys.path.insert(0,'warwatch'); import model, activity\n"
             "for f in (model.FORWARD, model.FORWARD_ARMED, model.FORWARD_WAVE):\n"
             "    ok, bad, rows = model.forward_verify(f); print(f.split('/')[-1], ok, bad, len(rows))\n"
@@ -243,6 +252,7 @@ def c_forward_chain(r):
 
 
 def c_no_writes(r):
+    "forward/, warwatch/history/ and git status are unchanged after the run."
     now = snapshot()
     changed = sorted(k for k in set(now) | set(r.before) if now.get(k) != r.before.get(k))
     assert not changed, f"changed during the run: {', '.join(changed[:5])}" + (f" (git status now: {now['git status']!r:.200})" if "git status" in changed else "")
@@ -255,6 +265,7 @@ WEB = os.path.join(ROOT, "web")
 
 
 def c_app_unit(r):
+    "Token lint, Prettier, ESLint and the app unit tests pass."
     lint = sh(["node", os.path.join(WEB, "scripts", "lint-tokens.mjs")], log=os.path.join(r.ev, "app-lint-tokens.log"), cwd=WEB)
     assert lint.returncode == 0, "raw sizes, durations, corners or layers in web/src: " + (lint.stdout.strip().splitlines() or ["?"])[0]
     bin_ = os.path.join(WEB, "node_modules", ".bin")
@@ -270,6 +281,7 @@ def c_app_unit(r):
 
 
 def c_app_build(r):
+    "tsc --noEmit and vite build pass."
     if not os.path.isdir(os.path.join(WEB, "node_modules")):
         return "FAIL", "web/node_modules is missing: run npm ci in web/ once (needs the network)"
     r.dist = os.path.join(r.tmp, "dist")
@@ -282,6 +294,7 @@ def c_app_build(r):
 
 
 def c_app_pages(r):
+    "pages.py writes the app at every address, 404.html, robots.txt and sitemap.xml."
     r.app = os.path.join(r.tmp, "app-site")
     shutil.copytree(r.site, r.app)
     p = sh([sys.executable, os.path.join(WW, "pages.py"), r.app, r.dist], log=os.path.join(r.ev, "app-pages.log"))
@@ -294,6 +307,7 @@ def c_app_pages(r):
 
 
 def c_app_smoke(r):
+    "Every route opens at laptop and phone size in both themes: no console error, no serious axe issue, scripts in budget, hit areas at least 24 px (44 px on a phone), screenshots saved."
     out = os.path.join(r.ev, "smoke")
     p = sh(["node", os.path.join(WEB, "scripts", "smoke.mjs"), r.app, "--out", out], log=os.path.join(r.ev, "app-smoke.log"), cwd=WEB, timeout=1200)
     fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
@@ -303,6 +317,17 @@ def c_app_smoke(r):
     for name in ("laptop-dark-world", "laptop-dark-theatre", "phone-dark-world"):
         shutil.copyfile(os.path.join(out, name + ".png"), os.path.join(r.ev, f"screenshot-app-{name}.png"))
     return f"every route at laptop and phone size in both themes: no console error, no page scroll on a laptop, no serious accessibility issue, scripts in budget ({len(shots)} screenshots)"
+
+
+# ---------- instruction files ----------
+
+def c_agent_text(r):
+    """The instruction files are true: tools/check-agent-text.py passes every check."""
+    p = sh([sys.executable, os.path.join(ROOT, "tools", "check-agent-text.py")],
+           log=os.path.join(r.ev, "agent-text.log"))
+    lines = p.stdout.splitlines()
+    assert p.returncode == 0, "agent text failed: " + (lines[-2] if len(lines) > 1 else p.stderr.strip()[-200:])
+    return f"{sum(1 for l in lines if l.startswith('PASS'))} instruction checks pass"
 
 
 # ---------- live-read ----------
@@ -319,6 +344,7 @@ def live_audit(r):
 
 
 def c_live_fresh(r):
+    "The live audit.json was generated under 90 minutes ago and has theatres and series."
     a = live_audit(r)
     gen = dt.datetime.strptime(a["generated"], "%Y-%m-%d %H:%M UTC").replace(tzinfo=dt.timezone.utc)
     age = (dt.datetime.now(dt.timezone.utc) - gen).total_seconds() / 60
@@ -328,13 +354,14 @@ def c_live_fresh(r):
 
 
 def c_live_model_ran(r):
+    "The live audit.json says model_ran true."
     a = live_audit(r)
     assert "model_ran" in a, "no model_ran field: the live build predates it"
     assert a["model_ran"] is True, f"model_ran={a['model_ran']!r}: the model failed on the last live build"
     return "model_ran=true on the last live build"
 
 
-QUICK = [("never-guard", c_never_guard), ("unit-tests", c_unit_tests)]
+QUICK = [("never-guard", c_never_guard), ("agent-text", c_agent_text), ("unit-tests", c_unit_tests)]
 FULL = QUICK + [("render-demo", c_render), ("outputs-parse", c_parse), ("every-area-level", c_levels),
                 ("links-data", c_links_data),
                 ("audit-model-ran", c_model_ran_key), ("model-runs", c_model_runs), ("forward-chain", c_forward_chain),
@@ -345,9 +372,13 @@ LIVE_READ = [("live-fresh", c_live_fresh), ("live-model-ran", c_live_model_ran)]
 
 def main(argv):
     level = argv[0] if argv else ""
+    if level == "list":
+        for name, fn in FULL + LIVE_READ:
+            print(f"{name:18} {(fn.__doc__ or '').strip()}")
+        return 0
     checks = {"quick": QUICK, "full": FULL, "live-read": LIVE_READ}.get(level)
     if checks is None:
-        print("usage: verify.sh quick | full | live-read")
+        print("usage: verify.sh quick | full | live-read | list")
         return 2
     r = Run(level)
     r.before = snapshot()
