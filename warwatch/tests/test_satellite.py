@@ -210,13 +210,37 @@ class TestFireCls(unittest.TestCase):
         self.assertNotIn("u", d)
         self.assertNotIn("url", d)
 
+    def test_daily_fire_counts_read_noaa20_and_do_not_cache_an_empty_recent_window(self):
+        """Suomi NPP's feed went empty on 2 Nov 2026 and every empty window was cached as zero fires. Now the daily counts
+        ask NOAA-20, and a five-day window with no detections is only cached once it is 10 days old."""
+        import osint
+        import store
+        today = dt.date(2026, 12, 11)
+        csv_rows = "latitude,longitude,acq_date,frp,confidence\n32.7,51.8,2026-12-08,5.0,n\n32.7,51.8,2026-12-08,7.0,n\n"
+        urls, saved = [], []
+
+        def get(url, **kw):
+            urls.append(url)
+            start = dt.date.fromisoformat(url.rsplit("/", 1)[1])
+            return csv_rows if start == dt.date(2026, 12, 7) else "latitude,longitude,acq_date,frp,confidence\n"
+        with mock.patch.object(osint.S, "get", side_effect=get), mock.patch.object(store, "cache_rows", return_value=[]), \
+                mock.patch.object(store, "cache_rows_save", side_effect=lambda n, rows: saved.extend(rows)):
+            osint.firms_counts("KEY", "iran", days=25, max_calls=5, today=today)
+        self.assertTrue(all("/VIIRS_NOAA20_NRT/" in u for u in urls))
+        got = {r[0]: int(r[2]) for r in saved}
+        self.assertEqual(got["2026-12-08"], 2)                 # a window with fires is cached, zero days included
+        self.assertEqual(got["2026-12-10"], 0)
+        self.assertFalse({"2026-12-02", "2026-12-06"} & set(got))   # empty and recent (5 to 9 days old): asked again next run
+        self.assertEqual(got["2026-12-01"], 0)                 # empty but 10 days old: recorded as a quiet window
+        self.assertTrue(all(r[1].endswith("#all#n20") for r in saved))
+
     def test_daily_counts_and_anomaly_cache(self):
         today = dt.date(2026, 10, 15)
         pts = [dict(det(32.75, 51.86, date="2026-10-14"), c="anom", a=80, cid="iran_1_2_2026-10-14", box="iran", sat="SNPP"),
                dict(det(32.75, 51.86, date="2026-10-14"), c="anom", a=70, cid="iran_1_2_2026-10-14", box="iran", sat="NOAA20"),
                dict(det(30.4, 47.4, date="2026-10-13"), c="ind", a=10, box="iran", sat="SNPP")]
         F.save_daily(pts, today)
-        self.assertEqual(dict(F.daily_series("iran"))["2026-10-14"], 1.0)    # S-NPP only
+        self.assertEqual(dict(F.daily_series("iran"))["2026-10-14"], 1.0)    # NOAA-20 only (S-NPP stopped on 2 Nov 2026)
         self.assertEqual(dict(F.daily_series("iran"))["2026-10-13"], 0.0)
         import store
         from unittest import mock

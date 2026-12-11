@@ -68,15 +68,21 @@ def firms_get(url, patience=60):
     raise RuntimeError("FIRMS transaction limit did not clear")
 
 
+FIRMS_SP = "VIIRS_NOAA20_SP"   # Suomi NPP stopped on 2 Nov 2026; NOAA-20 (same sensor) is the archive behind the live series
+FIRMS_PREFIX = "firms_n20"      # backfill/data/firms_n20_<theatre>.csv; the S-NPP archive stays in firms_<theatre>.csv
+
+
 def cmd_firms(key, theatre, start, end):
-    """Standard-processing VIIRS (S-NPP) archive, five days per call. SP lags real time by about three months;
-    the live feed's own cache covers the recent months, so the end date is capped at the archive's last day."""
+    """Standard-processing VIIRS (NOAA-20) archive, five days per call. SP lags real time by about three months;
+    the live feed's own cache covers the recent months, so the end date is capped at the archive's last day.
+    NOAA-20's archive starts in January 2018, so an earlier start date is moved up to the archive's first day."""
     la0, la1, lo0, lo1 = C.FIRMS_BOX[theatre]
     avail = {r.split(",")[0]: r.split(",") for r in firms_get(
         f"https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv/{key}/ALL").splitlines()}
-    last = dt.date.fromisoformat(avail["VIIRS_SNPP_SP"][2])
-    end = min(end, last)
-    have = K.load(f"firms_{theatre}")
+    first, last = dt.date.fromisoformat(avail[FIRMS_SP][1]), dt.date.fromisoformat(avail[FIRMS_SP][2])
+    start, end = max(start, first), min(end, last)
+    name, frp_name = f"{FIRMS_PREFIX}_{theatre}", f"{FIRMS_PREFIX}_frp_{theatre}"
+    have = K.load(name)
     cnt, frp = {}, {}
     d = start
     calls = 0
@@ -85,7 +91,7 @@ def cmd_firms(key, theatre, start, end):
         if all(x.isoformat() in have for x in win):
             d += dt.timedelta(days=5)
             continue
-        url = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/VIIRS_SNPP_SP/{lo0},{la0},{lo1},{la1}/5/{d.isoformat()}"
+        url = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/{FIRMS_SP}/{lo0},{la0},{lo1},{la1}/5/{d.isoformat()}"
         by = parse_firms_counts(firms_get(url))
         for x in win:
             c = by.get(x.isoformat(), [0, 0.0])
@@ -93,10 +99,10 @@ def cmd_firms(key, theatre, start, end):
         calls += 1
         if calls % 40 == 0:
             K.log(theatre, d, "calls", calls)
-            K.save(f"firms_{theatre}", cnt)
-            K.save(f"firms_frp_{theatre}", frp)
+            K.save(name, cnt)
+            K.save(frp_name, frp)
         d += dt.timedelta(days=5)
-    K.log(theatre, "firms rows", K.save(f"firms_{theatre}", cnt), K.save(f"firms_frp_{theatre}", frp), "calls", calls, "last day", last)
+    K.log(theatre, "firms rows", K.save(name, cnt), K.save(frp_name, frp), "calls", calls, "first day", first, "last day", last)
 
 
 # ---------------------------------------------------------------- Global Fishing Watch

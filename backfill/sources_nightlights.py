@@ -1,4 +1,4 @@
-"""Night lights per place, daily: NASA Black Marble VNP46A2 (VIIRS day/night band, moonlight- and angle-corrected).
+"""Night lights per place, daily: NASA Black Marble VJ146A2, NOAA-20 (VNP46A2 from Suomi NPP until 2 Nov 2026) (VIIRS day/night band, moonlight- and angle-corrected).
 
 For every reference point on the map (config.CITIES) this keeps the mean radiance of the good pixels in a 0.1-degree box
 around it (about 11 km across), in nW/cm2/sr, and the share of the box's pixels that were good that night. Only pixels
@@ -28,7 +28,9 @@ import common as K
 sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "warwatch"))
 import config as C  # noqa: E402
 
-PRODUCT = os.environ.get("NTL_PRODUCT", "VNP46A2")
+# NOAA-20 Black Marble. The Suomi NPP product (VNP46A2) stopped on 2 Nov 2026 with the satellite; VJ146A2 is the same
+# product from the same sensor on NOAA-20 (Collection 2 from 19 Jan 2018). Rows before 3 Nov 2026 are VNP46A2.
+PRODUCT = os.environ.get("NTL_PRODUCT", "VJ146A2")
 COLLECTIONS = ("5200", "5000")      # Collection 2 first, then Collection 1
 ARCHIVE = "https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/{coll}/{prod}/{y}/{doy:03d}"
 OUT = os.path.join(K.DATA, "nightlights")

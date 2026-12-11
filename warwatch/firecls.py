@@ -568,7 +568,10 @@ def review(pts, rev=None):
 
 # ---------------------------------------------------------------- caches written by the build
 ANOMS = "fire_anoms"          # clusters with an anomaly, for the imagery review (FIRECLASS F5)
-DAILY = "firms_anom_events"   # [date, box, count of S-NPP anom + hot detections]
+# [date, box, count of anom + hot detections from DAILY_SAT]. Suomi NPP stopped on 2 Nov 2026 and its rows here read 0 from
+# late October, so the NOAA-20 counts start a cache of their own (the archive replay before them is still S-NPP).
+DAILY = "firms_anom_events_n20"
+DAILY_SAT = "NOAA20"            # osint.fetch_fires stamps each point with the satellite part of its FIRMS source
 KEEP_DAYS = 21
 
 
@@ -597,7 +600,7 @@ def save_anoms(pts, today=None):
 
 
 def save_daily(pts, today=None, days=7):
-    """Daily S-NPP anomaly counts per box for the firms_anom_<box> series. The last `days` full days are recounted each run
+    """Daily NOAA-20 anomaly counts per box for the firms_anom_<box> series. The last `days` full days are recounted each run
     (later passes and clusters can change a class); older days are kept as they were."""
     import store
     today = today or dt.datetime.now(dt.timezone.utc).date()
@@ -605,7 +608,7 @@ def save_daily(pts, today=None, days=7):
     boxes = {p.get("box") for p in pts if p.get("box")}
     cnt = {(d, b): 0 for d in window for b in boxes}
     for p in pts:
-        if p.get("sat", "SNPP") == "SNPP" and p.get("c") in ANOMALY and p["date"] in window and p.get("box"):
+        if p.get("sat") == DAILY_SAT and p.get("c") in ANOMALY and p["date"] in window and p.get("box"):
             cnt[(p["date"], p["box"])] += 1
     keep = [r for r in store.cache_rows(DAILY) if len(r) == 3 and (r[0], r[1]) not in cnt]
     rows = sorted(keep + [[d, b, str(n)] for (d, b), n in cnt.items()])

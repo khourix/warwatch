@@ -763,8 +763,16 @@ def firms_url(key, box, days, date=None, source="VIIRS_SNPP_NRT"):
     return u + (f"/{date}" if date else "")
 
 
+# The daily series' satellite. Suomi NPP stopped on 2 Nov 2026 13:00 UTC (NASA FIRMS); its NRT feed has answered with no
+# rows since, which this job cached as "no fires" for every box. NOAA-20 carries the same VIIRS sensor in the same orbit and
+# its standard-processing archive reaches back to 2018, so the live counts and the backfill (firms_n20_<theatre>) match.
+DAILY_SOURCE = "VIIRS_NOAA20_NRT"
+EMPTY_GRACE_DAYS = 10   # a window with no detections at all is only cached as zeros once it is this old
+
+
 def _fkey(theatre):
-    return theatre + "@" + "_".join(str(v) for v in C.FIRMS_BOX[theatre]) + "#all"   # "#all": low-confidence hits included, like backfill/data
+    # "#all": low-confidence hits included, like backfill/data. "#n20": NOAA-20 rows, apart from the S-NPP rows cached before.
+    return theatre + "@" + "_".join(str(v) for v in C.FIRMS_BOX[theatre]) + "#all#n20"
 
 
 def firms_counts(key, theatre, days=150, max_calls=None, today=None):
@@ -785,11 +793,16 @@ def firms_counts(key, theatre, days=150, max_calls=None, today=None):
             continue
         start = win[-1]
         try:
-            t = S.get(firms_url(key, box, 5, start.isoformat()), raw=True, retries=2, wait=4)
+            t = S.get(firms_url(key, box, 5, start.isoformat(), DAILY_SOURCE), raw=True, retries=2, wait=4)
             pts = parse_firms(t.decode("utf-8", "replace") if isinstance(t, bytes) else t, keep_low=True)   # every detection, as the archive back-fill counts them
         except Exception:
             break
         calls += 1
+        if not pts and (today - win[0]).days < EMPTY_GRACE_DAYS:
+            # Five days with not one detection in a war-risk box is how a dead satellite looks, not a quiet week: leave the
+            # days uncached so a later run asks again, and the series' age shows the outage (run.collect stops scoring it).
+            d -= dt.timedelta(days=5)
+            continue
         by = {}
         for p in pts:
             c = by.setdefault(p["date"], [0, 0.0])
