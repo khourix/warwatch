@@ -30,6 +30,7 @@ from test_activity import *  # noqa: E402,F401,F403  Activity v1 (docs/ACTIVITY.
 from test_coverage import *  # noqa: E402,F401,F403  civil flights and Global Fishing Watch ships (docs/FLIGHTS.md, docs/SHIPS.md)
 from test_eventdesk import *  # noqa: E402,F401,F403  event desk and free LLM calls (docs/EVENTDESK_PLAN.md)
 from test_openfeeds import *  # noqa: E402,F401,F403  open sources from the Argos Atlas review (openfeeds.py, sanctions.py)
+from test_lake import *  # noqa: E402,F401,F403  dated snapshots of feeds that keep no history (lake.py, docs/LAKE.md)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
 COMEXT = {"id": ["freq", "reporter", "partner", "product", "flow", "indicators", "time"],
