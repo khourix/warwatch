@@ -20,7 +20,6 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `travel_uk` | UK FCDO travel advice, every country: alert status and latest change note | daily |
 | `travel_ca` | Canada's travel advice, every country | daily |
 | `travel_de` | Germany's Federal Foreign Office travel warnings, every country | daily |
-| `travel_au` | Australia's Smartraveller advice levels, every destination | daily |
 | `hdx_signals` | OCHA's HDX Signals: alerts when food, conflict, displacement or price data turn sharply worse | daily |
 | `views` | VIEWS conflict fatality forecasts by country and month, the current run | daily, stored when it changes |
 | `ucdp_candidate` | The newest monthly UCDP candidate release, as first published | daily, stored when it changes |
@@ -36,6 +35,8 @@ ACLED rows are never copied: its licence forbids republishing them, and this lak
 
 Not collected yet, and why:
 
+- Australia's Smartraveller levels: its export timed out at 180 seconds from GitHub's runners on 11 December.
+  It may need the home runner in `warwatch-collect`.
 - IPC food-security phases: the API needs a key. GloFAS flood forecasts: they need a Copernicus account.
   IDMC displacement: the API needs a client id.
 - FAA NOTAMs worldwide: the build already makes the one bulk call a day the FAA allows; the snapshot will

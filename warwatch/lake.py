@@ -29,7 +29,6 @@ Sources (every one free and public):
   travel_uk  UK FCDO travel advice, every country: alert status and the latest change note.
   travel_ca  Canada's travel advice, every country.
   travel_de  Germany's Federal Foreign Office travel warnings, every country.
-  travel_au  Australia's Smartraveller advice levels, every destination.
   hdx_signals  OCHA's HDX Signals: automated alerts when food, conflict, displacement or price data turn sharply worse.
   views      VIEWS (Uppsala and PRIO) conflict fatality forecasts by country and month, the current run.
   ucdp_candidate  The newest monthly UCDP candidate release, as first published (needs UCDP_TOKEN).
@@ -370,17 +369,6 @@ def fetch_ooni(get, now):
     return {"day": a.isoformat(), "rows": rows}, len(rows)
 
 
-SMARTRAVELLER = "https://www.smartraveller.gov.au/destinations-export"
-
-
-def fetch_travel_au(get, now):
-    p = get(SMARTRAVELLER, retries=1, timeout=180)   # the export is slow: the first try timed out at 60 s
-    items = p if isinstance(p, list) else ((p or {}).get("data") or (p or {}).get("destinations"))
-    if not isinstance(items, list):
-        raise RuntimeError("Smartraveller export holds no list")
-    return {"destinations": items}, len(items)
-
-
 HDX_SIGNALS = "https://data.humdata.org/api/3/action/package_show?id=hdx-signals"
 
 
@@ -490,7 +478,6 @@ SOURCES = {
     "travel_uk": ("slow", fetch_travel_uk, 150),
     "travel_ca": ("slow", fetch_travel_ca, 150),
     "travel_de": ("slow", fetch_travel_de, 150),
-    "travel_au": ("slow", fetch_travel_au, 100),
     "hdx_signals": ("slow", fetch_hdx_signals, 1),
     "views": ("slow", fetch_views, 1000),
     "ucdp_candidate": ("slow", fetch_ucdp_candidate, 100),

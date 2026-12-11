@@ -7,7 +7,7 @@ name: lake
 on:
   schedule:
     - cron: "37 */3 * * *"   # fast: GDACS, USGS, IODA, Cloudflare Radar
-    - cron: "7 6 * * *"      # slow: WHO outbreak news, travel advice from five governments, HDX Signals, VIEWS, UCDP, ReliefWeb
+    - cron: "7 6 * * *"      # slow: WHO outbreak news, travel advice from four governments, HDX Signals, VIEWS, UCDP, ReliefWeb
     - cron: "17 12 * * *"    # daily: yesterday's world grids (FIRMS on two satellites, GDELT, GPSJam, OONI), once the day is out
   workflow_dispatch:
     inputs:

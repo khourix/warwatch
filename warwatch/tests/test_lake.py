@@ -256,7 +256,7 @@ class LakeSecondWave(unittest.TestCase):
         self.assertEqual(urls, ["http://data.gdeltproject.org/events/20261210.export.CSV.zip"])
         self.assertEqual((n, payload["day"], payload["file"]), (1, "2026-12-10", "20261210.export.CSV"))
 
-    def test_gpsjam_ooni_au_hdx(self):
+    def test_gpsjam_ooni_hdx(self):
         seen = []
         p, n = L.fetch_gpsjam(lambda url, **k: seen.append(url) or "hex,count_good_aircraft,count_bad_aircraft\n841f053ffffffff,30,12\n", NOW)
         self.assertEqual((n, p["cells"][0], p["day"]), (1, ["841f053ffffffff", 30, 12], "2026-12-09"))
@@ -266,9 +266,6 @@ class LakeSecondWave(unittest.TestCase):
                                                                                "anomaly_count": 9, "measurement_count": 50}]}, NOW)
         self.assertEqual(n, 1)
         self.assertIn("axis_x=probe_cc&axis_y=test_name", seen[-1])
-        self.assertEqual(L.fetch_travel_au(lambda url, **k: [{"title": "Ukraine", "level": 4}], NOW)[1], 1)
-        with self.assertRaises(RuntimeError):
-            L.fetch_travel_au(lambda url, **k: {"x": 1}, NOW)
 
         def hdx(url, **k):
             if "package_show" in url:
