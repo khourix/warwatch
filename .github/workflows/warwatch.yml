@@ -258,8 +258,12 @@ jobs:
           # and the page fell back to the few cron runs GitHub fires (every 10 to 14 hours).
           for id in $(gh run list -R "$R" -w warwatch.yml -L 20 --json databaseId,status,createdAt \
               | jq -r --argjson now "$now" '.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ($now - (.createdAt | fromdate)) > 7200) | .databaseId'); do
+            # GitHub refuses to cancel a run it never queued (HTTP 409); deleting it is the only way to clear it. Either way the
+            # filter below ignores it, so a run that can be neither cancelled nor deleted no longer stops the chain.
             echo "run $id has not finished after 2 hours; cancelling it"
-            gh api -X POST "repos/$R/actions/runs/$id/force-cancel" >/dev/null || echo "could not cancel $id"
+            gh api -X POST "repos/$R/actions/runs/$id/force-cancel" >/dev/null 2>&1 \
+              || gh api -X DELETE "repos/$R/actions/runs/$id" >/dev/null 2>&1 \
+              || echo "could not cancel or delete $id; ignoring it"
           done
           # one chain only: a cron or push run already queued or running carries it on instead
           others=$(gh run list -R "$R" -w warwatch.yml -L 20 --json databaseId,status,createdAt \
