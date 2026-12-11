@@ -576,6 +576,18 @@ export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'r
    asOf) when it was last updated. The words come from glossary.ts. Hover shows it too; Escape, a second tap or a tap elsewhere
    hides it. Never put one inside another button or link. */
 let explainN = 0
+/* the opening's shape while its sentence is worked out: three lines of the serif voice and the "How to read this" line */
+export function OpeningHold({ className = '' }: { className?: string }) {
+  const bar = 'ww-hold h-3.5 rounded-r1 bg-[var(--line)]'
+  return (
+    <div className={`flex h-[89px] max-w-[860px] flex-col gap-2 pt-1 ${className}`} aria-hidden>
+      <div className={`${bar} w-[96%]`} />
+      <div className={`${bar} w-[90%]`} />
+      <div className={`${bar} w-[48%]`} />
+      <div className={`${bar} mt-1 h-3 w-24`} />
+    </div>
+  )
+}
 /* A page's opening (audit B4): one sentence worked out from the data, in the serif voice, and the page's explanation folded under
    "How to read this" */
 export function Opening({

@@ -99,4 +99,23 @@ or the app's setting, turns every move into a cut.
 
 Phone under 600 px; upright tablet 600 to 899 (phone bars, two columns); wide from 900 (rail, board, map); roomy from 1180 (World's
 What changed in its own column, so an 11-inch iPad on its side sees it); from 1200 an open theatre or base keeps the theatre
-switcher beside it; from 1800 the type steps up one size.
+switcher beside it; from 1800 the type steps up one size. Under 960 px tall (the `mid` variant) Signals' grid and build-up wall
+give up a little row height so the list beside them keeps several rows; under 800 px tall (`short`) a page scrolls instead of
+cutting its last tile.
+
+## Stability
+
+Nothing moves under the pointer or the finger, and nothing a person did not touch moves either (the click-through audit of
+December 2026, which measured every view, tab, pager and popup at laptop and tablet size).
+
+- A view arrives in its final shape. Loading holds the space of what will land (`.ww-hold`); a dossier's header (the name, its
+  two answers, the question's two lines and the tabs) is drawn from the brief on the first frame, and a theatre's file is asked
+  for as the pointer comes onto its row.
+- Columns switch in one step. A width never eases: an eased width re-wraps every line of text on each frame.
+- What appears takes a slot that was already there: the replay line lives in the top bar, Today sits to the left of the day so
+  the arrows keep their place, a pager keeps its height with or without its arrows, Follow and Following are one width.
+- A list or grid that pages keeps the height of its tallest page while it shows the same theatre; World's dispatch only grows
+  while a day replays.
+- Nothing is hidden to leave a hole: a module the pane's foot slices stays in view under the fade, with its count.
+- Nothing runs over its neighbour: a tile's pager wraps under its title, a long name takes a second line and its row grows to
+  hold it, and on a narrow picture the two pass labels part to opposite corners.

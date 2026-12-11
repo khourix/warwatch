@@ -37,8 +37,9 @@ function siteData(): Plugin {
 // from index.html with the page, not when the CSS is read, so the dispatch does not reflow when they arrive on a slow connection.
 // A font that fetch-fonts.mjs could not download is not in the build and is simply not preloaded. The links go at the end of the
 // head, after the <base> pages.py adds, so they resolve against the site root on every address.
-/* the serif italic is not preloaded (audit P5): few pages use it, and it loads when one does */
-const PRELOAD = /^assets\/(switzer-normal|sentient-normal)-[\w-]+\.woff2$/
+/* the serif italic is preloaded again (it was left out in audit P5): World's first sentence sets each theatre's name in it, and
+   arriving late it re-wrapped the sentence and pushed the board down a line (click-through audit) */
+const PRELOAD = /^assets\/(switzer-normal|sentient-normal|sentient-italic)-[\w-]+\.woff2$/
 function preloadFonts(): Plugin {
   return {
     name: 'ww-preload-fonts',

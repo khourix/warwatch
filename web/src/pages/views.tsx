@@ -105,7 +105,8 @@ export function Crumbs({
         <ArrowLeft size={15} />
       </button>
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap max-[899px]:[&>li:not(:last-child):not(:first-child)]:hidden">
+        {/* no crumb is cut (a name is never cut): a long theatre name takes the next line instead */}
+        <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 max-[899px]:[&>li:not(:last-child):not(:first-child)]:hidden">
           {items.map(([t, r], i) => (
             <li key={i} className="flex min-w-0 items-center gap-2">
               {i > 0 && (
@@ -184,6 +185,78 @@ export function TheatreView({
     const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc)
     if (sc.scrollTop > y) sc.scrollTop = y
   }, [sub, phone])
+  const setTab = (s: string) => go({ v: 'theatre', id, tab: s }, true)
+  const nBases = live ? live.bases.filter(b => b.theatres.includes(id)).length : undefined
+  /* the wide header, the same element tree loading and loaded (click-through audit): the name, its two answers from the brief, the
+     question's two lines held in place and the tabs are all there on the first frame, so the tabs never drop when the file lands */
+  const wideHead = (t?: Theatre) => {
+    const a = t ?? bt
+    const dayLit = t && day ? wiresOn(t, day.wires) : null
+    return (
+      <>
+        <Crumbs
+          back={{ v: 'brief' }}
+          items={crumbs}
+          go={go}
+          aside={<FollowButton id={id} name={t?.name ?? bt?.name ?? id} />}
+        />
+        <header className="shrink-0 px-5 pb-3 pt-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 ref={title} className="text-xl font-semibold leading-tight tracking-tighter">
+              {t?.name ?? bt?.name ?? id}
+            </h1>
+            {a && (
+              <AnswerChips
+                t={a}
+                on={t ? modelOn(brief, t) : brief.model.active}
+                day={rp && day ? day.level : undefined}
+              />
+            )}
+          </div>
+          {!t ? (
+            <div className="mt-2 flex h-11 flex-col justify-center gap-2" aria-hidden>
+              <div className="ww-hold h-3.5 w-[92%] rounded-r1 bg-[var(--line)]" />
+              <div className="ww-hold h-3.5 w-[58%] rounded-r1 bg-[var(--line)]" />
+            </div>
+          ) : rp && day ? (
+            <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
+              {daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)))}
+            </p>
+          ) : t.question ? (
+            <QuestionLine q={t.question} />
+          ) : (
+            <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
+              {summary(t, modelOn(brief, t))}
+            </p>
+          )}
+        </header>
+        <div data-tour="tabs" className="shrink-0">
+          <Tabs
+            id="th"
+            label={`${t?.name ?? bt?.name ?? id} dossier`}
+            value={sub}
+            onChange={setTab}
+            panel
+            tabs={[
+              ['now', 'Overview'],
+              ['ground', 'Ground', nBases],
+              ['signals', 'Signals', t?.signals.total],
+              ['history', 'History', t?.events.length],
+            ]}
+          />
+        </div>
+      </>
+    )
+  }
+  if (q.isPending && !phone)
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        {wideHead()}
+        <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line">
+          <Shape kind="tiles" n={4} />
+        </div>
+      </div>
+    )
   if (q.isPending)
     return (
       <div className="flex h-full min-h-0 flex-col">
@@ -208,8 +281,6 @@ export function TheatreView({
       </>
     )
   const t = q.data
-  const nBases = live ? live.bases.filter(b => b.theatres.includes(id)).length : undefined
-  const setTab = (s: string) => go({ v: 'theatre', id, tab: s }, true)
   const on = modelOn(brief, t)
   const dayLit = day ? wiresOn(t, day.wires) : null
   const tabs: [string, string, number?][] = [
@@ -229,7 +300,7 @@ export function TheatreView({
             <h1 ref={title} className="text-lg font-semibold leading-tight tracking-tighter">
               {t.name}
             </h1>
-            <AnswerChips t={t} brief={brief} day={rp && day ? day.level : undefined} />
+            <AnswerChips t={t} on={on} day={rp && day ? day.level : undefined} />
           </div>
           {rp && day ? (
             <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
@@ -263,41 +334,7 @@ export function TheatreView({
     )
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} aside={<FollowButton id={id} name={t.name} />} />
-      <header className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1'}`}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 ref={title} className={`font-semibold leading-tight tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>
-            {t.name}
-          </h1>
-          <AnswerChips t={t} brief={brief} day={rp && day ? day.level : undefined} />
-        </div>
-        {rp && day ? (
-          <p className={`mt-2 font-serif leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-md'}`}>
-            {daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)))}
-          </p>
-        ) : t.question ? (
-          <QuestionLine q={t.question} phone={phone} />
-        ) : (
-          <p className={`mt-2 font-serif leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-md'}`}>
-            {summary(t, on)}
-          </p>
-        )}
-      </header>
-      <div data-tour="tabs" className="shrink-0">
-        <Tabs
-          id="th"
-          label={`${t.name} dossier`}
-          value={sub}
-          onChange={setTab}
-          panel
-          tabs={[
-            ['now', 'Overview'],
-            ['ground', 'Ground', nBases],
-            ['signals', 'Signals', t.signals.total],
-            ['history', 'History', t.events.length],
-          ]}
-        />
-      </div>
+      {wideHead(t)}
       <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line">
         <Slide k={sub} dir={dir} className="absolute inset-0">
           <div {...tabPanel('th', sub)} className="h-full outline-none">
@@ -314,7 +351,9 @@ export function TheatreView({
 
 /* The two answers as chips beside the name: Now (set by hand, ivory, never warning colour) and Build-up (the level, with the
    reading). A war under way can read Steady; the pair says so plainly instead of one word answering both. */
-function AnswerChips({ t, brief, day }: { t: Theatre; brief: Brief; day?: string | null }) {
+/* t: the theatre's file, or its brief row while the file loads (both carry what the chips show) */
+type ChipSource = Pick<Theatre, 'level' | 'score' | 'lines' | 'now' | 'context' | 'contextChecked'>
+function AnswerChips({ t, on, day }: { t: ChipSource; on: boolean; day?: string | null }) {
   const replay = day !== undefined,
     lv = replay ? day : t.level
   const chip = 'inline-flex h-7 items-center gap-2 rounded-full border border-line2 px-3 text-xs leading-none'
@@ -348,7 +387,7 @@ function AnswerChips({ t, brief, day }: { t: Theatre; brief: Brief; day?: string
         <b className="font-medium" style={{ color: levelVar(lv, 'var(--fg)') }}>
           {lv ? levelWord(lv) : 'not kept'}
         </b>
-        {!replay && s != null && !modelOn(brief, t) && <span className="num text-fg3">{s} of 100</span>}
+        {!replay && s != null && !on && <span className="num text-fg3">{s} of 100</span>}
       </span>
     </span>
   )
@@ -405,9 +444,13 @@ export function Tile({
   return (
     <section className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-4 pb-2 pt-2 ${className}`}>
       {(title || aside) && (
-        <div className="mb-1 flex min-w-0 items-baseline justify-between gap-3">
+        /* the aside (a count, a pager) wraps its words beside the title first, and goes under the title only when even its pager
+           does not fit there, never over the next tile */
+        <div className="mb-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="eyebrow shrink-0">{title}</h2>
-          {aside && <span className="min-w-0 text-right text-2xs leading-snug text-fg3">{aside}</span>}
+          {aside && (
+            <span className="ml-auto min-w-0 flex-[1_1_0%] text-right text-2xs leading-snug text-fg3">{aside}</span>
+          )}
         </div>
       )}
       {children}
@@ -483,7 +526,8 @@ function Overview({
 }
 
 /* A pane that scrolls and says so (audit U5): rows snap so a scroll stops on whole tiles, and while tiles sit below the fold a fade
-   at the foot names how many, as a button that brings the next one into view. Nothing is cut without a cue. */
+   at the foot names how many, as a button that brings the next one into view. Nothing is cut without a cue. The module the foot
+   slices stays in view under the fade (click-through audit): hiding it left a blank hole that read as a broken page. */
 export function MoreBelow({
   children,
   className = '',
@@ -500,12 +544,6 @@ export function MoreBelow({
     if (!el) return
     const count = () => {
       const bottom = el.getBoundingClientRect().bottom - 1
-      /* a module the pane's foot would slice is held back until it can show whole (audit U5): the pane ends on a whole module,
-         and the "more below" pill says what is under it */
-      for (const c of el.children) {
-        const r = c.getBoundingClientRect()
-        c.toggleAttribute('data-cut', !(c as HTMLElement).dataset.more && r.top < bottom && r.bottom > bottom + 1)
-      }
       setHidden(
         [...el.children].filter(c => !(c as HTMLElement).dataset.more && c.getBoundingClientRect().bottom > bottom)
           .length,
@@ -535,7 +573,7 @@ export function MoreBelow({
     <div className="relative h-full min-h-0">
       <div
         ref={box}
-        className={`scroll-thin h-full snap-y snap-proximity overflow-y-auto [&>*]:snap-start [&>[data-cut]]:invisible ${className}`}
+        className={`scroll-thin h-full snap-y snap-proximity overflow-y-auto [&>*]:snap-start ${className}`}
       >
         {children}
       </div>
@@ -1193,7 +1231,13 @@ function FollowButton({ id, name }: { id: string; name: string }) {
       className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
     >
       <Pin size={12} aria-hidden fill={on ? 'currentColor' : 'none'} />
-      {on ? 'Following' : 'Follow'}
+      {/* one width either way, so the crumbs beside it never move when it is pressed */}
+      <span className="grid justify-items-center">
+        <span className="invisible col-start-1 row-start-1" aria-hidden>
+          Following
+        </span>
+        <span className="col-start-1 row-start-1">{on ? 'Following' : 'Follow'}</span>
+      </span>
     </button>
   )
 }
@@ -1303,7 +1347,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
         ) : q.isError && !q.data ? (
           <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="m-3" />
         ) : (
-          <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-4">
+          <ul ref={box} className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4">
             {p.slice.length === 0 ? (
               <li className="py-3 text-xs text-fg3">No signal for this theatre is scored today.</li>
             ) : (
@@ -1408,7 +1452,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
   )
   const list = (
     <section className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2 px-4 pt-2">
-      <ol ref={box} className="min-h-0 flex-1 overflow-hidden">
+      <ol ref={box} className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {p.slice.map((e, i) => (
           <li
             key={i}
@@ -1435,10 +1479,11 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
     </section>
   )
   const foot = (
-    <div className="flex h-10 shrink-0 items-center justify-between gap-3">
+    /* the model's line is never clamped mid-word: the foot takes a third line when it must, and the list above gives up the room */
+    <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 py-1">
       <Pager {...p} label="events" keys />
       <span
-        className="line-clamp-2 min-w-0 text-right text-2xs leading-snug text-fg3"
+        className="min-w-0 text-right text-2xs leading-snug text-fg3"
         title={`${model} ${gatesSentence(brief.model.gates, on)}`}
       >
         {model} {gatesSentence(brief.model.gates, on).split('. ')[0]}.

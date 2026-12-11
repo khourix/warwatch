@@ -19,7 +19,8 @@ import { BaseView, BaseList } from '../pages/ground'
 import { Dispatch, Board, Switcher, Feed, Timeline, Status, TIME_H, type Order, type Kind } from '../pages/watch'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
-import { ReplayProvider, replayWords, replayHead } from './replay'
+import { ReplayProvider, replayWords, replayHead, replayLive } from './replay'
+import { Popover, usePopover } from '../components/popover'
 import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
@@ -41,7 +42,6 @@ import {
   type Brief,
   type Route,
 } from '../data/data'
-import { EASE_CSS } from './motion'
 
 /* The board paints from brief.json first; the map library (most of the download) and the pages other than World load after. */
 const MapView = lazy(() => import('../map/MapView').then(m => ({ default: m.MapView })))
@@ -741,17 +741,8 @@ function Shell({ brief }: { brief: Brief }) {
       Today
     </button>
   )
-  const banner = replaying && (
-    <div
-      role="status"
-      className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1 text-xs leading-normal text-fg"
-    >
-      <span className="min-w-0 flex-1 truncate" title={replayWords(day!)}>
-        {replayWords(day!)}
-      </span>
-      {back}
-    </div>
-  )
+  /* wide: the replay line lives in the top bar (52 px, always there), so picking a day moves nothing below it (stability rule) */
+  const replayBar = replaying && <ReplayNote day={day!} />
   const mc = prefs.motion === 'reduced' ? 'always' : 'user'
 
   if (route.v === 'wall')
@@ -995,7 +986,8 @@ function Shell({ brief }: { brief: Brief }) {
   /* ---------------------------------------------------------------- wide */
   /* Columns: on World the dispatch and the board on the left, the map, and What changed on the right (below 1180 px it shares the
      left column behind a switch). With a theatre or base open, the board narrows to a switcher and the dossier takes the right at
-     632 px. Every track stays in the grid so widths can ease. Nothing here scrolls as a page; lists scroll inside their own pane. */
+     632 px. The tracks switch in one step, never easing, so no line of text reflows on the way. Nothing here scrolls as a page;
+     lists scroll inside their own pane. */
   const L = dossier
     ? huge
       ? '248px'
@@ -1048,15 +1040,16 @@ function Shell({ brief }: { brief: Brief }) {
               <SlidersHorizontal size={17} strokeWidth={1.6} />
             </RailButton>
           </nav>
-          <div className="grid min-h-0 min-w-0 grid-rows-[52px_auto_minmax(0,1fr)]">
+          <div className="grid min-h-0 min-w-0 grid-rows-[52px_minmax(0,1fr)]">
             <header className="flex min-w-0 items-center gap-3 border-b border-line px-4">
               <Wordmark mark={false} />
               <i className="h-4 w-px shrink-0 bg-line2" aria-hidden />
-              <p className="min-w-0 flex-1 truncate text-xs text-fg2">
+              <p className="min-w-0 flex-1 truncate text-xs text-fg2" title={replaying ? replayWords(day!) : undefined}>
                 <Boundary what="the status line" quiet>
                   <Status brief={brief} />
                 </Boundary>
               </p>
+              {replayBar}
               <button
                 onClick={() => setCmd(true)}
                 aria-keyshortcuts="Control+K Meta+K /"
@@ -1080,19 +1073,16 @@ function Shell({ brief }: { brief: Brief }) {
                 <HealthReadout brief={brief} go={go} />
               </Boundary>
             </header>
-            {/* the late notice and the replay line take the auto row when shown; the content always sits in the last row */}
-            <div className="row-start-2">{banner}</div>
-            <div className="relative row-start-3 min-h-0 min-w-0">
+            <div className="relative min-h-0 min-w-0">
               {/* World stays mounted under a page, hidden, so the map is built once and keeps its place */}
               <div
                 inert={page}
                 aria-hidden={page || undefined}
                 role={page ? undefined : 'main'}
                 className={`absolute inset-0 isolate grid ${page ? 'invisible' : ''}`}
-                style={{
-                  gridTemplateColumns: `${L} minmax(0,1fr) ${R}`,
-                  transition: `grid-template-columns ${T.arrive}s ${EASE_CSS}`,
-                }}
+                /* the columns switch in one step: an eased width reflowed every line of the dossier on each frame, and the tabs slid
+                   under the pointer while it ran (click-through audit). The view itself fades in. */
+                style={{ gridTemplateColumns: `${L} minmax(0,1fr) ${R}` }}
               >
                 <aside
                   aria-label={dossier ? 'Theatres' : 'Dispatch and theatres'}
@@ -1158,6 +1148,34 @@ function Shell({ brief }: { brief: Brief }) {
 }
 const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
 const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals', history: 'History' }
+
+/* the replay line in the wide top bar: what replays and what stays live, one press away (the timeline under the map has the way
+   back to today). It takes the place of a banner row that pushed every pane down 41 px when a day was picked (click-through
+   audit). */
+function ReplayNote({ day }: { day: string }) {
+  const pop = usePopover()
+  return (
+    <span ref={pop.box} className="relative flex shrink-0 items-center gap-2">
+      <span role="status" className="sr-only">
+        {replayWords(day)}
+      </span>
+      <button
+        ref={pop.btn}
+        type="button"
+        onClick={pop.toggle}
+        aria-expanded={pop.open}
+        className="tap h-8 rounded-r2 px-2 text-2xs text-fg2 underline decoration-dotted underline-offset-[3px] hover:text-fg"
+      >
+        What replays
+      </button>
+      <Popover open={pop.open} label="What replays" dismiss={pop} side="right" width={320}>
+        <p className="px-4 py-3 text-xs leading-normal text-fg2">
+          <b className="font-medium text-fg">{replayHead(day)}.</b> {replayLive}
+        </p>
+      </Popover>
+    </span>
+  )
+}
 
 /* the tour, offered on a first visit that did not start on World: docked in the header (audit U8), so it covers nothing on the
    page; it goes once taken or put off (proposal 25) */

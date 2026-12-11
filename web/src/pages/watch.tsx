@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react'
 import { m } from 'motion/react'
 import NumberFlow from '@number-flow/react'
 import {
@@ -19,6 +19,7 @@ import {
   type Route,
   wholeScore,
   levelVar,
+  usePrefetchTheatre,
 } from '../data/data'
 import { usePrefs, fmtTime } from '../app/settings'
 import { toRoute } from './views'
@@ -195,11 +196,35 @@ export function Dispatch({
         ],
       ]
   const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-hover ${compact ? 'pb-1 pt-2' : 'pb-2 pt-2'}`
+  /* while a day replays, the card only grows, never shrinks, so the board under it does not bob up and down as the days step past
+     (click-through audit); back on today it takes its own height again */
+  /* the sentence holds its lines too, so the three figures under it stay where they were */
+  const box = useRef<HTMLElement>(null),
+    head = useRef<HTMLHeadingElement>(null),
+    liveH = useRef<[number, number]>([0, 0]),
+    [floor, setFloor] = useState<[number, number] | null>(null)
+  useLayoutEffect(() => {
+    const el = box.current,
+      hd = head.current
+    if (!el || !hd) return
+    if (!rp) {
+      liveH.current = [el.offsetHeight, hd.offsetHeight]
+      if (floor != null) setFloor(null)
+      return
+    }
+    const f: [number, number] = [
+      Math.max(liveH.current[0], el.offsetHeight),
+      Math.max(liveH.current[1], hd.offsetHeight),
+    ]
+    if (!floor || f[0] !== floor[0] || f[1] !== floor[1]) setFloor(f)
+  })
   return (
     <section
+      ref={box}
       aria-label="Dispatch"
       data-tour="dispatch"
       className={`shrink-0 px-4 ${compact ? 'pb-2 pt-3' : 'pb-3 pt-4'}`}
+      style={floor ? { minHeight: floor[0] } : undefined}
     >
       <div className="eyebrow flex flex-wrap items-center gap-x-2">
         {rp ? (
@@ -218,7 +243,9 @@ export function Dispatch({
         {brief.demo && <span className="text-crit">demo data</span>}
       </div>
       <H
+        ref={head}
         className={`mt-2 font-serif font-normal leading-tight tracking-tight text-fg [text-wrap:balance] ${compact ? 'text-md !leading-tight' : 'text-lg'}`}
+        style={floor ? { minHeight: floor[1] } : undefined}
       >
         {rp ? daySentence(brief, rp) : sentence(brief, false)}
       </H>
@@ -261,12 +288,6 @@ export function Dispatch({
           )
         })}
       </ul>
-      {rp?.partial && (
-        <p className="mt-2 text-2xs leading-normal text-fg2">
-          The data holds the last 30 days, from {shortDate(rp.feedFrom)}, so anything earlier in this week is missing
-          from the base count.
-        </p>
-      )}
     </section>
   )
 }
@@ -312,7 +333,14 @@ function replayFacts(rp: Replay): [number | null, ReactNode][] {
             <Explain k="tripwire">tripwires</Explain> lit on {d}: not kept
           </>,
         ],
-    [n('base'), `${n('base') === 1 ? 'base change' : 'base changes'} on radar in the week to ${d}`],
+    /* a week that starts before the data does counts from its first day, and says so on the figure (as heat does), so no note
+       has to appear under the card on those days and push the board down (click-through audit) */
+    [
+      n('base'),
+      rp.partial
+        ? `${n('base') === 1 ? 'base change' : 'base changes'} on radar from ${shortDate(rp.feedFrom)} to ${d}`
+        : `${n('base') === 1 ? 'base change' : 'base changes'} on radar in the week to ${d}`,
+    ],
     heat,
   ]
 }
@@ -385,7 +413,9 @@ function ReplayStatus({ brief, rp }: { brief: Brief; rp: Replay }) {
       <span>
         {!kept.length
           ? 'No level kept for that day'
-          : `${up.length} of ${kept.length} theatres with a level kept at Watch or above`}
+          : kept.length === brief.theatres.length
+            ? `${up.length} of ${kept.length} at Watch or above`
+            : `${up.length} of ${kept.length} theatres with a level kept at Watch or above`}
       </span>
     </>
   )
@@ -636,6 +666,19 @@ const groupWords = (g: Record<string, number | null>) => {
 
 /* The board's columns: what is happening now (a mark), the theatre, the five group bars, the 30-day line, the reading's bar and
    number, and its change over 7 days. The head (Board) and every row share them, so heads and values line up. */
+/* a name with a mark tied to its last word (a tripwire count or dot), so the mark never sits alone on a line */
+function NameWith({ name, nameClass, mark }: { name: string; nameClass: string; mark: ReactNode }) {
+  const k = name.lastIndexOf(' ')
+  return (
+    <span data-name className={nameClass}>
+      {k > 0 ? name.slice(0, k + 1) : ''}
+      <span className="whitespace-nowrap">
+        {k > 0 ? name.slice(k + 1) : name}
+        {mark}
+      </span>
+    </span>
+  )
+}
 export const BOARD_COLS = 'grid-cols-[12px_minmax(0,1fr)_42px_50px_minmax(34px,58px)_22px_28px] gap-x-2'
 /* a group's bar: height and colour both carry the step (none, 1, 2, 3+ SD), so the bars read in greyscale and for colour-blind
    readers; a group with no reading is a dashed outline */
@@ -695,6 +738,7 @@ export function BoardRow({
   day: DayTheatre | null
 }) {
   const { has, toggle } = useFollow()
+  const prefetch = usePrefetchTheatre()
   const lit = useHoveredTheatre() === t.id
   const { prefs } = usePrefs()
   const st = still(prefs.motion)
@@ -722,8 +766,13 @@ export function BoardRow({
       className={`group relative border-t border-line transition-colors duration-hover ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`}
       style={{ ['--i' as string]: i }}
       onPointerEnter={e => {
-        if (e.pointerType === 'mouse') hoverTheatre(t.id)
+        if (e.pointerType === 'mouse') {
+          hoverTheatre(t.id)
+          prefetch(t.id)
+        }
       }}
+      onPointerDown={() => prefetch(t.id)}
+      onFocus={() => prefetch(t.id)}
       onPointerLeave={() => hoverTheatre(null)}
     >
       {wash > 0 && !st && <i key={wash} aria-hidden className="ww-wash pointer-events-none absolute inset-0" />}
@@ -733,29 +782,33 @@ export function BoardRow({
           go({ v: 'theatre', id: t.id })
         }}
         aria-current={on ? 'true' : undefined}
-        className={`relative grid h-[28px] w-full ${BOARD_COLS} items-center pl-4 pr-4 text-left`}
+        className={`relative grid min-h-[28px] w-full ${BOARD_COLS} items-center py-0.5 pl-4 pr-4 text-left`}
       >
         {(on || at) && <i className={`absolute inset-y-0 left-0 w-[2px] ${on ? 'bg-sel' : 'bg-fg3'}`} aria-hidden />}
         <span className="grid place-items-center" aria-hidden>
           <NowMark now={day ? null : t.now} word={false} />
         </span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 leading-none" aria-hidden>
-          {/* a name is never cut and never split inside a word: the tripwire count and level word wrap under it first */}
-          <b data-name className="text-sm font-medium leading-tight [overflow-wrap:break-word]">
-            {short(t.name)}
-          </b>
-          {wires > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-2xs font-medium leading-none text-z2t">
-              <i className="h-1.5 w-1.5 rounded-full bg-z2 shadow-[0_0_6px_color-mix(in_srgb,var(--z2)_70%,transparent)]" />
-              {wires}
-            </span>
-          )}
+        {/* a name is never cut and never split inside a word; the tripwire count rides on its last word and the level word follows
+            in the same line of text, so a long name takes two lines at most and the row grows to hold them (click-through audit) */}
+        <span className="min-w-0 text-sm leading-tight" aria-hidden>
+          <NameWith
+            name={short(t.name)}
+            nameClass="font-medium [overflow-wrap:break-word]"
+            mark={
+              wires > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1 align-[1px] font-mono text-2xs font-medium leading-none text-z2t">
+                  <i className="h-1.5 w-1.5 rounded-full bg-z2 shadow-[0_0_6px_color-mix(in_srgb,var(--z2)_70%,transparent)]" />
+                  {wires}
+                </span>
+              )
+            }
+          />
           {level && level !== 'Normal' && (
-            <span className="shrink-0 text-2xs font-medium" style={{ color: levelVar(level) }}>
+            <span className="ml-2 inline-block text-2xs font-medium" style={{ color: levelVar(level) }}>
               {levelWord(level)}
             </span>
           )}
-          {!level && <span className="shrink-0 text-2xs text-fg3">not kept</span>}
+          {!level && <span className="ml-2 inline-block text-2xs text-fg3">not kept</span>}
         </span>
         <GroupBars g={groups} />
         {day ? <span /> : <Spark v={t.trend || []} w={50} h={16} variant="trend" rule={line ? 50 : false} />}
@@ -824,6 +877,7 @@ export function Switcher({
 }) {
   const rp = useReplay()
   const sorted = useBoardOrder(brief)
+  const prefetch = usePrefetchTheatre()
   useRowKeys(
     sorted.map(t => t.id),
     keys,
@@ -831,6 +885,12 @@ export function Switcher({
     sel,
     true,
   )
+  /* ↑ ↓ step to the theatre above or below: have both files ready */
+  useEffect(() => {
+    const k = sorted.findIndex(t => t.id === sel)
+    if (k < 0) return
+    for (const t of [sorted[k - 1], sorted[k + 1]]) if (t) prefetch(t.id)
+  }, [sel])
   return (
     <nav aria-label="Switch theatre" className="flex h-full min-h-0 flex-col">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
@@ -844,7 +904,7 @@ export function Switcher({
         <span className="ml-auto text-2xs text-fg3">{brief.theatres.length} theatres</span>
       </div>
       {/* rows give up height before a name is cut: all 17 fit down to a 720 px screen (proposal 32) */}
-      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(32px,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[45px]">
+      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(32px,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
         {sorted.map(t => {
           const on = sel === t.id,
             s = rp ? null : t.score,
@@ -859,8 +919,13 @@ export function Switcher({
                 }}
                 aria-current={on ? 'true' : undefined}
                 onPointerEnter={e => {
-                  if (e.pointerType === 'mouse') hoverTheatre(t.id)
+                  if (e.pointerType === 'mouse') {
+                    hoverTheatre(t.id)
+                    prefetch(t.id)
+                  }
                 }}
+                onPointerDown={() => prefetch(t.id)}
+                onFocus={() => prefetch(t.id)}
                 onPointerLeave={() => hoverTheatre(null)}
                 className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}
               >
@@ -875,20 +940,21 @@ export function Switcher({
                 <span className="grid place-items-center">
                   <NowMark now={rp ? null : t.now} word={false} />
                 </span>
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-                  <span
-                    className={`text-xs leading-tight [overflow-wrap:break-word] ${on ? 'font-medium text-fg' : 'text-fg'}`}
-                  >
-                    {short(t.name)}
-                  </span>
-                  {wires > 0 && (
-                    <i
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-z2"
-                      title={`${wires} ${wires === 1 ? 'tripwire' : 'tripwires'}`}
-                    />
-                  )}
+                <span className="min-w-0 text-xs leading-tight">
+                  <NameWith
+                    name={short(t.name)}
+                    nameClass={`[overflow-wrap:break-word] ${on ? 'font-medium text-fg' : 'text-fg'}`}
+                    mark={
+                      wires > 0 && (
+                        <i
+                          className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-z2 align-middle"
+                          title={`${wires} ${wires === 1 ? 'tripwire' : 'tripwires'}`}
+                        />
+                      )
+                    }
+                  />
                   {lv && lv !== 'Normal' && (
-                    <span className="shrink-0 text-2xs font-medium" style={{ color: levelVar(lv) }}>
+                    <span className="ml-2 inline-block text-2xs font-medium" style={{ color: levelVar(lv) }}>
                       {levelWord(lv)}
                     </span>
                   )}
@@ -1420,8 +1486,8 @@ export function Timeline({
       data-tour="timeline"
       className={
         inline
-          ? 'rounded-r3 border border-line bg-s2 px-3 pb-2 pt-2'
-          : 'absolute inset-x-3.5 bottom-3.5 z-raised rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] px-4 pb-2 pt-2 backdrop-blur-[12px]'
+          ? '@container rounded-r3 border border-line bg-s2 px-3 pb-2 pt-2'
+          : '@container absolute inset-x-3.5 bottom-3.5 z-raised rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] px-4 pb-2 pt-2 backdrop-blur-[12px]'
       }
     >
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -1439,13 +1505,37 @@ export function Timeline({
               <Play size={12} fill="currentColor" className="translate-x-px" aria-hidden />
             )}
           </button>
+          {/* on a narrow strip the dates under it say "30 days", so the title keeps only what it covers and no name is cut */}
           <span className="eyebrow min-w-0 truncate">
-            {day ? `Replaying ${shortDate(day)}` : `Last 30 days, ${th ? thName : 'all theatres'}`}
+            {day ? (
+              <>
+                Replaying<span className="@max-[479px]:hidden"> {shortDate(day)}</span>
+              </>
+            ) : (
+              <>
+                <span className="@max-[479px]:hidden">Last 30 days, </span>
+                {th ? thName : 'all theatres'}
+              </>
+            )}
           </span>
         </span>
+        {/* the arrows keep their place under the pointer (click-through audit): Today appears to the left of the day, and the day's
+            chip holds one width whether it reads "Today, 11 Dec" or "10 Dec" */}
         <span className="flex shrink-0 items-center gap-2 text-2xs text-fg3">
+          {day && (
+            <button
+              onClick={() => {
+                setPlaying(false)
+                setDay(null)
+              }}
+              aria-label="Today: back to the live day"
+              className="tap min-h-7 rounded-r1 border border-sel bg-sel px-2 font-medium text-selink"
+            >
+              Today
+            </button>
+          )}
           <span
-            className={`num inline-flex h-7 items-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
+            className={`num inline-flex h-7 min-w-[104px] items-center justify-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
           >
             {day ? shortDate(day) : `Today, ${shortDate(days[29])}`}
           </span>
@@ -1471,18 +1561,6 @@ export function Timeline({
           >
             <ChevronRight size={13} aria-hidden />
           </button>
-          {day && (
-            <button
-              onClick={() => {
-                setPlaying(false)
-                setDay(null)
-              }}
-              aria-label="Today: back to the live day"
-              className="tap min-h-7 rounded-r1 border border-sel bg-sel px-2 font-medium text-selink"
-            >
-              Today
-            </button>
-          )}
         </span>
       </div>
       <div className="flex gap-0">

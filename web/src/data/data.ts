@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 /* The data contract (warwatch/contract.py, schema warwatch/v1). Positions are [lon, lat]. */
 export type Level = 'Normal' | 'Watch' | 'Elevated' | 'Critical'
@@ -487,8 +487,14 @@ export const useBrief = () =>
     refetchInterval: 10 * 60_000,
     refetchIntervalInBackground: true,
   })
-export const useTheatre = (id: string) =>
-  useQuery({ queryKey: ['theatre', id], queryFn: () => get<Theatre>(`theatres/${id}.json`) })
+const theatreQuery = (id: string) => ({ queryKey: ['theatre', id], queryFn: () => get<Theatre>(`theatres/${id}.json`) })
+export const useTheatre = (id: string) => useQuery(theatreQuery(id))
+/* ask for a theatre's file as the pointer comes onto its row (or a finger goes down on it), so the dossier usually opens whole
+   instead of in its loading shape (click-through audit); the query's own cache keeps it from being asked twice */
+export function usePrefetchTheatre() {
+  const qc = useQueryClient()
+  return (id: string) => void qc.prefetchQuery(theatreQuery(id))
+}
 export const useSignals = (on = true) =>
   useQuery({ queryKey: ['signals'], queryFn: () => get<Signals>('signals/index.json'), enabled: on })
 export const useLiveMap = (on = true) =>

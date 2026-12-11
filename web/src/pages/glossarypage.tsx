@@ -168,9 +168,10 @@ export function GlossaryView({
       </div>
     )
   return (
-    <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
+    /* the word list narrows on a tablet so the page beside it keeps room for its cards (click-through audit) */
+    <div className="grid h-full min-h-0 grid-cols-[clamp(240px,22vw,320px)_minmax(0,1fr)]">
       <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>
-      <div className="scroll-thin min-h-0 overflow-y-auto px-8 pb-4 pt-5">{page}</div>
+      <div className="@container scroll-thin min-h-0 overflow-y-auto px-8 pb-4 pt-5">{page}</div>
     </div>
   )
 }
@@ -300,7 +301,10 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           </div>
         </section>
       )}
-      <div className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-3'}`}>
+      {/* three cards side by side only where each keeps room for its words; two, with the third under them, on a tablet */}
+      <div
+        className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-1 @min-[560px]:grid-cols-2 @min-[960px]:grid-cols-3 @min-[560px]:@max-[959px]:[&>*:nth-child(3)]:col-span-2'}`}
+      >
         {brief && (
           <section className={tiles} aria-label="The four build-up levels">
             <div className="flex items-baseline justify-between gap-2">

@@ -44,6 +44,7 @@ import {
   Shape,
   Door,
   Opening,
+  OpeningHold,
   AmberKey,
 } from '../components/ui'
 import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from '../components/pane'
@@ -390,10 +391,16 @@ export function SignalsView({
           {onlySegs}
         </div>
       </div>
-      {opening && <div className="mt-2 shrink-0">{opening}</div>}
+      {/* the opening's room is held while the signals load, so the grid and the list do not drop when it lands (click-through audit) */}
+      {opening ? (
+        <div className="mt-2 shrink-0">{opening}</div>
+      ) : (
+        sq.isPending && <OpeningHold className="mt-2 shrink-0" />
+      )}
       <AmberKey className="mt-2 shrink-0" />
       <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 short:h-[860px] short:flex-none">
-        <div className="min-h-0 overflow-hidden">{matrix}</div>
+        {/* the grid scrolls inside its pane when the screen is too short for it, instead of losing its last rows and note */}
+        <div className="scroll-thin min-h-0 overflow-y-auto">{matrix}</div>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           <div className="shrink-0">
             <Wall go={go} theatres={brief.theatres.length} />
@@ -594,7 +601,8 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
     <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 id="wall-h" className="text-sm font-semibold text-fg">
         Build-up{n > 1 ? `, last ${n} days` : n === 1 ? ', one day so far' : ''}{' '}
-        <span className="text-2xs font-normal text-fg3">
+        {/* under 960 px tall the line under the wall says it, and the switches share the title's line */}
+        <span className="text-2xs font-normal text-fg3 mid:sr-only">
           {view === 'Breadth' ? 'how many of the five groups read high each day' : `how unusual ${view} reads each day`}
         </span>
       </h2>
@@ -619,14 +627,19 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
     </div>
   )
   const frame = (body: ReactNode) => (
-    <section aria-labelledby="wall-h" className="rounded-r3 border border-line bg-s1 px-4 pb-2 pt-2">
+    <section
+      aria-labelledby="wall-h"
+      className="rounded-r3 border border-line bg-s1 px-4 pb-2 pt-2 [--wr:19px] mid:[--wr:13px]"
+    >
       {head}
       {body}
     </section>
   )
   /* the wall's own size while it loads: a row per theatre, the dates and the legend, so the list under it does not move (audit P3) */
   if (bq.isPending)
-    return frame(<div aria-hidden className="rounded-r2 bg-z0" style={{ height: theatres * 19 + 17 + 28 }} />)
+    return frame(
+      <div aria-hidden className="rounded-r2 bg-z0" style={{ height: `calc(var(--wr) * ${theatres} + 45px)` }} />,
+    )
   if (!draw)
     return frame(
       <p className="text-xs text-fg3">
@@ -782,7 +795,11 @@ const WallGrid = memo(function WallGrid({
       onKeyDown={key}
     >
       {rows.map((row, r) => (
-        <div key={row.id} role="row" className="grid h-[19px] grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-3">
+        <div
+          key={row.id}
+          role="row"
+          className="grid h-[var(--wr)] grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-3"
+        >
           <span role="rowheader" className="min-w-0 whitespace-nowrap text-2xs leading-none">
             <a
               href={routeHref({ v: 'theatre', id: row.id })}
@@ -799,7 +816,7 @@ const WallGrid = memo(function WallGrid({
           </span>
           <span
             role="none"
-            className="grid h-[15px] gap-px"
+            className="grid h-[calc(var(--wr)-4px)] gap-px"
             style={{ gridTemplateColumns: `repeat(${n}, minmax(0,1fr))` }}
           >
             {row.cells.map((c, i) => (
@@ -985,7 +1002,7 @@ const Matrix = memo(function Matrix({
               <div
                 key={id}
                 role="row"
-                className="grid h-[27px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:h-[47px] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-1"
+                className="grid h-[27px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] mid:h-[24px] max-[899px]:h-[47px] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-1"
               >
                 <span role="rowheader" className="whitespace-nowrap text-2xs text-fg2">
                   {name}
@@ -1009,7 +1026,7 @@ const Matrix = memo(function Matrix({
                         }}
                         onFocus={() => setCur([r, c])}
                         onKeyDown={e => key(e, r, c)}
-                        className={`num grid h-6 max-[899px]:h-11 place-items-center rounded-r1 text-2xs font-medium leading-none text-[var(--on-z3)] transition-transform duration-hover hover:scale-110 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`}
+                        className={`num grid h-6 mid:h-5 max-[899px]:h-11 place-items-center rounded-r1 text-2xs font-medium leading-none text-[var(--on-z3)] transition-transform duration-hover hover:scale-110 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`}
                         style={{ background: mTone(x) }}
                       >
                         {x?.strong ? <span aria-hidden>{x.strong}</span> : null}
