@@ -1,5 +1,13 @@
 import { gradeAll, gradeClass, GRADE_WORD, GRADE_SAYS } from '../data/grade'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useBase,
@@ -21,7 +29,7 @@ import {
 } from '../data/data'
 import { Tabs, Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape, Door } from '../components/ui'
 import { Crumbs, Tile } from './views'
-import { Pager, Keys, usePager, useArrowKeys, useGrow, More } from '../components/pane'
+import { Pager, Keys, usePager, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
 import { NotFound } from './notfound'
 
 /* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
@@ -110,6 +118,8 @@ export function GroundTab({
   const grades = useMemo(() => gradeAll(live?.incidents || []), [live])
   const bp = usePager(bases, phone ? 6 : 8, id),
     np = usePager(news, 3, id)
+  const [holdBases, basesH] = useNoShrink<HTMLUListElement>(id),
+    [holdNews, newsH] = useNoShrink<HTMLOListElement>(id)
   /* the phone: nine bases as pictures and a button for the rest, then the reports, then the air picture, down the page (proposal 20) */
   const bg = useGrow(bases, 9, 1000, id),
     ng = useGrow(news, 4, 10, id)
@@ -176,7 +186,9 @@ export function GroundTab({
           bp.pages > 1 && <Pager {...bp} label="bases" />
         ) : (
           <span className="flex items-center justify-end gap-3">
-            <span>changed first · Sentinel-1 radar about every two days</span>
+            <span>
+              changed first · <span className="whitespace-nowrap">Sentinel-1 radar</span> about every two days
+            </span>
             <Pager {...bp} label="bases" dots keys />
           </span>
         )
@@ -184,7 +196,11 @@ export function GroundTab({
       empty={bases.length === 0 && noBases}
     >
       {bases.length > 0 && (
-        <ul className={`grid gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}>
+        <ul
+          ref={holdBases}
+          style={phone ? undefined : basesH}
+          className={`grid content-start gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}
+        >
           {bp.slice.map(b => (
             <li key={b.id}>
               <BaseCell b={b} go={go} />
@@ -207,7 +223,7 @@ export function GroundTab({
       empty={news.length === 0 && 'No report from this theatre in the last week.'}
     >
       {news.length === 0 ? null : (
-        <ol>
+        <ol ref={holdNews} style={newsH}>
           {np.slice.map(({ x, more }, i) => (
             <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />
           ))}
@@ -278,11 +294,11 @@ function NewsItem({
   )
 }
 
-/* a base as a picture: its latest radar image ringed by its state, the name (wraps, never cut), the state word and its radar line */
+/* a base as a picture: its latest radar image ringed by its state, the name and the state word (both wrap, never cut) and its radar line */
 function BaseCell({ b, go }: { b: MapBase; go: Go }) {
   const mark = baseMark(b.state)
   return (
-    <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
+    <Lnk to={{ v: 'base', id: b.id }} go={go} className="group @container block">
       <span
         className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3"
         style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}
@@ -306,14 +322,20 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
       <span className="mt-1 block text-2xs font-medium leading-tight text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
         {b.name.split(',')[0]}
       </span>
-      <span className="mt-0.5 flex items-center justify-between gap-2 text-2xs text-fg3">
-        <span className="flex min-w-0 items-center gap-2">
-          {<i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark || 'var(--fg3)' }} />}
-          <span className={`truncate ${mark ? 'text-fg2' : ''}`} title={baseWord(b.state, b.part)}>
-            {baseWord(b.state, b.part)}
-          </span>
+      {/* the state wraps rather than end in "Usual o…"; a cell under 168 px drops the small radar line to give the words the room
+          (the base's page draws it in full) (click-through audit) */}
+      <span className="mt-0.5 flex items-start justify-between gap-2 text-2xs leading-tight text-fg3">
+        <span className="flex min-w-0 items-start gap-2">
+          {
+            <i
+              aria-hidden
+              className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ background: mark || 'var(--fg3)' }}
+            />
+          }
+          <span className={mark ? 'text-fg2' : ''}>{baseWord(b.state, b.part)}</span>
         </span>
-        <span aria-hidden className="shrink-0 max-[520px]:hidden">
+        <span aria-hidden className="shrink-0 max-[520px]:hidden @max-[167px]:hidden">
           <Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} variant="line" />
         </span>
       </span>
@@ -737,13 +759,14 @@ function BaseFull({
                 setSel(i)
                 setOptical(false)
               }}
-              className={`flex w-full items-baseline justify-between gap-3 rounded-r1 py-1 text-left text-2xs ${i === sel ? 'text-fg' : 'text-fg2 hover:text-fg'}`}
+              className={`flex w-full flex-wrap items-baseline justify-between gap-x-3 rounded-r1 py-1 text-left text-2xs ${i === sel ? 'text-fg' : 'text-fg2 hover:text-fg'}`}
             >
+              {/* the state goes under a long part name instead of squeezing it to a word a line */}
               <span>
                 <b className={i === sel ? 'font-medium' : 'font-normal'}>{PART_TITLE[q.part] || q.what}</b>{' '}
                 <span className="text-fg3">{q.where}</span>
               </span>
-              <span className="flex shrink-0 items-center gap-2">
+              <span className="ml-auto flex shrink-0 items-center gap-2">
                 {m && <i aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m }} />}
                 {baseWord(q.state, q.part)}
                 {q.now != null && q.usual != null ? (
@@ -1095,7 +1118,8 @@ export function Compare({
   const [nat, setNat] = useState<[number, number]>([0, 0]) // the latest picture's own size in pixels, once loaded
   const [room, setRoom] = useState(0) // with fit: the height the column leaves for the picture and its resolution line
   const frameRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  /* measured before the first paint, so a picture never shows a frame at its own size before it is fitted */
+  useLayoutEffect(() => {
     const el = frameRef.current
     if (!fitHeight || !el) return
     const f = () => setRoom(el.clientHeight)
@@ -1104,7 +1128,7 @@ export function Compare({
     ro.observe(el)
     return () => ro.disconnect()
   }, [fitHeight])
-  const tall = fitHeight && room > 0 && nat[1] > 0 ? Math.max(120, (room - 20) * (nat[0] / nat[1])) : Infinity
+  const tall = fitHeight && room > 0 && nat[1] > 0 ? Math.max(96, (room - 20) * (nat[0] / nat[1])) : Infinity
   const cap = !lazy && nat[0] ? Math.min(nat[0] * MAX_SCALE, tall) : undefined
   const onNat = (e: { currentTarget: HTMLImageElement }) =>
     setNat([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])
@@ -1112,7 +1136,10 @@ export function Compare({
     lazy ? (
       inner
     ) : (
-      <div ref={frameRef} className={fitHeight ? `${className} flex min-h-0 flex-1 flex-col` : className}>
+      <div
+        ref={frameRef}
+        className={fitHeight ? `${className} flex min-h-0 flex-1 flex-col overflow-hidden` : className}
+      >
         {inner}
         <p className="mt-1 shrink-0 text-center text-2xs text-fg3">{res}</p>
       </div>
@@ -1160,11 +1187,16 @@ export function Compare({
     e.preventDefault()
     setPos(Math.max(0, Math.min(100, to)))
   }
-  const label = 'font-mono absolute top-2 rounded-r1 bg-black/75 px-2 py-1 text-2xs font-medium leading-none text-white'
-  const place = lazy ? className : fitHeight ? 'mx-auto w-full shrink-0' : 'mx-auto'
+  /* on a narrow picture the latest pass's label moves to the foot, so the two labels never run into each other (click-through
+     audit); each stays on one line */
+  const label =
+    'font-mono absolute top-2 max-w-[calc(100%-16px)] whitespace-nowrap rounded-r1 bg-black/75 px-2 py-1 text-2xs font-medium leading-none text-white'
+  const nowAt = '@max-[279px]:top-auto @max-[279px]:bottom-2'
+  /* fitted: hidden until its own size is known, so it never shows a frame at that size before it is fitted to the room */
+  const place = lazy ? className : fitHeight ? `mx-auto w-full shrink-0 ${nat[0] ? '' : 'invisible'}` : 'mx-auto'
   if (!before)
     return frame(
-      <div className={`relative ${place} overflow-hidden rounded-r2 bg-black`} style={{ maxWidth: cap }}>
+      <div className={`@container relative ${place} overflow-hidden rounded-r2 bg-black`} style={{ maxWidth: cap }}>
         <img
           decoding="async"
           src={asset(after.src)}
@@ -1182,7 +1214,7 @@ export function Compare({
   return frame(
     <div
       ref={box}
-      className={`relative ${place} cursor-ew-resize select-none overflow-hidden rounded-r2 bg-black`}
+      className={`@container relative ${place} cursor-ew-resize select-none overflow-hidden rounded-r2 bg-black`}
       style={{ touchAction: 'pan-y', maxWidth: cap }}
       onPointerDown={e => {
         if (e.button) return
@@ -1249,7 +1281,7 @@ export function Compare({
       <span className={`${label} left-2`}>
         {words[0]} · {shortDate(before.date)}
       </span>
-      <span className={`${label} right-2`}>
+      <span className={`${label} right-2 ${nowAt}`}>
         {words[1]} · {shortDate(after.date)}
       </span>
       <div
@@ -1291,6 +1323,7 @@ export function BasePeek({
 }) {
   const q = useBase(id)
   const b = q.data
+  const [holdHead, headH] = useNoShrink<HTMLDivElement>('peek')
   const p: BasePart | undefined = b
     ? b.parts[
         Math.max(
@@ -1321,13 +1354,18 @@ export function BasePeek({
           </button>
         </span>
       </div>
-      <h2 className="mt-1 text-lg font-semibold leading-tight tracking-tighter">{name}</h2>
-      <div className="mt-1 flex flex-wrap gap-2">
-        <Tag mark={baseMark(state)}>{baseWord(state)}</Tag>
-        {(b?.type || mb?.kind) && <Tag>{KIND[b?.type || mb!.kind] || b?.type || mb?.kind}</Tag>}
-        {(b?.side || mb?.side) && <Tag>{b?.side || mb?.side}</Tag>}
+      {/* the name and its tags keep the room of the tallest seen, so stepping base to base does not move the picture under them */}
+      <div ref={holdHead} style={headH} className="shrink-0">
+        <h2 className="mt-1 text-lg font-semibold leading-tight tracking-tighter">{name}</h2>
+        <div className="mt-1 flex flex-wrap gap-2">
+          <Tag mark={baseMark(state)}>{baseWord(state)}</Tag>
+          {(b?.type || mb?.kind) && <Tag>{KIND[b?.type || mb!.kind] || b?.type || mb?.kind}</Tag>}
+          {(b?.side || mb?.side) && <Tag>{b?.side || mb?.side}</Tag>}
+        </div>
       </div>
-      <div className="mt-2 min-h-0 shrink">
+      {/* the picture takes the room the pane leaves, fitted inside it: it never runs over the count and the words under it, and
+          nothing under it moves when it loads (click-through audit). It keeps 128 px; below that the pane scrolls. */}
+      <div className="mt-2 flex min-h-32 flex-1 flex-col">
         {q.isPending ? (
           <Skeleton lines={4} />
         ) : pair ? (
@@ -1336,7 +1374,8 @@ export function BasePeek({
             after={pair[1]}
             what="Sentinel-1 radar image"
             name={name.split(',')[0]}
-            className="[&>img:first-child]:aspect-[2/1] [&>img:first-child]:object-cover"
+            className="min-h-0"
+            fitHeight
           />
         ) : mb?.thumb ? (
           <div className="overflow-hidden rounded-r2 bg-black">
@@ -1372,8 +1411,7 @@ export function BasePeek({
       <p className="mt-2 shrink-0 text-xs leading-normal text-fg2">
         {whyText(b?.why || mb?.why || '') || 'No radar reading for this base yet.'}
       </p>
-      <span className="min-h-2 flex-1" />
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="mt-2 flex shrink-0 flex-wrap items-center gap-2">
         <Lnk
           to={{ v: 'base', id }}
           go={go}

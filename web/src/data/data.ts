@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 /* The data contract (warwatch/contract.py, schema warwatch/v1). Positions are [lon, lat]. */
 export type Level = 'Normal' | 'Watch' | 'Elevated' | 'Critical'
@@ -487,8 +487,14 @@ export const useBrief = () =>
     refetchInterval: 10 * 60_000,
     refetchIntervalInBackground: true,
   })
-export const useTheatre = (id: string) =>
-  useQuery({ queryKey: ['theatre', id], queryFn: () => get<Theatre>(`theatres/${id}.json`) })
+const theatreQuery = (id: string) => ({ queryKey: ['theatre', id], queryFn: () => get<Theatre>(`theatres/${id}.json`) })
+export const useTheatre = (id: string) => useQuery(theatreQuery(id))
+/* ask for a theatre's file as the pointer comes onto its row (or a finger goes down on it), so the dossier usually opens whole
+   instead of in its loading shape (click-through audit); the query's own cache keeps it from being asked twice */
+export function usePrefetchTheatre() {
+  const qc = useQueryClient()
+  return (id: string) => void qc.prefetchQuery(theatreQuery(id))
+}
 export const useSignals = (on = true) =>
   useQuery({ queryKey: ['signals'], queryFn: () => get<Signals>('signals/index.json'), enabled: on })
 export const useLiveMap = (on = true) =>
@@ -630,6 +636,18 @@ const WIRE: Record<string, string> = {
   civil: 'Civil defence',
 }
 export const wireName = (x: { id: string; name: string; short?: string }) => x.short || WIRE[x.id] || x.name
+/* the twelve tripwires as the brief already knows them (which are lit, from tellsLit), drawn while a theatre's own file is on its way,
+   so a panel arrives in its final shape (click-through audit) */
+export const briefTells = (lit: string[] = []): Tell[] =>
+  Object.keys(WIRE).map(id => ({
+    id,
+    name: WIRE[id],
+    on: lit.includes(id),
+    date: null,
+    says: '',
+    cases: '',
+    record: null,
+  }))
 /* a situation figure's label: its short label, else the label without its trailing source in brackets (never cut) */
 export const figName = (c: { label: string; short?: string }) => c.short || c.label.replace(/\s*\([^)]*\)\s*$/, '')
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']

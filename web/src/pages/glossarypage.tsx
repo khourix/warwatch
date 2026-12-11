@@ -8,6 +8,7 @@ import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from '../dat
 import {
   useTheatre,
   useLiveMap,
+  briefTells,
   routeHref,
   short,
   shortDate,
@@ -168,9 +169,10 @@ export function GlossaryView({
       </div>
     )
   return (
-    <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
+    /* the word list narrows on a tablet so the page beside it keeps room for its cards (click-through audit) */
+    <div className="grid h-full min-h-0 grid-cols-[clamp(240px,22vw,320px)_minmax(0,1fr)]">
       <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>
-      <div className="scroll-thin min-h-0 overflow-y-auto px-8 pb-4 pt-5">{page}</div>
+      <div className="@container scroll-thin min-h-0 overflow-y-auto px-8 pb-4 pt-5">{page}</div>
     </div>
   )
 }
@@ -219,9 +221,11 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
   const most = brief
     ? [...brief.theatres].sort((a, b) => b.tellsOn - a.tellsOn || (b.score ?? -1) - (a.score ?? -1))[0]
     : undefined
-  const tq = useTheatre(most?.id || top?.id || ''),
+  const lead = most || top
+  const tq = useTheatre(lead?.id || ''),
     lq = useTheatre(top?.id || '')
-  const lines = lq.data?.lines,
+  /* the brief carries the lines and the lit tripwires, so neither waits for the theatre's file */
+  const lines = lq.data?.lines ?? top?.lines,
     W = lines?.watch ?? 50,
     E = lines?.elevated,
     C = lines?.critical ?? 90
@@ -300,7 +304,10 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           </div>
         </section>
       )}
-      <div className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-3'}`}>
+      {/* three cards side by side only where each keeps room for its words; two, with the third under them, on a tablet */}
+      <div
+        className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-1 @min-[560px]:grid-cols-2 @min-[960px]:grid-cols-3 @min-[560px]:@max-[959px]:[&>*:nth-child(3)]:col-span-2'}`}
+      >
         {brief && (
           <section className={tiles} aria-label="The four build-up levels">
             <div className="flex items-baseline justify-between gap-2">
@@ -364,13 +371,22 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         )}
         <section className={tiles} aria-label="Tripwires">
           <h3 className="eyebrow mb-2">Tripwires</h3>
-          {tq.data && (
+          {tq.data ? (
             <>
               <LightPanel tells={tq.data.tells} cols={4} small />
               <p className="mt-1 text-2xs text-fg3">
                 {tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} lit
               </p>
             </>
+          ) : (
+            lead && (
+              <>
+                <LightPanel tells={briefTells(lead.tellsLit)} cols={4} small />
+                <p className="mt-1 text-2xs text-fg3">
+                  {lead.name} today, {lead.tellsOn} of {lead.tellsTotal} lit
+                </p>
+              </>
+            )
           )}
           <p className="mt-2 text-2xs leading-normal text-fg2">
             Twelve fixed rules per theatre. A light is on when its rule was met in the last 7 days. A lit tripwire is a

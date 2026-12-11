@@ -66,8 +66,29 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const st = rq.data?.health.statuses || brief.health?.statuses || {},
     total = Object.values(st).reduce((a, b) => a + b, 0)
   const srcs = brief.health?.sources?.length ?? rq.data?.health.errors.length ?? 0
+  /* a figure still on its way: a still bar a few digits wide, so the words around it wrap where they will once it lands and nothing
+     reads "0 of 0" or "none on record" before the tripwire file has come (click-through audit) */
+  const wiresIn = !tq.isPending
+  const hold = (w: string) => (
+    <span aria-hidden className={`ww-hold inline-block h-[0.8em] rounded-r1 bg-[var(--line)] align-baseline ${w}`} />
+  )
   /* the opening (audit B4): what the record says today, worked out from it */
-  const opening = `The 30-day model has passed ${n} of 3 checks${brief.model.active ? ' and sets the levels' : ', so it sets no level'}; ${eps ? `${hits} of ${eps} tripwire firings were followed by an event within 7 days` : 'no tripwire firing is on record yet'}.`
+  const opening = (
+    <>
+      The 30-day model has passed {n} of 3 checks{brief.model.active ? ' and sets the levels' : ', so it sets no level'}
+      ;{' '}
+      {!wiresIn ? (
+        <>
+          {hold('w-[2ch]')} of {hold('w-[3ch]')} tripwire firings were followed by an event within 7 days
+        </>
+      ) : eps ? (
+        `${hits} of ${eps} tripwire firings were followed by an event within 7 days`
+      ) : (
+        'no tripwire firing is on record yet'
+      )}
+      .
+    </>
+  )
   const how = (
     <>
       Record is how WarWatch knows what it shows and how it has done. The four questions at the top are answered from
@@ -105,10 +126,14 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           className="h-full transition-colors duration-hover hover:border-line2"
           q="When a tripwire fired, did an event follow?"
           figure={
-            <>
-              {hits}
-              <span className="text-md font-normal text-fg3"> of {eps}</span>
-            </>
+            wiresIn ? (
+              <>
+                {hits}
+                <span className="text-md font-normal text-fg3"> of {eps}</span>
+              </>
+            ) : (
+              hold('w-[4ch]')
+            )
           }
           scale={
             <span className="flex h-6 items-end gap-1" aria-hidden>

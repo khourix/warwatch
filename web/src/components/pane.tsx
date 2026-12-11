@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { m, AnimatePresence } from 'motion/react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X } from 'lucide-react'
 import { wireName, type Tell } from '../data/data'
@@ -95,20 +95,64 @@ export function usePager<T>(items: T[], size: number, resetKey?: unknown) {
     prev: () => setPage(x => Math.max(0, x - 1)),
   }
 }
-/* how many rows of rowH fit in the box (at least min): a list pages by what the screen holds, never by a guess */
+/* how many rows of rowH fit in the box (at least min): a list pages by what the screen holds, never by a guess. Rows whose text
+   wraps are taller than rowH: when the rows on screen average more, the count follows them, so the last row is not cut by the foot
+   (click-through audit). It is worked out when the box changes size, not on every page, so the pages do not reshuffle. */
 export function useFit<E extends HTMLElement>(rowH: number, min = 3): [(el: E | null) => void, number] {
   /* a callback ref: the list may mount after the first render (while its data loads), and the count must follow it */
   const [el, setEl] = useState<E | null>(null),
     [n, setN] = useState(min)
   useLayoutEffect(() => {
     if (!el) return
-    const f = () => setN(Math.max(min, Math.floor(el.clientHeight / rowH)))
+    const f = () => {
+      const kids = [...el.children] as HTMLElement[],
+        avg = kids.length > 1 ? kids.reduce((a, k) => a + k.offsetHeight, 0) / kids.length : 0
+      setN(Math.max(min, Math.floor(el.clientHeight / Math.max(rowH, avg))))
+    }
     f()
     const ro = new ResizeObserver(f)
     ro.observe(el)
     return () => ro.disconnect()
   }, [el, rowH, min])
   return [setEl, n]
+}
+
+/* a box that grows to hold its tallest page and does not shrink back while key stays the same (click-through audit): paging a grid
+   whose names take one line on one page and two on the next no longer moves the tiles under it up and down. A new key (another
+   theatre) starts again from the content's own height. */
+export function useNoShrink<E extends HTMLElement>(key: unknown): [(el: E | null) => void, CSSProperties | undefined] {
+  const [el, setEl] = useState<E | null>(null),
+    [h, setH] = useState(0)
+  useLayoutEffect(() => {
+    setH(0)
+    if (!el) return
+    const f = () => setH(x => Math.max(x, el.offsetHeight))
+    f()
+    const ro = new ResizeObserver(f)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el, key])
+  return [setEl, h ? { minHeight: h } : undefined]
+}
+
+/* a row that scrolls sideways says so: while more of it sits past the right edge, its end fades (click-through audit; on a tablet
+   the scrollbar is hidden, so the last picture looked cut) */
+export function useMoreRight<E extends HTMLElement>(): [(el: E | null) => void, boolean] {
+  const [el, setEl] = useState<E | null>(null),
+    [more, setMore] = useState(false)
+  useLayoutEffect(() => {
+    if (!el) return
+    const f = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+    f()
+    el.addEventListener('scroll', f, { passive: true })
+    const ro = new ResizeObserver(f)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', f)
+      ro.disconnect()
+    }
+  }, [el])
+  return [setEl, more]
 }
 
 /* "1–6 of 980" with two arrows; vertical: arrows up and down (a list that pages down). Both answer ← → when keys is on. */
@@ -146,7 +190,12 @@ export function Pager({
   const P = vertical ? ChevronUp : ChevronLeft,
     N = vertical ? ChevronDown : ChevronRight
   return (
-    <span className={`inline-flex shrink-0 items-center gap-2 ${className}`} role="group" aria-label={`${label} pages`}>
+    /* one height with or without its arrows (28 px), so a list that drops to one page does not move what sits under it */
+    <span
+      className={`inline-flex min-h-7 shrink-0 items-center gap-2 ${className}`}
+      role="group"
+      aria-label={`${label} pages`}
+    >
       {dots && pages > 1 && pages <= 12 && (
         <span className="mr-1 flex gap-1" aria-hidden>
           {Array.from({ length: pages }, (_, i) => (

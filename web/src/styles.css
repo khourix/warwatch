@@ -526,7 +526,7 @@ button:not(:disabled) {
 /* ---------------------------------------------------------------- phones (proposal 18) */
 /* the board in the page's flow: rows a thumb can hit, 48 px */
 .ww-tall [data-row] > button {
-  height: 48px;
+  min-height: 48px;
 }
 /* one scroller per phone page: the header and the pinned tabs and chips stick inside it */
 [data-phone-scroll] {
@@ -540,7 +540,7 @@ button:not(:disabled) {
 /* touch on any screen (proposal 33): board rows a finger can hit; a short laptop's panes scroll (App, the "short" variant) */
 @media (pointer: coarse) {
   [data-row] > button {
-    height: 44px;
+    min-height: 44px;
   }
 }
 /* every link that leaves WarWatch says so with an arrow, unless it already carries an icon (proposal 33) */
@@ -554,6 +554,9 @@ a[target='_blank']:not(:has(svg)):not(:has(img))::after {
 }
 /* under 800 px tall a laptop page or pane scrolls down instead of cutting its last tile (proposal 32) */
 @custom-variant short (@media (max-height: 799px) and (min-width: 900px));
+/* under 960 px tall (an 11-inch iPad on its side, a 13-inch laptop) dense grids give up a little row height so the list beside them
+   keeps room for several rows (click-through audit) */
+@custom-variant mid (@media (max-height: 959px) and (min-width: 900px));
 /* hover as Tailwind draws it (a mouse that can hover), minus a disabled control: disabled shows no hover change */
 @custom-variant hover {
   @media (hover: hover) {

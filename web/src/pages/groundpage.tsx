@@ -18,7 +18,7 @@ import {
 import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening } from '../components/ui'
 import { usePrefs, fmtDist } from '../app/settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
-import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, takeIntent } from '../components/pane'
+import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, takeIntent, useMoreRight } from '../components/pane'
 
 /* Ground: every watched base as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
    holds near each sea chokepoint. Everything here reads map/live.json. */
@@ -99,6 +99,7 @@ export function GroundView({
     [changed, groups, shown],
   )
   const [pick, setPick] = useState<string | null>(null)
+  const [strip, stripMore] = useMoreRight<HTMLUListElement>()
   const cur = pick && order.some(b => b.id === pick) ? pick : (order[0]?.id ?? null)
   const at = cur ? order.findIndex(b => b.id === cur) : -1
   const step = (d: number) => order.length && setPick(order[(at + d + order.length) % order.length].id)
@@ -204,7 +205,10 @@ export function GroundView({
               ring colour is the state · the picked base opens {phone ? 'over the sheet' : 'on the right'}
             </span>
           </div>
-          <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+          <ul
+            ref={strip}
+            className={`flex gap-2 overflow-x-auto px-1 pb-1 pt-1 [scrollbar-width:thin] ${stripMore ? '[mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]' : ''}`}
+          >
             {changed.map(b => (
               <li key={b.id} className="w-[76px] shrink-0">
                 <button
@@ -303,9 +307,10 @@ export function GroundView({
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,32%)] gap-3">
           <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-4">{sheet}</div>
+          {/* on a short screen the pane scrolls rather than cut the words and the way on under the picture */}
           <aside
             aria-label="The picked base"
-            className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-4"
+            className="scroll-thin min-h-0 overflow-y-auto rounded-r3 border border-line bg-s1 p-4"
           >
             {pane || (
               <p className="text-xs text-fg3">
