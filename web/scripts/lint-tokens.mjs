@@ -11,6 +11,10 @@ const RULES = [
     /\btext-\[(?:\d|calc\(\d|max\(\d)[^\]]*px/,
     'a raw font size: use text-2xs, text-xs, text-sm, text-md, text-lg, text-xl or text-2xl',
   ],
+  [
+    /\btext-\[[\d.]+(?:em|rem)\]/,
+    'an em font size: use a step (the wall, which scales in em by design, is the one exception)',
+  ],
   [/\bfontSize[=:]\s*\{?\s*[\d.]+/, 'a raw font size: use var(--text-*)'],
   [/\bleading-\[/, 'a raw line height: use leading-none, -tight, -snug or -normal'],
   [/\btracking-\[/, 'a raw letter spacing: use tracking-tighter, -tight, -normal or -wide'],
@@ -87,7 +91,7 @@ for (const f of files) {
     }
     if (path.basename(f) === 'motion.ts') return // the motion tokens are defined there
     for (const [rx, why] of RULES)
-      if (rx.test(l) && !(path.basename(f) === 'wall.tsx' && /em\]/.test(l) && /space/.test(why)))
+      if (rx.test(l) && !(path.basename(f) === 'wall.tsx' && /em\]/.test(l) && /space|em font/.test(why)))
         bad.push(`${f}:${i + 1}: ${why}`)
   })
 }

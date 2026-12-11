@@ -214,6 +214,14 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
 }
+/* three weights only, 400, 500 and 600: a bare <b> or <strong> takes 600, not the browser's 700. In the base layer so a weight
+   utility on the element still wins. */
+@layer base {
+  b,
+  strong {
+    font-weight: 600;
+  }
+}
 .eyebrow {
   font: 500 var(--text-2xs)/var(--leading-none) var(--font-mono);
   letter-spacing: var(--tracking-wide);

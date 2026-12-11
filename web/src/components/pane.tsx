@@ -703,7 +703,9 @@ export function CoachMark({
           </span>
           <DrawerClose onClose={onClose} label="Skip the tour" />
         </div>
-        <h2 className="mt-1 font-serif text-lg leading-tight text-fg [text-wrap:pretty]">{title}</h2>
+        <h2 className="mt-1 text-lg font-semibold leading-tight tracking-tighter text-fg [text-wrap:pretty]">
+          {title}
+        </h2>
         <p className="mt-2 text-xs leading-normal text-fg2">{body}</p>
         <div className="mt-4 flex items-center gap-2">
           <span className="flex flex-1 gap-1" aria-hidden>
