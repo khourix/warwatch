@@ -636,6 +636,18 @@ const WIRE: Record<string, string> = {
   civil: 'Civil defence',
 }
 export const wireName = (x: { id: string; name: string; short?: string }) => x.short || WIRE[x.id] || x.name
+/* the twelve tripwires as the brief already knows them (which are lit, from tellsLit), drawn while a theatre's own file is on its way,
+   so a panel arrives in its final shape (click-through audit) */
+export const briefTells = (lit: string[] = []): Tell[] =>
+  Object.keys(WIRE).map(id => ({
+    id,
+    name: WIRE[id],
+    on: lit.includes(id),
+    date: null,
+    says: '',
+    cases: '',
+    record: null,
+  }))
 /* a situation figure's label: its short label, else the label without its trailing source in brackets (never cut) */
 export const figName = (c: { label: string; short?: string }) => c.short || c.label.replace(/\s*\([^)]*\)\s*$/, '')
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']

@@ -8,6 +8,7 @@ import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from '../dat
 import {
   useTheatre,
   useLiveMap,
+  briefTells,
   routeHref,
   short,
   shortDate,
@@ -220,9 +221,11 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
   const most = brief
     ? [...brief.theatres].sort((a, b) => b.tellsOn - a.tellsOn || (b.score ?? -1) - (a.score ?? -1))[0]
     : undefined
-  const tq = useTheatre(most?.id || top?.id || ''),
+  const lead = most || top
+  const tq = useTheatre(lead?.id || ''),
     lq = useTheatre(top?.id || '')
-  const lines = lq.data?.lines,
+  /* the brief carries the lines and the lit tripwires, so neither waits for the theatre's file */
+  const lines = lq.data?.lines ?? top?.lines,
     W = lines?.watch ?? 50,
     E = lines?.elevated,
     C = lines?.critical ?? 90
@@ -368,13 +371,22 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         )}
         <section className={tiles} aria-label="Tripwires">
           <h3 className="eyebrow mb-2">Tripwires</h3>
-          {tq.data && (
+          {tq.data ? (
             <>
               <LightPanel tells={tq.data.tells} cols={4} small />
               <p className="mt-1 text-2xs text-fg3">
                 {tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} lit
               </p>
             </>
+          ) : (
+            lead && (
+              <>
+                <LightPanel tells={briefTells(lead.tellsLit)} cols={4} small />
+                <p className="mt-1 text-2xs text-fg3">
+                  {lead.name} today, {lead.tellsOn} of {lead.tellsTotal} lit
+                </p>
+              </>
+            )
           )}
           <p className="mt-2 text-2xs leading-normal text-fg2">
             Twelve fixed rules per theatre. A light is on when its rule was met in the last 7 days. A lit tripwire is a

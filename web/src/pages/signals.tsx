@@ -1026,10 +1026,16 @@ const Matrix = memo(function Matrix({
                         }}
                         onFocus={() => setCur([r, c])}
                         onKeyDown={e => key(e, r, c)}
-                        className={`num grid h-6 mid:h-5 max-[899px]:h-11 place-items-center rounded-r1 text-2xs font-medium leading-none text-[var(--on-z3)] transition-transform duration-hover hover:scale-110 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`}
-                        style={{ background: mTone(x) }}
+                        className="num grid h-6 place-items-center rounded-r1 text-2xs font-medium leading-none text-[var(--on-z3)] transition-transform duration-hover hover:scale-110 max-[899px]:h-11"
                       >
-                        {x?.strong ? <span aria-hidden>{x.strong}</span> : null}
+                        {/* under 960 px tall the square is drawn 20 px high, while the button keeps its 24 px to hit */}
+                        <span
+                          aria-hidden
+                          className={`grid h-full w-full place-items-center rounded-r1 mid:h-5 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`}
+                          style={{ background: mTone(x) }}
+                        >
+                          {x?.strong || null}
+                        </span>
                       </button>
                     </span>
                   )
