@@ -10,8 +10,8 @@ import { wireName, type Tell } from '../data/data'
    Motion comes from motion.ts (audit D1): 120 ms hover, press, a switch; 180 ms a tab underline, chips, anything leaving; 240 ms
    a pane, a drawer, a sheet arriving; 400 ms re-rank, row to dossier, anything that travels. One easing curve. Nothing loops, and
    nothing moves unless you acted or the data changed. Reduced motion turns every move into a short cross-fade. */
-export { EASE, T } from '../app/motion'
-import { EASE, EASE_CSS, MS, T } from '../app/motion'
+export { EASE, EASE_EXIT, EASE_X, T } from '../app/motion'
+import { EASE, EASE_EXIT, EASE_X, EASE_X_CSS, MS, T } from '../app/motion'
 
 /* ---------------------------------------------------------------- Pane */
 /* A fixed-height region: a title row (with an aside), optional pinned tabs, a body that fills the rest, and a foot line for the
@@ -281,7 +281,7 @@ export function Drawer({
           aria-label={label}
           initial={{ x: dx, opacity: 0 }}
           animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
-          exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE } }}
+          exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
           className={`absolute inset-y-0 z-chrome flex flex-col border-line bg-s1 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'} ${className}`}
           style={{ width }}
         >
@@ -577,7 +577,7 @@ export function Slide({
         variants={{
           in: (d: number) => ({ x: 24 * d, opacity: 0 }),
           at: { x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } },
-          out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: T.leave, ease: EASE } }),
+          out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }),
         }}
         initial="in"
         animate="at"
@@ -689,7 +689,7 @@ export function CoachMark({
             ? { left: r.left - pad, top: r.top - pad, width: r.width + pad * 2, height: r.height + pad * 2, opacity: 1 }
             : { opacity: 0 }
         }
-        transition={{ duration: T.travel, ease: EASE }}
+        transition={{ duration: T.travel, ease: EASE_X }}
         style={{ boxShadow: '0 0 0 9999px color-mix(in oklab, var(--bg) 72%, transparent)' }}
       />
       <m.div
@@ -939,7 +939,7 @@ export function useTravel<E extends HTMLElement>(id: string, off: boolean) {
         const s = t.r.height / r.height
         const a = ghost.animate(
           [{ transform: `translate(${t.r.left - r.left}px, ${t.r.top - r.top}px) scale(${s})` }, { transform: 'none' }],
-          { duration: MS.travel, easing: EASE_CSS },
+          { duration: MS.travel, easing: EASE_X_CSS },
         )
         const done = () => {
           ghost.remove()

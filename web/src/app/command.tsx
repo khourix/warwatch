@@ -34,7 +34,7 @@ import { useDialogFocus } from './settings'
 import { Skeleton } from '../components/ui'
 import { focusOnMap } from '../map/sat'
 import { gradeAll, GRADE_WORD } from '../data/grade'
-import { T } from './motion'
+import { EASE, T } from './motion'
 
 /* The command menu (⌘K, Ctrl+K or /): pages and actions first, then what was picked lately, theatres, bases, signals and glossary
    terms. Typing ranks a name that starts with the words first, then a word inside it. Arrow keys move, Enter opens, Escape closes.
@@ -62,7 +62,6 @@ const saveRecent = (p: Pick) => {
     /* private mode: nothing kept */
   }
 }
-const EASE = [0.2, 0.8, 0.2, 1] as const
 /* Ground: a diamond within a diamond (the rail's mark) */
 const GroundIcon = ({ size = 15 }: { size?: number }) => (
   <svg

@@ -49,7 +49,7 @@ import {
   pinTop,
 } from '../components/pane'
 import { reducedMotion } from '../app/settings'
-import { EASE, T } from '../app/motion'
+import { EASE_X, T } from '../app/motion'
 
 type Go = (r: Route, replace?: boolean) => void
 export const toRoute = (to: FeedItem['to']): Route =>
@@ -727,7 +727,7 @@ function Reading({
             className="absolute inset-0 origin-left rounded-r1 bg-fg2"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: Math.max(s, 1.2) / 100 }}
-            transition={{ duration: T.travel, ease: EASE }}
+            transition={{ duration: T.travel, ease: EASE_X }}
           />
         )}
         {line &&

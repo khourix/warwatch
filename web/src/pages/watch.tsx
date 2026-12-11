@@ -27,7 +27,7 @@ import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, 
 import { useFollow } from '../app/follow'
 import { useReplay, minusDays, WINDOW, isWave, type Replay, type DayTheatre } from '../app/replay'
 import { Keys, leaveIntent, useArrowKeys, markTravel, EASE as E2, T } from '../components/pane'
-import { EASE_CSS, MS } from '../app/motion'
+import { EASE_CSS, EASE_X, EASE_X_CSS, MS } from '../app/motion'
 
 /* World: the dispatch, the theatre board, what changed, and the 30-day timeline under the map. Everything here is written
    from brief.json in the browser. The 0 to 100 "unusual readings" number has shown no predictive skill, so its meter and
@@ -141,8 +141,8 @@ export function Dispatch({
     <NumberFlow
       value={v}
       animated={!still(prefs.motion)}
-      transformTiming={{ duration: MS.travel, easing: EASE_CSS }}
-      spinTiming={{ duration: MS.travel, easing: EASE_CSS }}
+      transformTiming={{ duration: MS.travel, easing: EASE_X_CSS }}
+      spinTiming={{ duration: MS.travel, easing: EASE_X_CSS }}
       opacityTiming={{ duration: MS.hover, easing: EASE_CSS }}
     />
   )
@@ -715,7 +715,7 @@ export function BoardRow({
   return (
     <m.div
       layout={st ? false : 'position'}
-      transition={{ layout: { duration: T.travel, ease: EASE } }}
+      transition={{ layout: { duration: T.travel, ease: EASE_X } }}
       data-row={t.id}
       className={`group relative border-t border-line transition-colors duration-hover ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`}
       style={{ ['--i' as string]: i }}
@@ -762,7 +762,7 @@ export function BoardRow({
             className="absolute inset-0 origin-left rounded-r1 bg-fg2"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: (score ?? 0) / 100 }}
-            transition={{ duration: st ? 0 : T.travel, ease: EASE, delay: rise ? Math.min(i, 8) * 0.02 : 0 }}
+            transition={{ duration: st ? 0 : T.travel, ease: EASE_X, delay: rise ? Math.min(i, 8) * 0.02 : 0 }}
           />
           {line && !day && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
         </span>

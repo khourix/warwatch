@@ -25,7 +25,7 @@ import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { Tabs, Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from '../components/ui'
 import { NotFound } from '../pages/notfound'
-import { CoachMark, EASE, T, useBackCloses, overlayStack, JumpChips } from '../components/pane'
+import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips } from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -566,7 +566,7 @@ function Shell({ brief }: { brief: Brief }) {
         className={wide ? 'h-full min-h-0' : ''}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
-        exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE } }}
+        exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
       >
         <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
           <Suspense fallback={<Shape kind="page" />}>
