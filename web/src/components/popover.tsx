@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { m, AnimatePresence } from 'motion/react'
 import { useBackCloses } from './pane'
@@ -12,6 +12,8 @@ import { EASE, T } from '../app/motion'
    card   a small floating card placed by its owner (style.left / style.top), in a portal; it is read out through the term's
           description, so it is hidden from screen readers and takes no focus.
    sheet  on touch, the same card as a dialog at the foot of the screen, in a portal; its owner gives it a close button.
+   anchor the panel, in a portal and fixed beside its button (dismiss.btn), opening downwards or upwards, whichever has more room:
+          for a button inside a pane that clips or scrolls (a chart's Table).
 
    With dismiss, Escape, a press outside the box, Back (and, with focusOut, Tab past the last link) close it; Escape puts the
    focus back on the button. The open state is the owner's: usePopover() gives it, with the refs it needs. */
@@ -46,7 +48,7 @@ export function Popover({
   open: boolean
   label: string
   children: ReactNode
-  variant?: 'panel' | 'card' | 'sheet'
+  variant?: 'panel' | 'card' | 'sheet' | 'anchor'
   side?: 'left' | 'right'
   phone?: boolean
   width?: number
@@ -73,11 +75,14 @@ export function Popover({
         dismiss.btn.current?.focus()
       }
     }
+    /* outside: neither the owner's box nor the panel (an anchored panel sits in a portal, outside the box) */
+    const outside = (t: EventTarget | null) =>
+      !!dismiss.box.current && !dismiss.box.current.contains(t as Node) && !panel.current?.contains(t as Node)
     const c = (e: PointerEvent) => {
-      if (dismiss.box.current && !dismiss.box.current.contains(e.target as Node)) dismiss.close()
+      if (outside(e.target)) dismiss.close()
     }
     const out = (e: FocusEvent) => {
-      if (dismiss.box.current && !dismiss.box.current.contains(e.target as Node)) dismiss.close()
+      if (outside(e.target)) dismiss.close()
     }
     addEventListener('keydown', k, true)
     addEventListener('pointerdown', c, true)
@@ -89,6 +94,32 @@ export function Popover({
       document.removeEventListener('focusin', out)
     }
   }, [open])
+  if (variant === 'anchor')
+    return createPortal(
+      <AnimatePresence>
+        {open && (
+          <Anchored btn={dismiss?.btn} width={width} phone={phone}>
+            {(place, up) => (
+              <m.div
+                ref={panel}
+                tabIndex={focusPanel ? -1 : undefined}
+                role="dialog"
+                aria-label={label}
+                initial={{ opacity: 0, y: up ? 6 : -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: up ? 4 : -4 }}
+                transition={{ duration: T.hover, ease: EASE }}
+                className={`fixed z-top flex flex-col overflow-hidden ${POP_SURFACE} ${className}`}
+                style={{ ...place, ...style }}
+              >
+                {children}
+              </m.div>
+            )}
+          </Anchored>
+        )}
+      </AnimatePresence>,
+      document.body,
+    )
   if (variant === 'sheet')
     return createPortal(
       <AnimatePresence>
@@ -151,4 +182,39 @@ export function Popover({
       )}
     </AnimatePresence>
   )
+}
+
+/* where an anchored panel goes: under its button, or over it when there is more room above; its right edge on the button's,
+   kept 8 px inside the window; its height whatever room that side has. On a phone it spans the screen like the panel. */
+function Anchored({
+  btn,
+  width,
+  phone,
+  children,
+}: {
+  btn?: RefObject<HTMLButtonElement | null>
+  width: number
+  phone: boolean
+  children: (place: CSSProperties, up: boolean) => ReactNode
+}) {
+  const [at, setAt] = useState<{ place: CSSProperties; up: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const r = btn?.current?.getBoundingClientRect()
+    if (!r) return
+    const below = innerHeight - r.bottom,
+      above = r.top,
+      up = below < 320 && above > below,
+      w = phone ? innerWidth - 16 : Math.min(width, innerWidth - 16),
+      left = phone ? 8 : Math.max(8, Math.min(r.right - w, innerWidth - w - 8))
+    setAt({
+      up,
+      place: {
+        left,
+        width: w,
+        ...(up ? { bottom: innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
+        maxHeight: Math.min(560, (up ? above : below) - 16),
+      },
+    })
+  }, [])
+  return at ? children(at.place, at.up) : null
 }

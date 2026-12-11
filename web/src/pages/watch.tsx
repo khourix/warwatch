@@ -24,6 +24,7 @@ import { usePrefs, fmtTime } from '../app/settings'
 import { toRoute } from './views'
 import { feedKey, type Since } from '../app/since'
 import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre } from '../components/ui'
+import { ChartTable } from '../components/charttable'
 import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft } from 'lucide-react'
 import { useFollow } from '../app/follow'
 import { useReplay, minusDays, WINDOW, isWave, type Replay, type DayTheatre } from '../app/replay'
@@ -1391,6 +1392,26 @@ export function Timeline({
     return `${i === 29 ? 'Today, live, ' : ''}${shortDate(days[i])}: ${parts.length ? parts.join(', ') : 'nothing logged'}${gaps.length ? `; ${gaps.join(', ')}` : ''}`
   }
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || '') : ''
+  /* the strip's counts as a table, newest day first (04-charts 4): a strike wave is its own column only when one began */
+  const anyWave = waves.some(Boolean)
+  const table = (
+    <ChartTable
+      label={`Last 30 days, ${th ? thName : 'all theatres'}`}
+      head={['Day', 'Tripwires', ...(anyWave ? ['Strike waves'] : []), 'Bases', 'Heat', 'Official']}
+      rows={days
+        .map((d, i): [string, ...(number | null)[]] => [
+          i === 29 ? `Today, ${shortDate(d)}` : shortDate(d),
+          counts.tell[i] - waves[i],
+          ...(anyWave ? [waves[i]] : []),
+          counts.base[i],
+          noHeat(i) ? null : counts.fire[i],
+          counts.official[i],
+        ])
+        .reverse()}
+      note={heatFrom ? `Heat is kept from ${shortDate(heatFrom)}.` : undefined}
+      phone={inline}
+    />
+  )
   const step =
     'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg'
   return (
@@ -1422,6 +1443,7 @@ export function Timeline({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-2xs text-fg3">
+          {table}
           <span
             className={`num inline-flex h-7 items-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
           >

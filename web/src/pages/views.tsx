@@ -18,6 +18,7 @@ import {
   lineWhole,
   groupTone,
   stepFixed,
+  short,
   fmtZ,
   fmtChange,
   NOW_WORD,
@@ -34,7 +35,21 @@ import {
   levelVar,
 } from '../data/data'
 import { GroundTab } from './ground'
-import { Spark, Tabs, tabPanel, Lnk, Failed, useWidth, CopyLink, Explain, NowMark, Shape, Door } from '../components/ui'
+import {
+  Spark,
+  Tabs,
+  tabPanel,
+  Lnk,
+  Failed,
+  useWidth,
+  CopyLink,
+  Explain,
+  NowMark,
+  Shape,
+  Door,
+  AmberKey,
+} from '../components/ui'
+import { ChartTable } from '../components/charttable'
 import {
   LightPanel,
   Pager,
@@ -918,7 +933,7 @@ function MakeUp({
     dayAt = (i: number) => new Date(end - (n - 1 - i) * 864e5).toISOString().slice(0, 10)
   const cells = (h: (number | null)[]) => (
     <span
-      className="grid h-3.5 gap-px"
+      className="grid h-2 gap-px"
       aria-hidden
       style={{ gridTemplateColumns: `repeat(${Math.max(h.length, 1)}, minmax(0,1fr))` }}
     >
@@ -927,10 +942,40 @@ function MakeUp({
       ))}
     </span>
   )
+  /* the strips' values, a day to a row, newest first: what the cells draw but do not print */
+  const table = n > 0 && (
+    <ChartTable
+      label={`${short(t.name)}, each group's distance from usual, last ${n} days`}
+      head={['Day', ...GROUPS]}
+      rows={Array.from({ length: n }, (_, k) => {
+        const i = n - 1 - k
+        return [
+          shortDate(dayAt(i)),
+          ...GROUPS.map(g => {
+            const h = (t.groups[g]?.history || []).slice(-60),
+              z = h[i - (n - h.length)]
+            return z == null ? '–' : stepFixed(z)
+          }),
+        ]
+      })}
+      note="In SD from each group's usual level; – no reading that day."
+      phone={phone}
+      width={440}
+    />
+  )
   return (
     <Tile
       title={<Explain k="group">What makes up the reading</Explain>}
-      aside={phone ? 'share · SD today' : `share · last ${n || 60} days, darker is more unusual · SD`}
+      aside={
+        phone ? (
+          'share · SD today'
+        ) : (
+          <span className="flex items-center justify-end gap-3">
+            <span>share · last {n || 60} days · SD</span>
+            {table}
+          </span>
+        )
+      }
     >
       <ul>
         {rows.map(([g, p]) => {
@@ -962,11 +1007,15 @@ function MakeUp({
           )
         })}
       </ul>
+      {!phone && n > 0 && <AmberKey brief className="mt-2 justify-end" />}
       {phone && n > 0 && (
         <div className="mt-2 border-t border-line pt-2">
-          <p className="mb-1 text-2xs text-fg3">
-            Last {n} days, darker is more unusual{n > 30 ? '; scroll back for the earlier days' : ''}
-          </p>
+          <div className="mb-1 flex items-center justify-between gap-3 text-2xs text-fg3">
+            <span>
+              Last {n} days{n > 30 ? '; scroll back for the earlier days' : ''}
+            </span>
+            {table}
+          </div>
           <div ref={strip} className="scroll-thin overflow-x-auto pb-1" aria-hidden>
             <div style={{ width: n > 30 ? `${(n / 30) * 100}%` : '100%' }}>
               <div className="grid gap-1">
@@ -986,6 +1035,7 @@ function MakeUp({
               </div>
             </div>
           </div>
+          <AmberKey brief className="mt-1" />
         </div>
       )}
     </Tile>

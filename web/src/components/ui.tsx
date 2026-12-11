@@ -991,3 +991,36 @@ export function useHoveredTheatre() {
   }, [])
   return id
 }
+
+/* The one key to the amber scale (how far from usual, in SD): the Signals page, its grid of where it is unusual, and a theatre's
+   60-day group strips. brief: the four words only, with the SD steps read out and in the tooltip, for a chart's foot. */
+export const AMBER_KEY: [string, string, string][] = [
+  ['var(--z0)', 'usual', 'under 1'],
+  ['var(--z1)', 'raised', '1 to 2'],
+  ['var(--z2)', 'unusual', '2 to 3'],
+  ['var(--z3)', 'strong', '3 or more'],
+]
+export function AmberKey({ className = '', brief = false }: { className?: string; brief?: boolean }) {
+  return (
+    <div
+      role="group"
+      aria-label="Key to the amber scale: how far from usual, in SD"
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg3 ${className}`}
+    >
+      {!brief && <span className="font-medium text-fg2">From usual</span>}
+      {AMBER_KEY.map(([c, w, sd]) => (
+        <span key={w} className="inline-flex items-center gap-2" title={`${w}: ${sd} SD from usual`}>
+          <i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />
+          {brief ? (
+            <>
+              {w}
+              <span className="sr-only">, {sd} SD from usual</span>
+            </>
+          ) : (
+            `${w}, ${sd}`
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}

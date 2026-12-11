@@ -926,7 +926,9 @@ function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
   )
 }
 
-/* Count on each pass, the usual range as a band and the usual as a dashed line; the last two passes carry the base's mark */
+/* Count on each pass as a dot on its own usual range (a bar, with the usual as a tick); the last two passes carry the base's mark.
+   Dots and bars, not a line and a band: passes alternate between orbits that see the apron differently, and joining them drew a
+   sawtooth that hid the level (04-charts 2). A dot inside its bar is a usual pass. */
 /* marked: how many of the last passes made the state (basewatch.state: two for fewer or more than usual, one for changed) */
 function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: number }) {
   const [ref, w] = useWidth<HTMLDivElement>()
@@ -943,23 +945,7 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
       mx = Math.max(...vals) * 1.04 || 1
     const X = (i: number) => L + (i / (h.length - 1)) * (w - L - R),
       Y = (v: number) => T + (1 - (v - mn) / (mx - mn || 1)) * (hh - T - B)
-    const bd = h.map((x, i) => [i, x[3], x[4]] as const).filter(x => x[1] != null && x[2] != null)
-    const band =
-      bd.length > 1
-        ? bd.map(x => `${X(x[0]).toFixed(1)},${Y(x[2]!).toFixed(1)}`).join(' ') +
-          ' ' +
-          [...bd]
-            .reverse()
-            .map(x => `${X(x[0]).toFixed(1)},${Y(x[1]!).toFixed(1)}`)
-            .join(' ')
-        : ''
-    const usual = h
-      .map((x, i) => [i, x[2]] as const)
-      .filter(x => x[1] != null)
-      .map(x => `${X(x[0]).toFixed(1)},${Y(x[1]!).toFixed(1)}`)
-      .join(' ')
-    const line = h.map((x, i) => `${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ')
-    return { X, Y, mn, mx, band, usual, line }
+    return { X, Y, mn, mx }
   }, [h, w])
   const out = h.filter(x => x[3] != null && x[4] != null && (x[1] < x[3] || x[1] > x[4])).length
   const lastV = h.length ? h[h.length - 1][1] : null
@@ -974,11 +960,34 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
       ) : (
         geo && (
           <svg width={w} height={hh} role="img" aria-label={label} className="block">
-            {geo.band && <polygon points={geo.band} fill="color-mix(in srgb, var(--fg3) 16%, transparent)" />}
-            {geo.usual && (
-              <polyline points={geo.usual} fill="none" stroke="var(--fg3)" strokeWidth={1} strokeDasharray="3 3" />
+            {/* each pass's own usual range as a short bar, and its usual as a tick across it: the two orbits see the apron
+                differently, so the usual changes from pass to pass and a joined band would zigzag */}
+            {h.map((x, i) =>
+              x[3] != null && x[4] != null ? (
+                <rect
+                  key={`r${i}`}
+                  x={geo.X(i) - 2}
+                  y={geo.Y(x[4])}
+                  width={4}
+                  height={Math.max(1, geo.Y(x[3]) - geo.Y(x[4]))}
+                  rx={1}
+                  fill="color-mix(in srgb, var(--fg3) 22%, transparent)"
+                />
+              ) : null,
             )}
-            <polyline points={geo.line} fill="none" stroke="var(--fg)" strokeWidth={1.4} strokeLinejoin="round" />
+            {h.map((x, i) =>
+              x[2] != null ? (
+                <line
+                  key={`u${i}`}
+                  x1={geo.X(i) - 3}
+                  x2={geo.X(i) + 3}
+                  y1={geo.Y(x[2])}
+                  y2={geo.Y(x[2])}
+                  stroke="var(--fg3)"
+                  strokeWidth={1}
+                />
+              ) : null,
+            )}
             {h.map((x, i) => {
               const m = marked > 0 && !!hot && i >= h.length - marked,
                 last = i === h.length - 1
@@ -987,7 +996,7 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
                   key={i}
                   cx={geo.X(i)}
                   cy={geo.Y(x[1])}
-                  r={m ? 3.4 : last ? 2.8 : 1.7}
+                  r={m ? 3.4 : last ? 3 : 2.2}
                   fill={m ? hot : 'var(--fg)'}
                 />
               )

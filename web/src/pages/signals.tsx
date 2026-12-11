@@ -32,7 +32,20 @@ import {
   type Buildup,
   type SeriesFile,
 } from '../data/data'
-import { Tabs, Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door, Opening } from '../components/ui'
+import {
+  Tabs,
+  Spark,
+  Lnk,
+  Facts,
+  Skeleton,
+  Failed,
+  Explain,
+  useWidth,
+  Shape,
+  Door,
+  Opening,
+  AmberKey,
+} from '../components/ui'
 import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from '../components/pane'
 import { VList } from '../components/vlist'
 import { NotFound } from './notfound'
@@ -491,30 +504,6 @@ const BREADTH_KEY: [string, string][] = [
   [BREADTH_TONE[2], 'two'],
   [BREADTH_TONE[3], 'three or more'],
 ]
-/* the page's one key to the amber scale: how far from usual, in SD; the grid of where it is unusual and the wall's group views share it */
-export const AMBER_KEY: [string, string][] = [
-  ['var(--z0)', 'usual, under 1'],
-  ['var(--z1)', 'raised, 1 to 2'],
-  ['var(--z2)', 'unusual, 2 to 3'],
-  ['var(--z3)', 'strong, 3 or more'],
-]
-function AmberKey({ className = '' }: { className?: string }) {
-  return (
-    <div
-      role="group"
-      aria-label="Key to the amber scale: how far from usual, in SD"
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg3 ${className}`}
-    >
-      <span className="font-medium text-fg2">From usual</span>
-      {AMBER_KEY.map(([c, l]) => (
-        <span key={l} className="inline-flex items-center gap-2">
-          <i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />
-          {l}
-        </span>
-      ))}
-    </div>
-  )
-}
 type Cell = { v: number | null; text: string }
 type Row = { id: string; name: string; cells: Cell[]; last: number | null; recent: number; high: Group[] }
 type RC = [number, number]
@@ -1425,8 +1414,10 @@ const tms = (d: string) => Date.parse((d.length === 7 ? d + '-01' : d.slice(0, 1
    usual over time as a strip of the same width */
 function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
   const [ref, w] = useWidth<HTMLDivElement>()
+  /* B: the date labels' band under the plot, deep enough that the lowest value's label at the plot's foot never meets
+     them (audit G: "425.4k" sat on "Sep 2021") */
   const H = 116,
-    B = 16
+    B = 22
   const all = f.points.filter((p): p is [string, number] => p[1] != null && Number.isFinite(tms(p[0])))
   const ev = useMemo(() => pastEvents(s, f.points), [s, f])
   if (all.length < 2) return <p className="text-xs text-fg3">Not enough history to draw yet.</p>
@@ -1472,7 +1463,17 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
           <path d={`${d}L${X(last[0])},${H - B}L${X(p[0][0])},${H - B}Z`} fill="var(--fg2)" opacity={0.07} />
           <path d={d} fill="none" stroke="var(--fg)" strokeWidth={1.3} strokeLinejoin="round" />
           <circle cx={X(last[0])} cy={Y(last[1])} r={3} fill={zMark(s.z) === 'var(--fg2)' ? 'var(--fg)' : zMark(s.z)} />
-          <text x={2} y={11} style={{ fontSize: 'var(--text-2xs)' }} fill="var(--fg3)" fontFamily="var(--font-mono)">
+          {/* the value labels sit on the plot with a halo of the drawer's surface, so the line never runs through them */}
+          <text
+            x={2}
+            y={11}
+            style={{ fontSize: 'var(--text-2xs)' }}
+            fill="var(--fg3)"
+            fontFamily="var(--font-mono)"
+            stroke="var(--s1)"
+            strokeWidth={3}
+            paintOrder="stroke"
+          >
             {fmt(hi)}
           </text>
           <text
@@ -1481,6 +1482,9 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
             style={{ fontSize: 'var(--text-2xs)' }}
             fill="var(--fg3)"
             fontFamily="var(--font-mono)"
+            stroke="var(--s1)"
+            strokeWidth={3}
+            paintOrder="stroke"
           >
             {fmt(lo)}
           </text>
@@ -1537,10 +1541,12 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
               />
             ))}
           </div>
-          <p className="mt-1 text-2xs text-fg3">
-            Distance from its own usual, {ld(zz[0][0])} to {ld(zz[zz.length - 1][0])}: darker from 1 SD, amber from 2,
-            orange from 3.
-          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-2xs text-fg3">
+            <span>
+              Distance from its own usual, {ld(zz[0][0])} to {ld(zz[zz.length - 1][0])}
+            </span>
+            <AmberKey brief />
+          </div>
         </>
       )}
     </div>
