@@ -1,5 +1,5 @@
 name: nightlights-daily
-# Adds the latest nights of NASA Black Marble night lights (VNP46A2) for every reference place on the map to
+# Adds the latest nights of NASA Black Marble night lights (VJ146A2 from NOAA-20; VNP46A2 from Suomi NPP until it stopped on 2 Nov 2026) for every reference place on the map to
 # backfill/data/nightlights/ (backfill/sources_nightlights.py). Black Marble is published a few days late, so each run
 # looks back DAYS days; days already held are skipped. A push that changes the collector or this file runs it once,
 # so a change is tested on its own branch. For a history, run it by hand with start and end.

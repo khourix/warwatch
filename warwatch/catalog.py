@@ -542,8 +542,13 @@ def _fires(th):
         osint.firms_counts(key, th, days=150)
         pts = osint.firms_series(th)
         if not pts:
-            raise C.Pending("first refresh pending (fire history fills over a few runs)")
-        return store.seed(f"firms_{th}", pts)   # standard-processing archive back to 2018, then the live cache
+            raise C.Pending("NOAA-20 refresh pending (Suomi NPP stopped on 2 Nov 2026; the history fills over a few runs)")
+        arch = store.backfill(f"firms_n20_{th}")
+        if not arch or arch[-1][0] < "2026-01-01":
+            # Not scored until the NOAA-20 archive is in (backfill.yml, source firms): an S-NPP baseline would not match
+            raise C.Pending("NOAA-20 archive pending: run the firms backfill (Suomi NPP stopped on 2 Nov 2026)")
+        # NOAA-20 standard-processing archive back to 2018, then the live NOAA-20 cache
+        return [(d, v) for d, v in arch if d < pts[0][0]] + pts
     return go
 
 
