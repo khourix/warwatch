@@ -14,6 +14,8 @@ export type Prefs = {
   labels: number
   tz: 'utc' | 'local'
   motion: 'on' | 'reduced'
+  /* single-key shortcuts (/ search, ? the Guide, F the wall's full screen); off for speech input and switch users (WCAG 2.1.4) */
+  keys: 'on' | 'off'
   order: 'closest' | 'region'
   units: 'nautical' | 'metric'
 }
@@ -23,6 +25,7 @@ const DEFAULTS: Prefs = {
   labels: 1,
   tz: 'utc',
   motion: 'on',
+  keys: 'on',
   order: 'closest',
   units: 'nautical',
 }
@@ -232,6 +235,15 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
       [
         ['on', 'On'],
         ['reduced', 'Reduced'],
+      ],
+    ],
+    [
+      'Single-key shortcuts',
+      '/ opens search, ? the Guide, F full screen on the wall. Turn off if you use speech input. Ctrl or ⌘ K always opens search.',
+      'keys',
+      [
+        ['on', 'On'],
+        ['off', 'Off'],
       ],
     ],
     [

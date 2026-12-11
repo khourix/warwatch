@@ -48,6 +48,7 @@ import {
   Shape,
   Door,
   AmberKey,
+  AmberRamp,
 } from '../components/ui'
 import { ChartTable } from '../components/charttable'
 import {
@@ -971,7 +972,9 @@ function MakeUp({
           'share · SD today'
         ) : (
           <span className="flex items-center justify-end gap-3">
-            <span>share · last {n || 60} days · SD</span>
+            <span>{n || 60} days</span>
+            {n > 0 && <AmberRamp />}
+            <span>SD</span>
             {table}
           </span>
         )
@@ -1007,7 +1010,6 @@ function MakeUp({
           )
         })}
       </ul>
-      {!phone && n > 0 && <AmberKey brief className="mt-2 justify-end" />}
       {phone && n > 0 && (
         <div className="mt-2 border-t border-line pt-2">
           <div className="mb-1 flex items-center justify-between gap-3 text-2xs text-fg3">

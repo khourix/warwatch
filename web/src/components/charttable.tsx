@@ -13,6 +13,7 @@ export function ChartTable({
   note,
   phone = false,
   width = 380,
+  flat = false,
 }: {
   label: string
   head: string[]
@@ -20,6 +21,8 @@ export function ChartTable({
   note?: ReactNode
   phone?: boolean
   width?: number
+  /* flat: drawn at the text's own height, in a row of labels (its hit area still reaches 24 px, 44 on touch) */
+  flat?: boolean
 }) {
   const pop = usePopover()
   return (
@@ -31,7 +34,7 @@ export function ChartTable({
         aria-haspopup="dialog"
         aria-label={`${label}: show as a table`}
         onClick={pop.toggle}
-        className="tap inline-flex h-7 items-center rounded-r1 px-1 text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] transition-colors duration-hover hover:text-fg"
+        className={`tap inline-flex items-center rounded-r1 text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] transition-colors duration-hover hover:text-fg ${flat ? 'leading-none' : 'h-7 px-1'}`}
       >
         Table
       </button>

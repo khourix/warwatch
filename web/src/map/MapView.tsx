@@ -994,7 +994,8 @@ export function MapView({
               className="absolute left-0 top-0 ml-3 -translate-y-1/2 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] font-medium text-fg2 transition-opacity [text-shadow:0_0_3px_var(--bg)]"
               style={{ opacity: 0 }}
             >
-              {b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}
+              {/* the place, whole: "Bandar Abbas: 9th air base and naval base" is "Bandar Abbas", never "Bandar Abbas: 9th" */}
+              {b.name.split(/:|,| air base| Air Base| missile base| naval base/)[0]}
             </span>
           ))}
         {(live?.cities || []).map((c, i) => (

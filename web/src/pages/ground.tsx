@@ -1,5 +1,5 @@
 import { gradeAll, gradeClass, GRADE_WORD, GRADE_SAYS } from '../data/grade'
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useBase,
@@ -265,7 +265,7 @@ function NewsItem({
             href={x.u}
             target="_blank"
             rel="noreferrer"
-            className="hover:underline hover:decoration-line2 hover:underline-offset-[3px]"
+            className="tap block hover:underline hover:decoration-line2 hover:underline-offset-[3px]"
           >
             {(x.t || '').replace(/ - [^-]*$/, '')}
             <span className="sr-only"> (opens the report)</span>
@@ -726,7 +726,7 @@ function BaseFull({
     </p>
   )
   const parts = b.parts.length > 1 && (
-    <ul role="group" aria-label="Parts of the base" className="mt-2 shrink-0 rounded-r2 border border-line px-3 py-1">
+    <ul aria-label="Parts of the base" className="mt-2 shrink-0 rounded-r2 border border-line px-3 py-1">
       {b.parts.map((q, i) => {
         const m = baseMark(q.state)
         return (
@@ -793,6 +793,7 @@ function BaseFull({
           what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'}
           name={b.name.split(',')[0]}
           className={`min-h-0 ${phone ? '[&>img:first-child]:aspect-[16/10]' : '[&>img:first-child]:aspect-square'} [&>img:first-child]:object-cover`}
+          fitHeight={!phone}
         />
       ) : mb?.thumb ? (
         <div className="overflow-hidden rounded-r2 bg-black">
@@ -1067,6 +1068,8 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
 /* A picture is shown at most about twice its own size, centred, with its ground resolution under it (audit V2): Sentinel-1 radar
    and Sentinel-2 pictures are 10 m per pixel, so a wider pane does not blow a 250-pixel picture up into blur. */
 const MAX_SCALE = 2
+/* fitHeight: the picture also fits the height its column leaves (a base on a wide screen, where the column does not scroll): its width
+   is capped so its height, with the resolution line, stays inside, and nothing after it is covered (audit G) */
 export function Compare({
   before: b0,
   after,
@@ -1076,6 +1079,7 @@ export function Compare({
   lazy = false,
   words = ['Before', 'Now'],
   res = '10 m per pixel',
+  fitHeight = false,
 }: {
   before: Pic
   after: Pic
@@ -1085,18 +1089,32 @@ export function Compare({
   lazy?: boolean
   words?: [string, string]
   res?: string
+  fitHeight?: boolean
 }) {
   const [pos, setPos] = useState(50)
-  const [nat, setNat] = useState(0) // the latest picture's own width in pixels, once loaded
-  const cap = !lazy && nat ? nat * MAX_SCALE : undefined
-  const onNat = (e: { currentTarget: HTMLImageElement }) => setNat(e.currentTarget.naturalWidth)
+  const [nat, setNat] = useState<[number, number]>([0, 0]) // the latest picture's own size in pixels, once loaded
+  const [room, setRoom] = useState(0) // with fit: the height the column leaves for the picture and its resolution line
+  const frameRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = frameRef.current
+    if (!fitHeight || !el) return
+    const f = () => setRoom(el.clientHeight)
+    f()
+    const ro = new ResizeObserver(f)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [fitHeight])
+  const tall = fitHeight && room > 0 && nat[1] > 0 ? Math.max(120, (room - 20) * (nat[0] / nat[1])) : Infinity
+  const cap = !lazy && nat[0] ? Math.min(nat[0] * MAX_SCALE, tall) : undefined
+  const onNat = (e: { currentTarget: HTMLImageElement }) =>
+    setNat([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])
   const frame = (inner: ReactNode) =>
     lazy ? (
       inner
     ) : (
-      <div className={className}>
+      <div ref={frameRef} className={fitHeight ? `${className} flex min-h-0 flex-1 flex-col` : className}>
         {inner}
-        <p className="mt-1 text-center text-2xs text-fg3">{res}</p>
+        <p className="mt-1 shrink-0 text-center text-2xs text-fg3">{res}</p>
       </div>
     )
   /* failed pictures by source, so a failure never outlives a switch to other pictures (another part, radar or optical) */
@@ -1143,7 +1161,7 @@ export function Compare({
     setPos(Math.max(0, Math.min(100, to)))
   }
   const label = 'font-mono absolute top-2 rounded-r1 bg-black/75 px-2 py-1 text-2xs font-medium leading-none text-white'
-  const place = lazy ? className : 'mx-auto'
+  const place = lazy ? className : fitHeight ? 'mx-auto w-full shrink-0' : 'mx-auto'
   if (!before)
     return frame(
       <div className={`relative ${place} overflow-hidden rounded-r2 bg-black`} style={{ maxWidth: cap }}>

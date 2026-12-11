@@ -487,6 +487,7 @@ const KEYS: [string[], string][] = [
   [['↵'], 'Open the highlighted row'],
   [['?'], 'Open this guide'],
   [['⌘', 'K'], 'Search theatres, places, bases, signals and words (also /)'],
+  [['F'], 'On the wall, switch full screen'],
   [['Esc'], 'Back one step: close a drawer, leave a replayed day, then go up a level'],
 ]
 function KeysPart() {
@@ -497,7 +498,8 @@ function KeysPart() {
         Keyboard
       </h2>
       <p className="mt-2 text-sm text-fg2">
-        The same keys work on every page. Each pane names the ones it answers in a line at its foot.
+        The same keys work on every page. Each pane names the ones it answers in a line at its foot. The single keys (/,
+        ? and F) can be turned off in Settings, for speech input.
       </p>
       <dl className="mt-4 rounded-r3 border border-line bg-s1 px-4">
         {KEYS.map(([ks, what]) => (

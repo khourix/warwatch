@@ -554,7 +554,14 @@ export default function Kit() {
                 className="min-h-0 flex-1"
                 keyOf={x => x}
                 head={<div className="bg-s1 px-2 py-1 text-2xs text-fg3">200 rows; only those in view are drawn</div>}
-                row={x => <div className="flex h-[28px] items-center border-t border-line px-2 text-xs">{x}</div>}
+                row={x => (
+                  <button
+                    type="button"
+                    className="flex h-[28px] w-full items-center border-t border-line px-2 text-left text-xs hover:bg-s2"
+                  >
+                    {x}
+                  </button>
+                )}
               />
             </div>
           </section>

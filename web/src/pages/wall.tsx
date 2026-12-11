@@ -84,7 +84,9 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
     hintRef = useRef(hint)
   hintRef.current = hint
   const timer = useRef(0),
-    armed = useRef(false)
+    armed = useRef(false),
+    keysOn = useRef(true) // F answers only while single-key shortcuts are on (Settings)
+  keysOn.current = prefs.keys !== 'off'
   const wake = () => {
     setHint(true)
     clearTimeout(timer.current)
@@ -108,6 +110,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
     const key = (e: KeyboardEvent) => {
       w()
       if (
+        keysOn.current &&
         (e.key === 'f' || e.key === 'F') &&
         !e.metaKey &&
         !e.ctrlKey &&

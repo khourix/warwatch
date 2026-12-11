@@ -379,11 +379,21 @@ button:not(:disabled) {
   filter: var(--attrib-icon, invert(0.75));
   background-color: transparent !important;
 }
+/* on touch the button keeps its drawn size, one icon, inside the pill; its hit area reaches 44 px around it like .tap (a 44 px
+   button tiled its icon and covered the words) */
 @media (max-width: 899px), (pointer: coarse) {
   .maplibregl-map .maplibregl-ctrl-attrib-button {
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .maplibregl-map .maplibregl-ctrl-attrib-button::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
     width: 44px;
     height: 44px;
-    background-position: center;
+    transform: translate(-50%, -50%);
   }
 }
 :root[data-theme='light'] {

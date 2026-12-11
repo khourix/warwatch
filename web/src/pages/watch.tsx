@@ -1410,6 +1410,7 @@ export function Timeline({
         .reverse()}
       note={heatFrom ? `Heat is kept from ${shortDate(heatFrom)}.` : undefined}
       phone={inline}
+      flat
     />
   )
   const step =
@@ -1443,7 +1444,6 @@ export function Timeline({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-2xs text-fg3">
-          {table}
           <span
             className={`num inline-flex h-7 items-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
           >
@@ -1575,20 +1575,24 @@ export function Timeline({
           })}
         </div>
       </div>
-      <div
-        className="ml-16 mt-0.5 grid gap-0.5 font-mono text-2xs leading-none text-fg3"
-        style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}
-        aria-hidden
-      >
-        {days.map((d, i) => (
-          <span
-            key={d}
-            className={`whitespace-nowrap ${i === 29 ? 'text-right font-medium text-fg2' : ''}`}
-            style={i === 29 ? { direction: 'rtl' } : undefined}
-          >
-            {i === 29 ? 'today' : i % (inline ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}
-          </span>
-        ))}
+      {/* under the lane names, the strip's values as a table; the dates beside it */}
+      <div className="mt-0.5 flex items-center">
+        <span className="flex w-16 shrink-0">{table}</span>
+        <div
+          className="grid min-w-0 flex-1 gap-0.5 font-mono text-2xs leading-none text-fg3"
+          style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}
+          aria-hidden
+        >
+          {days.map((d, i) => (
+            <span
+              key={d}
+              className={`whitespace-nowrap ${i === 29 ? 'text-right font-medium text-fg2' : ''}`}
+              style={i === 29 ? { direction: 'rtl' } : undefined}
+            >
+              {i === 29 ? 'today' : i % (inline ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   )

@@ -475,7 +475,7 @@ export const listAnim = (i: number) => ({
 
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="space-y-2 px-5 py-5" aria-busy="true" aria-label="Loading">
+    <div className="space-y-2 px-5 py-5" role="status" aria-busy="true" aria-label="Loading">
       {Array.from({ length: lines }).map((_, i) => (
         <div key={i} className="ww-hold h-3.5 rounded-r1 bg-[var(--line)]" style={{ width: `${92 - i * 14}%` }} />
       ))}
@@ -566,7 +566,7 @@ export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'r
       <div className="h-full p-3">{box('h-full min-h-24')}</div>
     )
   return (
-    <div className="h-full" aria-busy="true" aria-label="Loading">
+    <div className="h-full" role="status" aria-busy="true" aria-label="Loading">
       {body}
     </div>
   )
@@ -1022,5 +1022,22 @@ export function AmberKey({ className = '', brief = false }: { className?: string
         </span>
       ))}
     </div>
+  )
+}
+/* the same scale as a ramp, for a chart's header where a line of four words does not fit: the two ends in words, the four steps
+   as swatches, each named in its tooltip; read out in full */
+export function AmberRamp({ className = '' }: { className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="Key: usual, under 1 SD from usual; raised, 1 to 2; unusual, 2 to 3; strong, 3 or more"
+      className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`}
+    >
+      usual
+      {AMBER_KEY.map(([c, w, sd]) => (
+        <i key={w} title={`${w}: ${sd} SD from usual`} className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />
+      ))}
+      strong
+    </span>
   )
 }
