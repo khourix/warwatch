@@ -10,9 +10,12 @@
   font-display: swap;
 }
 
-/* WarWatch "Dispatch" tokens. If it has colour, it is data: amber and orange (z2, z3, crit) only for unusual readings, cool slate
-   only for aircraft and ships, ivory (happened) for things that happened. Selection and focus are ivory on dark, ink on light.
-   z2 and z3 are for marks and fills; as text they take z2-text and z3-text, which hold 4.5:1 on every light surface. */
+/* WarWatch "Dispatch" tokens (docs/DESIGN.md). If it has colour, it is data: the build-up steps z0 usual, z1 raised, z2 unusual,
+   z3 strong only for unusual readings; crit only for alarms, always with its word; cool slate only for aircraft and ships; ivory
+   (happened) for things that happened; ok only for data health. Selection and focus are the text colour, never a data colour.
+   z1 to z3 stay apart in grayscale and under protanopia, deuteranopia and tritanopia (CIEDE2000 10 or more between any two) and hold
+   3:1 on every surface; in light they run lightest (usual) to darkest (strong). z2 and z3 are for marks and fills; as text they take
+   z2-text and z3-text, which hold 4.5:1 on every surface. */
 :root {
   --bg: #080b11;
   --s1: #0c1119;
@@ -33,10 +36,10 @@
   --z0: rgba(160, 190, 230, 0.08);
   --z1: #86702c;
   --z2: #f0b03c;
-  --z3: #ff7438;
+  --z3: #e77947;
   --crit: #ff4a45;
   --z2-text: #f0b03c;
-  --z3-text: #ff7438;
+  --z3-text: #e77947;
   --happened: #f4ecdc;
   --cool: #9fb9d6;
   --ok: #52cf9d;
@@ -47,6 +50,9 @@
   --grat: rgba(160, 190, 230, 0.04);
   --sel: #e8ecf2;
   --sel-ink: #080b11;
+  /* elevation (docs/DESIGN.md): 0 canvas, 1 surface, 2 raised, 3 overlay. Dark builds depth from surface steps and hairlines, so the
+     raised level has no shadow; overlays (popovers, sheets, dialogs) take --shadow */
+  --shadow-1: none;
   --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.8);
   color-scheme: dark;
 }
@@ -66,17 +72,17 @@
   --ink: #161a20;
   --ink2: #4f5560;
   --ink-line: rgba(22, 30, 44, 0.15);
-  /* audit V4: the two build-up tones are 3:1 or better on every light surface (they were 1.67:1 and 2.72:1) */
+  /* the build-up steps run lightest to darkest, 3:1 or better on every light surface, apart in grayscale and colour blindness */
   --z0: rgba(22, 30, 44, 0.07);
   --z1: #a37c2a;
-  --z2: #b5620a;
-  --z3: #c5451a;
+  --z2: #9a5000;
+  --z3: #7f2407;
   --crit: #b0201a;
   --z2-text: #855b0f;
   --z3-text: #a33a12;
   --happened: #3a3526;
   --cool: #51657a;
-  --ok: #1f7a4f;
+  --ok: #1c7049;
   --ocean: #d9e1e4;
   --land: #f8f6f0;
   --land2: #ece6d6;
@@ -84,8 +90,18 @@
   --grat: rgba(22, 30, 44, 0.05);
   --sel: #161a20;
   --sel-ink: #f4f1e9;
+  --shadow-1: 0 1px 2px rgba(30, 28, 20, 0.06), 0 1px 3px rgba(30, 28, 20, 0.08);
   --shadow: 0 18px 44px -22px rgba(30, 28, 20, 0.35);
   color-scheme: light;
+}
+
+:root {
+  /* interaction (docs/DESIGN.md): focus is the selection colour; a pressed control paints the 12 % state layer over itself (Material 3
+     state layers); hover is a surface or colour step and never a lift; disabled is one opacity everywhere */
+  --focus: var(--sel);
+  --state-hover: color-mix(in oklab, var(--fg) 8%, transparent);
+  --state-press: color-mix(in oklab, var(--fg) 12%, transparent);
+  --disabled: 0.4;
 }
 
 @theme {
@@ -120,14 +136,16 @@
   --color-cool: var(--cool);
   --color-ok: var(--ok);
   --color-sel: var(--sel);
+  --color-focus: var(--focus);
   --color-selink: var(--sel-ink);
   /* Corners (audit D1): 4, 8 and 12 px, and the pill (rounded-full). No other radius exists. */
   --radius-*: initial;
   --radius-r1: 4px;
   --radius-r2: 8px;
   --radius-r3: 12px;
-  /* Motion (audit D1): the brand curve is the default for every transition; the durations and the curve come from motion.ts,
-     which writes --t-hover, --t-leave, --t-arrive, --t-travel and --ease on the root before the first render */
+  /* Motion (audit D1; docs/DESIGN.md): Carbon's productive curve is the default for every transition; the durations and the three
+     curves come from motion.ts, which writes --t-hover, --t-leave, --t-arrive, --t-travel, --ease, --ease-exit and --ease-x on the root
+     before the first render */
   --ease-*: initial;
   --default-transition-timing-function: var(--ease);
   --default-transition-duration: var(--t-hover);
@@ -196,6 +214,14 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
 }
+/* three weights only, 400, 500 and 600: a bare <b> or <strong> takes 600, not the browser's 700. In the base layer so a weight
+   utility on the element still wins. */
+@layer base {
+  b,
+  strong {
+    font-weight: 600;
+  }
+}
 .eyebrow {
   font: 500 var(--text-2xs)/var(--leading-none) var(--font-mono);
   letter-spacing: var(--tracking-wide);
@@ -210,7 +236,7 @@ body {
   scrollbar-color: var(--line2) transparent;
 }
 :focus-visible {
-  outline: 2px solid var(--sel);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -218,8 +244,27 @@ body {
 [cmdk-input]:focus-visible {
   outline: none;
 }
-button {
+button:not(:disabled) {
   cursor: pointer;
+}
+/* states (docs/DESIGN.md). Pressed: while a control is held, the 12 % state layer paints over its own surface, so every button, link,
+   tab and option answers a press the same way and nothing shrinks or moves. Disabled: one opacity and the not-allowed cursor; the
+   hover variant below skips a disabled control, so it shows no hover either. Both sit in the base layer, so a control that sets its
+   own background image or opacity keeps it. */
+@layer base {
+  /* only where color-mix works: without it the layer would be solid ink */
+  @supports (color: color-mix(in oklab, red, red)) {
+    :where(button, a[href], summary, [role='button'], [role='tab'], [role='option'], [role='menuitem']):not(
+        :disabled
+      ):active {
+      background-image: linear-gradient(var(--state-press), var(--state-press));
+    }
+  }
+  :disabled,
+  [aria-disabled='true'] {
+    opacity: var(--disabled);
+    cursor: not-allowed;
+  }
 }
 /* a link inside text: the text colour, underlined, never blue */
 .lnk {
@@ -334,18 +379,28 @@ button {
   filter: var(--attrib-icon, invert(0.75));
   background-color: transparent !important;
 }
+/* on touch the button keeps its drawn size, one icon, inside the pill; its hit area reaches 44 px around it like .tap (a 44 px
+   button tiled its icon and covered the words) */
 @media (max-width: 899px), (pointer: coarse) {
   .maplibregl-map .maplibregl-ctrl-attrib-button {
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .maplibregl-map .maplibregl-ctrl-attrib-button::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
     width: 44px;
     height: 44px;
-    background-position: center;
+    transform: translate(-50%, -50%);
   }
 }
 :root[data-theme='light'] {
   --attrib-icon: none;
 }
 .maplibregl-canvas:focus-visible {
-  outline: 2px solid var(--sel);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -363,15 +418,12 @@ button {
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--z2) 22%, transparent),
     0 0 9px var(--z2);
-  animation: ignite var(--t-arrive) var(--ease) both;
+  animation: ignite var(--t-arrive) var(--ease-x) both;
 }
 @keyframes ignite {
   0% {
     box-shadow: 0 0 0 0 transparent;
-    transform: scale(0.4);
-  }
-  60% {
-    transform: scale(1.12);
+    transform: scale(0.6);
   }
   100% {
     transform: none;
@@ -397,17 +449,14 @@ button {
 }
 
 /* ---------------------------------------------------------------- motion system (proposal 16) */
-/* Four durations and one curve. 120 ms: hover, press, a switch. 180 ms: a tab's underline, chips, anything leaving. 240 ms: a pane,
-   a drawer or a sheet arriving. 400 ms: anything that travels (a row re-ranking, the tour's spotlight). Nothing loops. With reduced
-   motion every move becomes a cross-fade or nothing. */
+/* Four durations and three curves (Carbon). 120 ms: hover, a switch. 180 ms: a tab's underline, chips, anything leaving (--ease-exit).
+   240 ms: a pane, a drawer or a sheet arriving (--ease). 400 ms: anything that travels, a line drawing on, a lamp lighting (--ease-x,
+   expressive, no overshoot). Nothing loops. With reduced motion every move becomes a cut. */
 /* (the tokens themselves are in motion.ts) */
-/* a tripwire that lights pops once and sends out one ring, then rests as a steady light */
+/* a tripwire that lights grows in once, with no overshoot, and sends out one ring, then rests as a steady light */
 @keyframes lamp-pop {
   0% {
-    transform: scale(0.4);
-  }
-  55% {
-    transform: scale(1.25);
+    transform: scale(0.6);
   }
   100% {
     transform: none;
@@ -423,8 +472,8 @@ button {
 }
 .lamp-pop {
   animation:
-    lamp-pop var(--t-travel) var(--ease) both,
-    lamp-ring calc(var(--t-travel) * 2) var(--ease) 1 both;
+    lamp-pop var(--t-travel) var(--ease-x) both,
+    lamp-ring calc(var(--t-travel) * 2) var(--ease-x) 1 both;
   box-shadow: 0 0 6px var(--z2);
 }
 /* a line draws itself once when its pane opens */
@@ -438,7 +487,7 @@ button {
 }
 .ww-draw {
   stroke-dasharray: 1;
-  animation: ww-draw calc(var(--t-travel) * 1.5) var(--ease) both;
+  animation: ww-draw calc(var(--t-travel) * 1.5) var(--ease-x) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .lamp-pop,
@@ -505,6 +554,14 @@ a[target='_blank']:not(:has(svg)):not(:has(img))::after {
 }
 /* under 800 px tall a laptop page or pane scrolls down instead of cutting its last tile (proposal 32) */
 @custom-variant short (@media (max-height: 799px) and (min-width: 900px));
+/* hover as Tailwind draws it (a mouse that can hover), minus a disabled control: disabled shows no hover change */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      @slot;
+    }
+  }
+}
 
 /* Named durations and layers as utilities (audit D1): duration-hover, -leave, -arrive, -travel; z-raised, -sticky, -chrome, -overlay, -top */
 @utility duration-hover {

@@ -18,16 +18,18 @@ import {
   type FeedItem,
   type Route,
   wholeScore,
+  levelVar,
 } from '../data/data'
 import { usePrefs, fmtTime } from '../app/settings'
 import { toRoute } from './views'
 import { feedKey, type Since } from '../app/since'
 import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre } from '../components/ui'
+import { ChartTable } from '../components/charttable'
 import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft } from 'lucide-react'
 import { useFollow } from '../app/follow'
 import { useReplay, minusDays, WINDOW, isWave, type Replay, type DayTheatre } from '../app/replay'
 import { Keys, leaveIntent, useArrowKeys, markTravel, EASE as E2, T } from '../components/pane'
-import { EASE_CSS, MS } from '../app/motion'
+import { EASE_CSS, EASE_X, EASE_X_CSS, MS } from '../app/motion'
 
 /* World: the dispatch, the theatre board, what changed, and the 30-day timeline under the map. Everything here is written
    from brief.json in the browser. The 0 to 100 "unusual readings" number has shown no predictive skill, so its meter and
@@ -141,8 +143,8 @@ export function Dispatch({
     <NumberFlow
       value={v}
       animated={!still(prefs.motion)}
-      transformTiming={{ duration: MS.travel, easing: EASE_CSS }}
-      spinTiming={{ duration: MS.travel, easing: EASE_CSS }}
+      transformTiming={{ duration: MS.travel, easing: EASE_X_CSS }}
+      spinTiming={{ duration: MS.travel, easing: EASE_X_CSS }}
       opacityTiming={{ duration: MS.hover, easing: EASE_CSS }}
     />
   )
@@ -150,7 +152,10 @@ export function Dispatch({
   const scoring = brief.health?.statuses?.ok
   /* replaying: the same card, written from what the day keeps (replay.tsx). A count the data does not keep for that day is a dash
      with the reason, never a zero. Live, each figure opens the page that lists what it counts. */
-  const facts: [number | null, ReactNode, ReactNode, (() => void) | null][] = rp
+  /* emphasis follows the data: when this week's tripwires run above their usual range, the figure gets the amber lamp and its line
+     says "above usual". The number stays ink; the other figures have no usual range, so they stay as they are. */
+  const above = !!usual && c.tells > usual.high
+  const facts: [number | null, ReactNode, ReactNode, (() => void) | null, boolean?][] = rp
     ? replayFacts(rp).map(([v, l]) => [v, l, null, null])
     : [
         [
@@ -158,8 +163,8 @@ export function Dispatch({
           <>{c.tells === 1 ? 'tripwire' : 'tripwires'} fired this week</>,
           usual ? (
             <span title={`Tripwires lit at each day's run across all theatres, over the last ${usual.n} kept days`}>
-              usual {usual.median}{' '}
-              <span className="num">
+              {above ? 'above usual' : 'usual'} {usual.median}{' '}
+              <span className="num whitespace-nowrap">
                 ({usual.low}–{usual.high})
               </span>
             </span>
@@ -168,6 +173,7 @@ export function Dispatch({
             leaveIntent('only', 'wires')
             go({ v: 'signals' })
           },
+          above,
         ],
         [
           c.bases,
@@ -188,7 +194,7 @@ export function Dispatch({
           },
         ],
       ]
-  const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-hover ${compact ? 'pb-1.5 pt-2' : 'pb-2.5 pt-2.5'}`
+  const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-hover ${compact ? 'pb-1 pt-2' : 'pb-2 pt-2'}`
   return (
     <section
       aria-label="Dispatch"
@@ -217,13 +223,17 @@ export function Dispatch({
         {rp ? daySentence(brief, rp) : sentence(brief, false)}
       </H>
       <ul className={`grid grid-cols-3 gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
-        {facts.map(([v, label, sub, open], i) => {
+        {facts.map(([v, label, sub, open, lamp], i) => {
           const body = (
             <>
               <span
                 className={`num flex items-center justify-between ${compact ? 'text-lg' : 'text-lg'} font-medium leading-none tracking-tighter text-fg`}
               >
-                {v == null ? <span aria-label="not kept">–</span> : num(v)}
+                <span className="flex items-center gap-2">
+                  {v == null ? <span aria-label="not kept">–</span> : num(v)}
+                  {lamp && <i aria-hidden className="h-2 w-2 rounded-full bg-z2" />}
+                  {lamp && compact && <span className="sr-only">above usual</span>}
+                </span>
                 {open && (
                   <Arrow
                     size={14}
@@ -232,9 +242,9 @@ export function Dispatch({
                   />
                 )}
               </span>
-              <span className="mt-1.5 block text-2xs leading-tight text-fg2">
+              <span className="mt-1 block text-2xs leading-tight text-fg2">
                 {label}
-                {sub && !compact && <span className="mt-[3px] block text-2xs leading-snug text-fg3">{sub}</span>}
+                {sub && !compact && <span className="mt-0.5 block text-2xs leading-snug text-fg3">{sub}</span>}
               </span>
             </>
           )
@@ -507,7 +517,7 @@ export function Board({
       data-tour="board"
       className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1.5 pt-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-2">
         <h2 className="text-sm font-semibold tracking-tight">
           Theatres{rp && <span className="font-normal text-fg2"> {shortDate(rp.day)}</span>}
         </h2>
@@ -626,7 +636,7 @@ const groupWords = (g: Record<string, number | null>) => {
 
 /* The board's columns: what is happening now (a mark), the theatre, the five group bars, the 30-day line, the reading's bar and
    number, and its change over 7 days. The head (Board) and every row share them, so heads and values line up. */
-export const BOARD_COLS = 'grid-cols-[12px_minmax(0,1fr)_42px_50px_minmax(34px,58px)_22px_28px] gap-x-[7px]'
+export const BOARD_COLS = 'grid-cols-[12px_minmax(0,1fr)_42px_50px_minmax(34px,58px)_22px_28px] gap-x-2'
 /* a group's bar: height and colour both carry the step (none, 1, 2, 3+ SD), so the bars read in greyscale and for colour-blind
    readers; a group with no reading is a dashed outline */
 const STEP_H = ['h-[4px]', 'h-[8px]', 'h-[12px]', 'h-[16px]']
@@ -639,7 +649,7 @@ export function GroupBars({
 }) {
   return (
     <span
-      className={`grid h-4 grid-cols-5 items-end gap-[3px] ${className}`}
+      className={`grid h-4 grid-cols-5 items-end gap-1 ${className}`}
       aria-hidden
       title={
         g
@@ -661,14 +671,6 @@ export function GroupBars({
     </span>
   )
 }
-const levelText = (l: string) =>
-  l === 'Critical'
-    ? 'var(--crit)'
-    : l === 'Elevated'
-      ? 'var(--z3-text)'
-      : l === 'Watch'
-        ? 'var(--z2-text)'
-        : 'var(--fg3)'
 
 /* a row: the theatre (opens its dossier) and its follow pin, shown on hover beside the name. Replaying (day), the level, bars and
    tripwire count are that day's, and the reading and its change are left empty because they are not kept per day. A reading that
@@ -715,7 +717,7 @@ export function BoardRow({
   return (
     <m.div
       layout={st ? false : 'position'}
-      transition={{ layout: { duration: T.travel, ease: EASE } }}
+      transition={{ layout: { duration: T.travel, ease: EASE_X } }}
       data-row={t.id}
       className={`group relative border-t border-line transition-colors duration-hover ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`}
       style={{ ['--i' as string]: i }}
@@ -737,19 +739,19 @@ export function BoardRow({
         <span className="grid place-items-center" aria-hidden>
           <NowMark now={day ? null : t.now} word={false} />
         </span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-[6px] gap-y-0.5 leading-none" aria-hidden>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 leading-none" aria-hidden>
           {/* a name is never cut and never split inside a word: the tripwire count and level word wrap under it first */}
           <b data-name className="text-sm font-medium leading-tight [overflow-wrap:break-word]">
             {short(t.name)}
           </b>
           {wires > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-[3px] font-mono text-2xs font-medium leading-none text-z2t">
+            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-2xs font-medium leading-none text-z2t">
               <i className="h-1.5 w-1.5 rounded-full bg-z2 shadow-[0_0_6px_color-mix(in_srgb,var(--z2)_70%,transparent)]" />
               {wires}
             </span>
           )}
           {level && level !== 'Normal' && (
-            <span className="shrink-0 text-2xs font-medium" style={{ color: levelText(level) }}>
+            <span className="shrink-0 text-2xs font-medium" style={{ color: levelVar(level) }}>
               {levelWord(level)}
             </span>
           )}
@@ -762,7 +764,7 @@ export function BoardRow({
             className="absolute inset-0 origin-left rounded-r1 bg-fg2"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: (score ?? 0) / 100 }}
-            transition={{ duration: st ? 0 : T.travel, ease: EASE, delay: rise ? Math.min(i, 8) * 0.02 : 0 }}
+            transition={{ duration: st ? 0 : T.travel, ease: EASE_X, delay: rise ? Math.min(i, 8) * 0.02 : 0 }}
           />
           {line && !day && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
         </span>
@@ -834,7 +836,7 @@ export function Switcher({
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
         <button
           onClick={() => go({ v: 'brief' })}
-          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-1.5 text-xs text-fg2 hover:bg-s2 hover:text-fg"
+          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-2 text-xs text-fg2 hover:bg-s2 hover:text-fg"
         >
           <ArrowLeft size={14} aria-hidden />
           World
@@ -873,7 +875,7 @@ export function Switcher({
                 <span className="grid place-items-center">
                   <NowMark now={rp ? null : t.now} word={false} />
                 </span>
-                <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                   <span
                     className={`text-xs leading-tight [overflow-wrap:break-word] ${on ? 'font-medium text-fg' : 'text-fg'}`}
                   >
@@ -886,7 +888,7 @@ export function Switcher({
                     />
                   )}
                   {lv && lv !== 'Normal' && (
-                    <span className="shrink-0 text-2xs font-medium" style={{ color: levelText(lv) }}>
+                    <span className="shrink-0 text-2xs font-medium" style={{ color: levelVar(lv) }}>
                       {levelWord(lv)}
                     </span>
                   )}
@@ -1053,7 +1055,7 @@ export function Feed({
           <li key={i} className="border-b border-line last:border-0">
             <button
               onClick={() => go(toRoute(f.to))}
-              className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-2.5 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]"
+              className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-3 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]"
             >
               <span className="grid h-[18px] w-4 place-items-center" aria-hidden>
                 {GLYPH[f.kind] ?? GLYPH.official}
@@ -1061,7 +1063,7 @@ export function Feed({
               <span className="min-w-0">
                 <span className="block text-xs leading-normal">
                   {isNew && (
-                    <i className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" />
+                    <i className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" />
                   )}
                   <span className="sr-only">
                     {isNew ? 'New. ' : ''}
@@ -1091,7 +1093,7 @@ export function Feed({
   const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
   return (
     <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
-      <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-3">
         <h2 className="text-sm font-semibold leading-6 tracking-tight">What changed</h2>
         <Tabs
           variant="seg"
@@ -1133,7 +1135,7 @@ export function Feed({
           <div
             role="img"
             aria-label={`The last week: ${week.map(d => `${dayLabel(d, today)} ${perDay.get(d) || 0}`).join(', ')} ${kind === 'key' ? 'key ' : ''}changes`}
-            className="grid shrink-0 grid-cols-7 items-end gap-1.5 px-4 pb-1 pt-2"
+            className="grid shrink-0 grid-cols-7 items-end gap-2 px-4 pb-1 pt-2"
           >
             {week.map(d => {
               const i = days.indexOf(d),
@@ -1198,7 +1200,7 @@ export function Feed({
         {groups.map(([d, rows]) => (
           <div key={d} role="group" aria-label={dayLabel(d, today)}>
             {only && (
-              <div className="sticky top-0 z-raised bg-s1 px-4 pb-1 pt-2.5 text-2xs font-medium text-fg3">
+              <div className="sticky top-0 z-raised bg-s1 px-4 pb-1 pt-2 text-2xs font-medium text-fg3">
                 {dayLabel(d, today)}
               </div>
             )}
@@ -1207,7 +1209,7 @@ export function Feed({
         ))}
         {alsoRows.length > 0 && (
           <div role="group" aria-labelledby="feed-also">
-            <h3 id="feed-also" className="border-t border-line px-4 pb-1 pt-2.5 text-2xs font-medium text-fg3">
+            <h3 id="feed-also" className="border-t border-line px-4 pb-1 pt-2 text-2xs font-medium text-fg3">
               Also changed
             </h3>
             {list(alsoRows)}
@@ -1239,7 +1241,7 @@ export function SinceBlock({
   dismiss,
   newOnly,
   setNewOnly,
-  className = 'mx-4 mb-2.5',
+  className = 'mx-4 mb-2',
 }: {
   since: Since
   dismiss: () => void
@@ -1390,19 +1392,40 @@ export function Timeline({
     return `${i === 29 ? 'Today, live, ' : ''}${shortDate(days[i])}: ${parts.length ? parts.join(', ') : 'nothing logged'}${gaps.length ? `; ${gaps.join(', ')}` : ''}`
   }
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || '') : ''
+  /* the strip's counts as a table, newest day first (04-charts 4): a strike wave is its own column only when one began */
+  const anyWave = waves.some(Boolean)
+  const table = (
+    <ChartTable
+      label={`Last 30 days, ${th ? thName : 'all theatres'}`}
+      head={['Day', 'Tripwires', ...(anyWave ? ['Strike waves'] : []), 'Bases', 'Heat', 'Official']}
+      rows={days
+        .map((d, i): [string, ...(number | null)[]] => [
+          i === 29 ? `Today, ${shortDate(d)}` : shortDate(d),
+          counts.tell[i] - waves[i],
+          ...(anyWave ? [waves[i]] : []),
+          counts.base[i],
+          noHeat(i) ? null : counts.fire[i],
+          counts.official[i],
+        ])
+        .reverse()}
+      note={heatFrom ? `Heat is kept from ${shortDate(heatFrom)}.` : undefined}
+      phone={inline}
+      flat
+    />
+  )
   const step =
-    'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg disabled:opacity-40 disabled:hover:border-edge'
+    'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg'
   return (
     <div
       data-tour="timeline"
       className={
         inline
           ? 'rounded-r3 border border-line bg-s2 px-3 pb-2 pt-2'
-          : 'absolute inset-x-3.5 bottom-3.5 z-raised rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] px-3.5 pb-2 pt-2.5 backdrop-blur-[12px]'
+          : 'absolute inset-x-3.5 bottom-3.5 z-raised rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] px-4 pb-2 pt-2 backdrop-blur-[12px]'
       }
     >
-      <div className="mb-[7px] flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2.5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-3">
           <button
             onClick={() => setPlaying(p => !p)}
             aria-pressed={playing}
@@ -1420,9 +1443,9 @@ export function Timeline({
             {day ? `Replaying ${shortDate(day)}` : `Last 30 days, ${th ? thName : 'all theatres'}`}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 text-2xs text-fg3">
+        <span className="flex shrink-0 items-center gap-2 text-2xs text-fg3">
           <span
-            className={`num inline-flex h-7 items-center rounded-full border px-2.5 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
+            className={`num inline-flex h-7 items-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
           >
             {day ? shortDate(day) : `Today, ${shortDate(days[29])}`}
           </span>
@@ -1463,7 +1486,7 @@ export function Timeline({
         </span>
       </div>
       <div className="flex gap-0">
-        <div className="flex w-[62px] shrink-0 flex-col gap-[3px] text-2xs leading-none text-fg3" aria-hidden>
+        <div className="flex w-[62px] shrink-0 flex-col gap-1 text-2xs leading-none text-fg3" aria-hidden>
           {LANES.map(([k, label]) => (
             <span key={k} className="h-[11px]">
               {label}
@@ -1530,7 +1553,7 @@ export function Timeline({
                 aria-hidden
                 title={say(i)}
                 data-today={today || undefined}
-                className={`group flex flex-col gap-[3px] rounded-r1 outline-offset-1 ${on ? 'outline outline-1 outline-sel' : 'hover:outline hover:outline-1 hover:outline-fg3'} ${day && i > at ? 'opacity-40' : ''}`}
+                className={`group flex flex-col gap-1 rounded-r1 outline-offset-1 ${on ? 'outline outline-1 outline-sel' : 'hover:outline hover:outline-1 hover:outline-fg3'} ${day && i > at ? 'opacity-40' : ''}`}
               >
                 {LANES.map(([k, , tone]) => {
                   const n = counts[k][i],
@@ -1552,20 +1575,24 @@ export function Timeline({
           })}
         </div>
       </div>
-      <div
-        className="ml-[62px] mt-[3px] grid gap-0.5 font-mono text-2xs leading-none text-fg3"
-        style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}
-        aria-hidden
-      >
-        {days.map((d, i) => (
-          <span
-            key={d}
-            className={`whitespace-nowrap ${i === 29 ? 'text-right font-medium text-fg2' : ''}`}
-            style={i === 29 ? { direction: 'rtl' } : undefined}
-          >
-            {i === 29 ? 'today' : i % (inline ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}
-          </span>
-        ))}
+      {/* under the lane names, the strip's values as a table; the dates beside it */}
+      <div className="mt-0.5 flex items-center">
+        <span className="flex w-16 shrink-0">{table}</span>
+        <div
+          className="grid min-w-0 flex-1 gap-0.5 font-mono text-2xs leading-none text-fg3"
+          style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}
+          aria-hidden
+        >
+          {days.map((d, i) => (
+            <span
+              key={d}
+              className={`whitespace-nowrap ${i === 29 ? 'text-right font-medium text-fg2' : ''}`}
+              style={i === 29 ? { direction: 'rtl' } : undefined}
+            >
+              {i === 29 ? 'today' : i % (inline ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   )

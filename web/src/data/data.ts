@@ -555,14 +555,9 @@ export const heatColour = (score: number, cls?: string) =>
 
 /* Words and colours (text colours: the level word and base state are read as text) */
 export const LEVELS: Level[] = ['Normal', 'Watch', 'Elevated', 'Critical']
-export const levelVar = (l: string) =>
-  l === 'Critical'
-    ? 'var(--crit)'
-    : l === 'Elevated'
-      ? 'var(--z3-text)'
-      : l === 'Watch'
-        ? 'var(--z2-text)'
-        : 'var(--fg3)'
+/* the level word's colour; Steady takes `steady` (grey by default, ink where the word sits in a sentence) */
+export const levelVar = (l: string | null | undefined, steady = 'var(--fg3)') =>
+  l === 'Critical' ? 'var(--crit)' : l === 'Elevated' ? 'var(--z3-text)' : l === 'Watch' ? 'var(--z2-text)' : steady
 export const levelWord = (l: string) => (l === 'Normal' ? 'Steady' : l)
 export const NOW_WORD: Record<Now, string> = { war: 'War', strikes: 'Strikes', tension: 'Tension' }
 /* the 7-day change of a reading, signed, to a whole number; "0" when it held */

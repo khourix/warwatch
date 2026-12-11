@@ -1,5 +1,5 @@
 import { gradeAll, gradeClass, GRADE_WORD, GRADE_SAYS } from '../data/grade'
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useBase,
@@ -113,17 +113,22 @@ export function GroundTab({
   /* the phone: nine bases as pictures and a button for the rest, then the reports, then the air picture, down the page (proposal 20) */
   const bg = useGrow(bases, 9, 1000, id),
     ng = useGrow(news, 4, 10, id)
+  /* empty, with the one next step: the Ground page lists every watched base */
+  const noBases = (
+    <>
+      No base in this theatre is watched yet.{' '}
+      <button type="button" className="tap lnk" onClick={() => go({ v: 'ground' })}>
+        See every watched base
+      </button>
+    </>
+  )
   if (!live) return <Shape kind="tiles" n={8} />
   if (phone)
     return (
-      <div className="grid gap-2.5">
-        <Tile
-          title="Watched bases"
-          aside="changed first"
-          empty={bases.length === 0 && 'No base in this theatre is watched yet.'}
-        >
+      <div className="grid gap-3">
+        <Tile title="Watched bases" aside="changed first" empty={bases.length === 0 && noBases}>
           {bases.length === 0 ? null : (
-            <ul className="grid grid-cols-3 gap-x-2 gap-y-2.5 @min-[600px]:grid-cols-5">
+            <ul className="grid grid-cols-3 gap-x-2 gap-y-2 @min-[600px]:grid-cols-5">
               {bg.shown.map(b => (
                 <li key={b.id}>
                   <BaseCell b={b} go={go} />
@@ -135,13 +140,13 @@ export function GroundTab({
             <button
               type="button"
               onClick={bg.grow}
-              className="tap mt-2.5 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3"
+              className="tap mt-2 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3"
             >
               Show the other {bg.more} bases
             </button>
           )}
         </Tile>
-        <div className="grid gap-2.5 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
+        <div className="grid gap-3 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
           <Tile
             title="Reported on the ground"
             aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}
@@ -155,7 +160,7 @@ export function GroundTab({
               </ol>
             )}
             <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
-            <p className="pt-1.5 text-2xs text-fg3">
+            <p className="pt-1 text-2xs text-fg3">
               <Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.
             </p>
           </Tile>
@@ -176,7 +181,7 @@ export function GroundTab({
           </span>
         )
       }
-      empty={bases.length === 0 && 'No base in this theatre is watched yet.'}
+      empty={bases.length === 0 && noBases}
     >
       {bases.length > 0 && (
         <ul className={`grid gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}>
@@ -208,16 +213,16 @@ export function GroundTab({
           ))}
         </ol>
       )}
-      <p className="mt-auto pt-1.5 text-2xs text-fg3">
+      <p className="mt-auto pt-1 text-2xs text-fg3">
         <Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.
       </p>
     </Tile>
   )
   const airTile = <AirPicture id={id} t={t} live={live} />
   return (
-    <div className="scroll-thin grid h-full content-start gap-2.5 overflow-y-auto p-3">
+    <div className="scroll-thin grid h-full content-start gap-3 overflow-y-auto p-3">
       {basesTile}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-3">
         {newsTile}
         {airTile}
       </div>
@@ -242,7 +247,7 @@ function NewsItem({
   g: ReturnType<typeof gradeAll> extends Map<unknown, infer G> ? G : never
 }) {
   return (
-    <li className="border-t border-line py-1.5 first:border-0 first:pt-0 max-[899px]:py-2">
+    <li className="border-t border-line py-1 first:border-0 first:pt-0 max-[899px]:py-2">
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs leading-snug text-fg3">
         <span className={gradeClass(g)} title={GRADE_SAYS[g]}>
           {GRADE_WORD[g]}
@@ -260,7 +265,7 @@ function NewsItem({
             href={x.u}
             target="_blank"
             rel="noreferrer"
-            className="hover:underline hover:decoration-line2 hover:underline-offset-[3px]"
+            className="tap block hover:underline hover:decoration-line2 hover:underline-offset-[3px]"
           >
             {(x.t || '').replace(/ - [^-]*$/, '')}
             <span className="sr-only"> (opens the report)</span>
@@ -301,8 +306,8 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
       <span className="mt-1 block text-2xs font-medium leading-tight text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
         {b.name.split(',')[0]}
       </span>
-      <span className="mt-0.5 flex items-center justify-between gap-1.5 text-2xs text-fg3">
-        <span className="flex min-w-0 items-center gap-1.5">
+      <span className="mt-0.5 flex items-center justify-between gap-2 text-2xs text-fg3">
+        <span className="flex min-w-0 items-center gap-2">
           {<i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark || 'var(--fg3)' }} />}
           <span className={`truncate ${mark ? 'text-fg2' : ''}`} title={baseWord(b.state, b.part)}>
             {baseWord(b.state, b.part)}
@@ -341,7 +346,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
         <button
           onClick={() => go(th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' })}
-          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-1.5 text-xs text-fg2 hover:bg-s2 hover:text-fg"
+          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-2 text-xs text-fg2 hover:bg-s2 hover:text-fg"
         >
           <ArrowLeft size={14} aria-hidden />
           {thName || 'World'}
@@ -360,7 +365,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
                 ref={el => {
                   if (on && el) el.scrollIntoView({ block: 'nearest' })
                 }}
-                className={`relative flex min-h-[34px] w-full items-center gap-2 px-3 py-1.5 text-left text-xs leading-tight transition-colors duration-hover ${on ? 'bg-s3 font-medium text-fg' : 'text-fg hover:bg-s2'}`}
+                className={`relative flex min-h-[34px] w-full items-center gap-2 px-3 py-1 text-left text-xs leading-tight transition-colors duration-hover ${on ? 'bg-s3 font-medium text-fg' : 'text-fg hover:bg-s2'}`}
               >
                 {on && <i className="absolute inset-y-0 left-0 w-[2px] bg-sel" aria-hidden />}
                 <i
@@ -435,13 +440,13 @@ function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) 
         </p>
       )}
       {sq.length > 0 && (
-        <p className="mt-1 flex items-center gap-1.5 text-2xs text-fg">
+        <p className="mt-1 flex items-center gap-2 text-2xs text-fg">
           <Plane size={12} aria-hidden style={{ color: 'var(--crit)' }} />
           {sq.length} emergency {sq.length === 1 ? 'squawk' : 'squawks'} now
         </p>
       )}
       {!nothing && (
-        <p className="mt-auto pt-1.5 text-2xs leading-normal text-fg3">
+        <p className="mt-auto pt-1 text-2xs leading-normal text-fg3">
           Most military aircraft fly with the transponder off, so none seen is not none there. adsb.lol and OpenSky.
         </p>
       )}
@@ -463,7 +468,7 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
   const hh = (ms: number) => new Date(ms).toISOString().slice(11, 16)
   return (
     <div ref={ref}>
-      <h3 className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-2xs font-medium text-fg2">
+      <h3 className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-2xs font-medium text-fg2">
         Military aircraft broadcasting, last 48 hours<span className="font-normal text-fg3">count per run</span>
       </h3>
       {W > 0 &&
@@ -614,10 +619,10 @@ function BaseHead({
   phone?: boolean
 }) {
   return (
-    <div className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1.5'}`}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+    <div className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1'}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className={`font-semibold leading-tight tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>{name}</h1>
-        <span className="flex flex-wrap gap-1.5">
+        <span className="flex flex-wrap gap-2">
           <Tag mark={baseMark(state)}>{baseWord(state, part)}</Tag>
           <Tag>{KIND[kind] || kind || 'Site'}</Tag>
           {side && <Tag>{side}</Tag>}
@@ -644,7 +649,7 @@ function BaseLite({ b, crumbs }: { b: MapBase; crumbs: ReactNode }) {
     <div className="flex h-full min-h-0 flex-col">
       {crumbs}
       <BaseHead name={b.name} state={b.state} part={b.part} kind={b.kind} side={b.side} why={b.why} />
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 px-5 pb-3">
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 px-5 pb-3">
         {b.thumb ? (
           <div className="aspect-square overflow-hidden rounded-r2 bg-black">
             <img
@@ -714,14 +719,14 @@ function BaseFull({
   const pair = showOpt ? optPair : radarPair
   const hot = baseMark(p?.state || b.state)
   const caveat = (
-    <p className="mt-1.5 shrink-0 text-2xs leading-normal text-fg3">
+    <p className="mt-1 shrink-0 text-2xs leading-normal text-fg3">
       A change on radar is a reason to look, not proof. Bright points are metal objects; shelters hide them.
       {p && !p.tested ? ' This count is not yet tested against past events.' : ''} Contains modified Copernicus Sentinel
       data.
     </p>
   )
   const parts = b.parts.length > 1 && (
-    <ul role="group" aria-label="Parts of the base" className="mt-2 shrink-0 rounded-r2 border border-line px-2.5 py-1">
+    <ul aria-label="Parts of the base" className="mt-2 shrink-0 rounded-r2 border border-line px-3 py-1">
       {b.parts.map((q, i) => {
         const m = baseMark(q.state)
         return (
@@ -738,7 +743,7 @@ function BaseFull({
                 <b className={i === sel ? 'font-medium' : 'font-normal'}>{PART_TITLE[q.part] || q.what}</b>{' '}
                 <span className="text-fg3">{q.where}</span>
               </span>
-              <span className="flex shrink-0 items-center gap-1.5">
+              <span className="flex shrink-0 items-center gap-2">
                 {m && <i aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m }} />}
                 {baseWord(q.state, q.part)}
                 {q.now != null && q.usual != null ? (
@@ -756,7 +761,7 @@ function BaseFull({
   )
   const picture = (
     <div className="flex min-h-0 min-w-0 flex-col">
-      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
+      <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
         {radarPair && optPair ? (
           <Tabs
             variant="seg"
@@ -788,6 +793,7 @@ function BaseFull({
           what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'}
           name={b.name.split(',')[0]}
           className={`min-h-0 ${phone ? '[&>img:first-child]:aspect-[16/10]' : '[&>img:first-child]:aspect-square'} [&>img:first-child]:object-cover`}
+          fitHeight={!phone}
         />
       ) : mb?.thumb ? (
         <div className="overflow-hidden rounded-r2 bg-black">
@@ -824,13 +830,13 @@ function BaseFull({
     )
   )
   const why = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {(b.about || b.note) && (
         <Tile title="Why it is watched">
           <p className="text-xs leading-normal text-fg2">{b.about || plainDates(b.note!)}</p>
         </Tile>
       )}
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         {th && thName && (
           <Lnk
             to={{ v: 'theatre', id: th, tab: 'ground' }}
@@ -844,7 +850,7 @@ function BaseFull({
           href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${b.ll[1]}&lng=${b.ll[0]}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 rounded-r2 border border-line text-xs text-fg2 hover:bg-s2"
+          className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-r2 border border-line text-xs text-fg2 hover:bg-s2"
         >
           Copernicus Browser <ExternalLink size={12} aria-hidden />
         </a>
@@ -854,7 +860,7 @@ function BaseFull({
     </div>
   )
   const side = (
-    <div className="flex min-h-0 min-w-0 flex-col gap-2.5">
+    <div className="flex min-h-0 min-w-0 flex-col gap-3">
       {pass}
       {why}
     </div>
@@ -865,7 +871,7 @@ function BaseFull({
       <div className="pb-4">
         {crumbs}
         <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone />
-        <div className="grid gap-2.5 px-4 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
+        <div className="grid gap-3 px-4 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
           {picture}
           {pass}
           {parts}
@@ -876,7 +882,7 @@ function BaseFull({
               go={go}
               label={next.name.split(',')[0]}
               sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`}
-              className="!mt-1.5 @min-[600px]:col-span-2"
+              className="!mt-1 @min-[600px]:col-span-2"
             />
           )}
         </div>
@@ -903,10 +909,10 @@ function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
     <Tile title={`${PART_TITLE[p.part] || p.what} per pass`} aside={p.tested ? undefined : 'not yet tested'}>
       <p className="num mb-1 text-xl font-medium leading-none tracking-tighter text-fg">
         {r(p.now)}
-        <span className="ml-1.5 text-2xs font-normal tracking-normal text-fg3">on the latest pass</span>
+        <span className="ml-2 text-2xs font-normal tracking-normal text-fg3">on the latest pass</span>
       </p>
       <PassChart p={p} hot={hot} marked={p.state === 'out' || p.state === 'in' ? 2 : p.state === 'changed' ? 1 : 0} />
-      <p className="mt-1.5 flex gap-4 text-2xs text-fg3">
+      <p className="mt-1 flex gap-4 text-2xs text-fg3">
         <span>
           <b className="num font-medium text-fg">{r(p.usual)}</b> usual
         </span>
@@ -921,7 +927,9 @@ function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
   )
 }
 
-/* Count on each pass, the usual range as a band and the usual as a dashed line; the last two passes carry the base's mark */
+/* Count on each pass as a dot on its own usual range (a bar, with the usual as a tick); the last two passes carry the base's mark.
+   Dots and bars, not a line and a band: passes alternate between orbits that see the apron differently, and joining them drew a
+   sawtooth that hid the level (04-charts 2). A dot inside its bar is a usual pass. */
 /* marked: how many of the last passes made the state (basewatch.state: two for fewer or more than usual, one for changed) */
 function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: number }) {
   const [ref, w] = useWidth<HTMLDivElement>()
@@ -938,23 +946,7 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
       mx = Math.max(...vals) * 1.04 || 1
     const X = (i: number) => L + (i / (h.length - 1)) * (w - L - R),
       Y = (v: number) => T + (1 - (v - mn) / (mx - mn || 1)) * (hh - T - B)
-    const bd = h.map((x, i) => [i, x[3], x[4]] as const).filter(x => x[1] != null && x[2] != null)
-    const band =
-      bd.length > 1
-        ? bd.map(x => `${X(x[0]).toFixed(1)},${Y(x[2]!).toFixed(1)}`).join(' ') +
-          ' ' +
-          [...bd]
-            .reverse()
-            .map(x => `${X(x[0]).toFixed(1)},${Y(x[1]!).toFixed(1)}`)
-            .join(' ')
-        : ''
-    const usual = h
-      .map((x, i) => [i, x[2]] as const)
-      .filter(x => x[1] != null)
-      .map(x => `${X(x[0]).toFixed(1)},${Y(x[1]!).toFixed(1)}`)
-      .join(' ')
-    const line = h.map((x, i) => `${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ')
-    return { X, Y, mn, mx, band, usual, line }
+    return { X, Y, mn, mx }
   }, [h, w])
   const out = h.filter(x => x[3] != null && x[4] != null && (x[1] < x[3] || x[1] > x[4])).length
   const lastV = h.length ? h[h.length - 1][1] : null
@@ -969,11 +961,34 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
       ) : (
         geo && (
           <svg width={w} height={hh} role="img" aria-label={label} className="block">
-            {geo.band && <polygon points={geo.band} fill="color-mix(in srgb, var(--fg3) 16%, transparent)" />}
-            {geo.usual && (
-              <polyline points={geo.usual} fill="none" stroke="var(--fg3)" strokeWidth={1} strokeDasharray="3 3" />
+            {/* each pass's own usual range as a short bar, and its usual as a tick across it: the two orbits see the apron
+                differently, so the usual changes from pass to pass and a joined band would zigzag */}
+            {h.map((x, i) =>
+              x[3] != null && x[4] != null ? (
+                <rect
+                  key={`r${i}`}
+                  x={geo.X(i) - 2}
+                  y={geo.Y(x[4])}
+                  width={4}
+                  height={Math.max(1, geo.Y(x[3]) - geo.Y(x[4]))}
+                  rx={1}
+                  fill="color-mix(in srgb, var(--fg3) 22%, transparent)"
+                />
+              ) : null,
             )}
-            <polyline points={geo.line} fill="none" stroke="var(--fg)" strokeWidth={1.4} strokeLinejoin="round" />
+            {h.map((x, i) =>
+              x[2] != null ? (
+                <line
+                  key={`u${i}`}
+                  x1={geo.X(i) - 3}
+                  x2={geo.X(i) + 3}
+                  y1={geo.Y(x[2])}
+                  y2={geo.Y(x[2])}
+                  stroke="var(--fg3)"
+                  strokeWidth={1}
+                />
+              ) : null,
+            )}
             {h.map((x, i) => {
               const m = marked > 0 && !!hot && i >= h.length - marked,
                 last = i === h.length - 1
@@ -982,7 +997,7 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
                   key={i}
                   cx={geo.X(i)}
                   cy={geo.Y(x[1])}
-                  r={m ? 3.4 : last ? 2.8 : 1.7}
+                  r={m ? 3.4 : last ? 3 : 2.2}
                   fill={m ? hot : 'var(--fg)'}
                 />
               )
@@ -1053,6 +1068,8 @@ function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: numb
 /* A picture is shown at most about twice its own size, centred, with its ground resolution under it (audit V2): Sentinel-1 radar
    and Sentinel-2 pictures are 10 m per pixel, so a wider pane does not blow a 250-pixel picture up into blur. */
 const MAX_SCALE = 2
+/* fitHeight: the picture also fits the height its column leaves (a base on a wide screen, where the column does not scroll): its width
+   is capped so its height, with the resolution line, stays inside, and nothing after it is covered (audit G) */
 export function Compare({
   before: b0,
   after,
@@ -1062,6 +1079,7 @@ export function Compare({
   lazy = false,
   words = ['Before', 'Now'],
   res = '10 m per pixel',
+  fitHeight = false,
 }: {
   before: Pic
   after: Pic
@@ -1071,18 +1089,32 @@ export function Compare({
   lazy?: boolean
   words?: [string, string]
   res?: string
+  fitHeight?: boolean
 }) {
   const [pos, setPos] = useState(50)
-  const [nat, setNat] = useState(0) // the latest picture's own width in pixels, once loaded
-  const cap = !lazy && nat ? nat * MAX_SCALE : undefined
-  const onNat = (e: { currentTarget: HTMLImageElement }) => setNat(e.currentTarget.naturalWidth)
+  const [nat, setNat] = useState<[number, number]>([0, 0]) // the latest picture's own size in pixels, once loaded
+  const [room, setRoom] = useState(0) // with fit: the height the column leaves for the picture and its resolution line
+  const frameRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = frameRef.current
+    if (!fitHeight || !el) return
+    const f = () => setRoom(el.clientHeight)
+    f()
+    const ro = new ResizeObserver(f)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [fitHeight])
+  const tall = fitHeight && room > 0 && nat[1] > 0 ? Math.max(120, (room - 20) * (nat[0] / nat[1])) : Infinity
+  const cap = !lazy && nat[0] ? Math.min(nat[0] * MAX_SCALE, tall) : undefined
+  const onNat = (e: { currentTarget: HTMLImageElement }) =>
+    setNat([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])
   const frame = (inner: ReactNode) =>
     lazy ? (
       inner
     ) : (
-      <div className={className}>
+      <div ref={frameRef} className={fitHeight ? `${className} flex min-h-0 flex-1 flex-col` : className}>
         {inner}
-        <p className="mt-1 text-center text-2xs text-fg3">{res}</p>
+        <p className="mt-1 shrink-0 text-center text-2xs text-fg3">{res}</p>
       </div>
     )
   /* failed pictures by source, so a failure never outlives a switch to other pictures (another part, radar or optical) */
@@ -1128,9 +1160,8 @@ export function Compare({
     e.preventDefault()
     setPos(Math.max(0, Math.min(100, to)))
   }
-  const label =
-    'font-mono absolute top-2 rounded-r1 bg-black/75 px-1.5 py-1 text-2xs font-medium leading-none text-white'
-  const place = lazy ? className : 'mx-auto'
+  const label = 'font-mono absolute top-2 rounded-r1 bg-black/75 px-2 py-1 text-2xs font-medium leading-none text-white'
+  const place = lazy ? className : fitHeight ? 'mx-auto w-full shrink-0' : 'mx-auto'
   if (!before)
     return frame(
       <div className={`relative ${place} overflow-hidden rounded-r2 bg-black`} style={{ maxWidth: cap }}>
@@ -1290,13 +1321,13 @@ export function BasePeek({
           </button>
         </span>
       </div>
-      <h2 className="mt-1.5 text-lg font-semibold leading-tight tracking-tighter">{name}</h2>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
+      <h2 className="mt-1 text-lg font-semibold leading-tight tracking-tighter">{name}</h2>
+      <div className="mt-1 flex flex-wrap gap-2">
         <Tag mark={baseMark(state)}>{baseWord(state)}</Tag>
         {(b?.type || mb?.kind) && <Tag>{KIND[b?.type || mb!.kind] || b?.type || mb?.kind}</Tag>}
         {(b?.side || mb?.side) && <Tag>{b?.side || mb?.side}</Tag>}
       </div>
-      <div className="mt-2.5 min-h-0 shrink">
+      <div className="mt-2 min-h-0 shrink">
         {q.isPending ? (
           <Skeleton lines={4} />
         ) : pair ? (
@@ -1324,7 +1355,7 @@ export function BasePeek({
         )}
       </div>
       {p && (
-        <div className="mt-2.5 grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+        <div className="mt-2 grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
           <p className="num text-xl font-medium leading-none">
             {p.now == null ? '–' : Math.round(p.now)}
             <span className="mt-1 block text-2xs font-normal text-fg3">
@@ -1355,7 +1386,7 @@ export function BasePeek({
             href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${(b?.ll || mb!.ll)[1]}&lng=${(b?.ll || mb!.ll)[0]}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-r2 border border-line px-3 text-xs text-fg2 hover:bg-s2"
+            className="inline-flex h-8 items-center gap-2 rounded-r2 border border-line px-3 text-xs text-fg2 hover:bg-s2"
           >
             Copernicus Browser <ExternalLink size={12} aria-hidden />
           </a>

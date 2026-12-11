@@ -111,7 +111,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             </>
           }
           scale={
-            <span className="flex h-6 items-end gap-[3px]" aria-hidden>
+            <span className="flex h-6 items-end gap-1" aria-hidden>
               {tells.map(x => {
                 const e = x.record?.episodes || 0,
                   h = x.record?.hits || 0
@@ -201,7 +201,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
         <div className="pb-4">
           <div className="px-3 pt-3">
             <h1 className="text-lg font-semibold leading-none tracking-tighter">Record</h1>
-            <Opening className="mt-1.5" sentence={opening} how={how} />
+            <Opening className="mt-1" sentence={opening} how={how} />
           </div>
           <div className="mt-2">
             <JumpChips
@@ -230,7 +230,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               {/* on a phone each tile is its question and figure; the part it opens explains it */}
               <div
                 data-tiles
-                className="grid grid-cols-2 gap-2.5 @min-[600px]:grid-cols-4 @max-[599px]:[&_[data-meaning]]:hidden"
+                className="grid grid-cols-2 gap-3 @min-[600px]:grid-cols-4 @max-[599px]:[&_[data-meaning]]:hidden"
               >
                 {tiles}
               </div>
@@ -244,7 +244,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
                 <div id="rp-past">
                   <Past brief={brief} past={rq.data.past} go={go} />
                 </div>
-                <details id="rp-model" className={`${card} mt-3 px-4 py-2.5`}>
+                <details id="rp-model" className={`${card} mt-3 px-4 py-2`}>
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">
                     The model's checks and the forward log
                   </summary>
@@ -258,7 +258,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             {rq.data && (
               <div id="rp-unseen">
                 <Unseen brief={brief} rec={rq.data} go={go} />
-                <details className={`${card} mt-3 px-4 py-2.5`}>
+                <details className={`${card} mt-3 px-4 py-2`}>
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">
                     How it works
                   </summary>
@@ -307,11 +307,11 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             ['card', 'Scorecard'],
             ['more', 'The detail'],
           ]}
-          className="mt-2.5 w-full"
+          className="mt-2 w-full"
         />
       )}
       {(!phone || cards) && (
-        <div className={`mt-3 grid shrink-0 gap-2.5 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>
+        <div className={`mt-3 grid shrink-0 gap-3 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>
       )}
       {(!phone || !cards) && (
         <>
@@ -553,7 +553,7 @@ function ModelTest({
       ) : (
         <>
           <div className={`${card} flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3`}>
-            <span className="inline-flex shrink-0 items-center rounded-full border border-line2 px-2.5 py-[3px] text-2xs font-medium text-fg">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-line2 px-3 py-0.5 text-2xs font-medium text-fg">
               {active ? 'In use' : 'Not in use'}
             </span>
             <p className="min-w-[220px] flex-1 text-xs leading-normal text-fg">
@@ -567,7 +567,7 @@ function ModelTest({
           </div>
           <ul className="mt-3 grid gap-3 lg:grid-cols-3">
             {checks.map((c, i) => (
-              <m.li key={i} {...listAnim(i)} className={`${card} px-4 pb-3 pt-3.5`}>
+              <m.li key={i} {...listAnim(i)} className={`${card} px-4 pb-3 pt-3`}>
                 <div className="flex items-center gap-2 text-2xs font-medium text-fg">
                   <span className="grid h-5 w-5 place-items-center rounded-full border border-line2" aria-hidden>
                     {c.ok ? <Check size={12} strokeWidth={2.6} /> : <CircleDashed size={12} strokeWidth={2} />}
@@ -582,7 +582,7 @@ function ModelTest({
           </ul>
         </>
       )}
-      <div className={`${card} mt-3 px-4 py-3.5`}>
+      <div className={`${card} mt-3 px-4 py-3`}>
         <h3 className="text-sm font-medium text-fg">
           <Explain k="forward">The forward log</Explain>
         </h3>
@@ -686,7 +686,7 @@ function ForwardRow({ f }: { f: Forward }) {
           <span className="absolute right-0">{f.read}</span>
         </div>
       )}
-      <p className="mt-1.5 text-2xs leading-normal text-fg2">
+      <p className="mt-1 text-2xs leading-normal text-fg2">
         {f.logged} {f.logged === 1 ? 'day' : 'days'} of forecasts logged{f.first ? ` since ${shortDate(f.first)}` : ''};
         outcomes known to {shortDate(f.through)}.{' '}
         {f.days === 0
@@ -813,7 +813,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
   const held = GROUPS.filter(g => e.groups[g] != null)
   const top = held.length ? held.reduce((a, b) => (e.groups[b]! > e.groups[a]! ? b : a)) : null
   return (
-    <div className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 py-2.5 max-[420px]:grid-cols-1 max-[420px]:gap-1">
+    <div className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 py-2 max-[420px]:grid-cols-1 max-[420px]:gap-1">
       <span className="num font-mono text-2xs leading-normal text-fg2">
         {shortDate(e.date)}
         {e.date.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ` ${e.date.slice(0, 4)}` : ''}
@@ -831,7 +831,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
         </p>
         <p className="mt-1 text-2xs leading-normal text-fg2">{wires}</p>
         {top ? (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span
               className="grid w-[86px] grid-cols-5 gap-0.5"
               aria-hidden
@@ -887,7 +887,7 @@ function TripwireRecord({ brief }: { brief: Brief }) {
           {tells.map(x => {
             const r = x.record
             return (
-              <li key={x.id} className={`${card} flex min-h-11 items-center justify-between gap-2 px-3 py-1.5`}>
+              <li key={x.id} className={`${card} flex min-h-11 items-center justify-between gap-2 px-3 py-1`}>
                 <b className="min-w-0 text-xs font-medium leading-tight text-fg">{wireName(x)}</b>
                 <span
                   className="num shrink-0 text-2xs text-fg2"
@@ -934,7 +934,7 @@ function TripwireRecord({ brief }: { brief: Brief }) {
             ))}
           </ul>
           {eps > 0 && (
-            <p className="border-t border-line py-2.5 text-2xs text-fg2">
+            <p className="border-t border-line py-2 text-2xs text-fg2">
               <span className="num text-fg">{hits}</span> of <span className="num">{eps}</span> firings, across all of
               them, were followed by an event within 7 days.
             </p>
@@ -1022,7 +1022,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
       {(() => {
         const health = (
           <div className="grid gap-3 lg:grid-cols-2">
-            <div className={`${card} px-4 py-3.5`}>
+            <div className={`${card} px-4 py-3`}>
               <h3 className="text-sm font-medium text-fg">
                 <span className="num">{st.ok || 0}</span> of <span className="num">{total}</span> signals are scored
               </h3>
@@ -1031,17 +1031,14 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
               </div>
               <dl className="mt-2">
                 {statusRows(st).map(([k, label, n]) => (
-                  <div
-                    key={k}
-                    className="flex justify-between gap-3 border-t border-line py-1.5 text-xs first:border-0"
-                  >
+                  <div key={k} className="flex justify-between gap-3 border-t border-line py-1 text-xs first:border-0">
                     <dt className="text-fg2">{label}</dt>
                     <dd className="num text-fg">{n}</dd>
                   </div>
                 ))}
               </dl>
               {stale.length > 0 && (
-                <p className="mt-1.5 text-2xs leading-normal text-fg2">
+                <p className="mt-1 text-2xs leading-normal text-fg2">
                   {stale.length} {stale.length === 1 ? 'signal shows' : 'signals show'} the last good copy.
                   {held > 0 && ` ${held} of them ${held === 1 ? 'is' : 'are'} recent enough to count.`}
                   {expired > 0 &&
@@ -1052,7 +1049,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
                 </p>
               )}
             </div>
-            <div className={`${card} px-4 py-3.5`}>
+            <div className={`${card} px-4 py-3`}>
               <h3 className="text-sm font-medium text-fg">
                 {sources.length
                   ? `${sources.length} ${sources.length === 1 ? 'source' : 'sources'} reported a problem this run`
@@ -1074,7 +1071,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
         )
         /* the phone keeps the run's data health one tap away, so the page stays near three screens */
         return flow ? (
-          <details className={`${card} px-4 py-2.5`}>
+          <details className={`${card} px-4 py-2`}>
             <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-medium text-fg">
               Data health at the last run
               <span className="num text-xs font-normal text-fg2">
@@ -1150,10 +1147,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
       <div className="grid gap-3 lg:grid-cols-2">
         <ol className={`${card} px-4 py-1`}>
           {steps.map(([a, b], i) => (
-            <li
-              key={i}
-              className="grid grid-cols-[18px_minmax(0,1fr)] gap-2 border-t border-line py-2.5 first:border-0"
-            >
+            <li key={i} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2 border-t border-line py-2 first:border-0">
               <span className="num font-mono text-2xs leading-normal text-fg2">{i + 1}</span>
               <span>
                 <b className="block text-xs font-medium text-fg">{a}</b>
@@ -1163,10 +1157,10 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
           ))}
         </ol>
         <div className={`${card} px-4 py-1`}>
-          <h3 className="pb-1 pt-2.5 text-sm font-medium text-fg">Sources and when they update</h3>
+          <h3 className="pb-1 pt-2 text-sm font-medium text-fg">Sources and when they update</h3>
           <ul>
             {rec.health.updates.map((u, i) => (
-              <li key={i} className="border-t border-line py-2.5">
+              <li key={i} className="border-t border-line py-2">
                 <div className="flex flex-wrap justify-between gap-x-3 text-xs">
                   <b className="font-medium text-fg">{u.s}</b>
                   <span className="text-fg2">{u.e}</span>

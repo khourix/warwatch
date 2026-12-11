@@ -25,7 +25,7 @@ import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { Tabs, Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from '../components/ui'
 import { NotFound } from '../pages/notfound'
-import { CoachMark, EASE, T, useBackCloses, overlayStack, JumpChips } from '../components/pane'
+import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips } from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -52,10 +52,12 @@ const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ def
 const CommandMenu = lazy(() => import('./command'))
 const Wall = lazy(() => import('../pages/wall'))
 
-/* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1200 px: "What changed" and the theatre switcher get
-   their own column). Only crossing a breakpoint re-renders; column widths follow the window in CSS. */
-/* 3 huge (1800 px, audit V7): the type steps up one size (styles.css), the board widens and the map takes the rest */
-const breakpoint = () => (innerWidth >= 1800 ? 3 : innerWidth >= 1200 ? 2 : innerWidth >= 900 ? 1 : 0)
+/* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1180 px, an 11-inch iPad on its side: World's "What
+   changed" gets its own column), 3 (1200 px: an open theatre or base also keeps the theatre switcher beside it; under that the
+   dossier and the map need the room). Only crossing a breakpoint re-renders; column widths follow the window in CSS. */
+/* 4 huge (1800 px, audit V7): the type steps up one size (styles.css), the board widens and the map takes the rest */
+const breakpoint = () =>
+  innerWidth >= 1800 ? 4 : innerWidth >= 1200 ? 3 : innerWidth >= 1180 ? 2 : innerWidth >= 900 ? 1 : 0
 /* a phone on its side (proposal 31): under 500 px tall and wider than tall. It takes the phone's page with a rail and a map column,
    even when it is wider than 900 px (a 932 x 430 phone) */
 const sideways = () => innerHeight < 500 && innerWidth > innerHeight && innerWidth < 1100
@@ -188,7 +190,8 @@ function Shell({ brief }: { brief: Brief }) {
   const [bp, land, tab] = useBreakpoint(),
     wide = bp >= 1 && !land,
     roomy = bp >= 2 && !land,
-    huge = bp >= 3 && !land
+    switcher = bp >= 3 && !land,
+    huge = bp >= 4 && !land
   /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
   const scroller = useRef<HTMLDivElement>(null),
     [scrolled, setScrolled] = useState(false)
@@ -252,11 +255,11 @@ function Shell({ brief }: { brief: Brief }) {
       }),
     [],
   )
-  /* the board's order and the feed's kind outlive the columns that show them (the feed moves between columns at 1200 px) */
+  /* the board's order and the feed's kind outlive the columns that show them (the feed moves between columns at 1180 px) */
   const [order, setOrder] = useState<Order>(prefs.order)
   useEffect(() => setOrder(prefs.order), [prefs.order])
   const [kind, setKind] = useState<Kind>('key')
-  /* below 1200 px (and on a phone) the board and What changed share a column behind a switch; the phone adds the 30 days */
+  /* below 1180 px (and on a phone) the board and What changed share a column behind a switch; the phone adds the 30 days */
   const [side, setSide] = useState<Side>('theatres')
   const { since, dismiss: dismissSince } = useSinceLastVisit(brief)
   const [newOnly, setNewOnly] = useState(false)
@@ -451,13 +454,16 @@ function Shell({ brief }: { brief: Brief }) {
   /* the keys, the same on every page: ↑ ↓ rows or theatres, ← → days or pages (each pane's own), ? the Guide, ⌘K search, Esc back */
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      /* / and ? are single keys: they answer only while the setting is on (WCAG 2.1.4); Ctrl or ⌘ K always does */
+      const single = prefs.keys !== 'off'
       if (
         (e.key === 'k' && (e.metaKey || e.ctrlKey)) ||
-        (e.key === '/' && !(e.target as HTMLElement).closest('input,textarea,select'))
+        (single && e.key === '/' && !(e.target as HTMLElement).closest('input,textarea,select'))
       ) {
         e.preventDefault()
         setCmd(c => !c)
       } else if (
+        single &&
         e.key === '?' &&
         !cmd &&
         !e.metaKey &&
@@ -514,7 +520,7 @@ function Shell({ brief }: { brief: Brief }) {
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [cmd, route, go, day, newOnly, live])
+  }, [cmd, route, go, day, newOnly, live, prefs.keys])
   /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · WarWatch" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
@@ -566,7 +572,7 @@ function Shell({ brief }: { brief: Brief }) {
         className={wide ? 'h-full min-h-0' : ''}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
-        exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE } }}
+        exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
       >
         <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
           <Suspense fallback={<Shape kind="page" />}>
@@ -606,7 +612,7 @@ function Shell({ brief }: { brief: Brief }) {
     !mapOn ? (
       <MapHold />
     ) : (
-      <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}>
+      <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-17'}>
         <Suspense fallback={<MapHold />}>
           <MapView
             brief={brief}
@@ -629,13 +635,13 @@ function Shell({ brief }: { brief: Brief }) {
     )
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = (
-    <Boundary what="the dispatch" at="m-3.5">
+    <Boundary what="the dispatch" at="m-4">
       <Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} />
     </Boundary>
   )
   /* the phone shows all 17 in the page (proposal 19), rows 48 px tall */
   const board = (
-    <Boundary what="the theatre board" at="m-3.5">
+    <Boundary what="the theatre board" at="m-4">
       <Board
         brief={brief}
         sel={sel}
@@ -649,7 +655,7 @@ function Shell({ brief }: { brief: Brief }) {
   )
   const feedKeys = !dossier && !page && (roomy ? true : side === 'changes')
   const feed = (
-    <Boundary what="What changed" at="m-3.5">
+    <Boundary what="What changed" at="m-4">
       <Feed
         brief={brief}
         day={day}
@@ -715,7 +721,7 @@ function Shell({ brief }: { brief: Brief }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: T.leave, ease: EASE }}
-              className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-xs text-fg shadow-[var(--shadow)]"
+              className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-4 py-2 text-xs text-fg shadow-[var(--shadow)]"
             >
               {toast}
             </m.p>
@@ -730,7 +736,7 @@ function Shell({ brief }: { brief: Brief }) {
   const back = (
     <button
       onClick={() => setDay(null)}
-      className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-2.5 text-2xs font-medium hover:border-fg3"
+      className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-3 text-2xs font-medium hover:border-fg3"
     >
       Today
     </button>
@@ -738,7 +744,7 @@ function Shell({ brief }: { brief: Brief }) {
   const banner = replaying && (
     <div
       role="status"
-      className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1.5 text-xs leading-normal text-fg"
+      className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1 text-xs leading-normal text-fg"
     >
       <span className="min-w-0 flex-1 truncate" title={replayWords(day!)}>
         {replayWords(day!)}
@@ -783,7 +789,7 @@ function Shell({ brief }: { brief: Brief }) {
       )
     const header = (fixed: boolean) => (
       <header
-        className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-2.5 px-3 transition-colors duration-hover`}
+        className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-3 px-3 transition-colors duration-hover`}
         style={{
           background:
             fixed || (STRIP && !scrolled && !land)
@@ -842,7 +848,7 @@ function Shell({ brief }: { brief: Brief }) {
           className={`absolute bottom-0 left-0 z-sticky ${others.length ? 'right-[240px]' : 'right-0'}`}
           style={{ top: 56 }}
         >
-          <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur">
+          <span className="absolute bottom-6 right-3 flex h-8 items-center gap-2 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur">
             <MapIcon size={13} aria-hidden />
             Full map
           </span>
@@ -919,7 +925,7 @@ function Shell({ brief }: { brief: Brief }) {
                   {route.v !== 'map' && (
                     <button
                       onClick={() => go({ v: 'map' })}
-                      className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-1.5 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
+                      className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
                     >
                       <MapIcon size={13} aria-hidden />
                       Full map
@@ -987,28 +993,28 @@ function Shell({ brief }: { brief: Brief }) {
   }
 
   /* ---------------------------------------------------------------- wide */
-  /* Columns: on World the dispatch and the board on the left, the map, and What changed on the right (below 1200 px it shares the
+  /* Columns: on World the dispatch and the board on the left, the map, and What changed on the right (below 1180 px it shares the
      left column behind a switch). With a theatre or base open, the board narrows to a switcher and the dossier takes the right at
      632 px. Every track stays in the grid so widths can ease. Nothing here scrolls as a page; lists scroll inside their own pane. */
   const L = dossier
     ? huge
       ? '248px'
-      : roomy
+      : switcher
         ? '216px'
         : '0px'
     : huge
       ? 'clamp(460px, 24vw, 540px)'
       : roomy
-        ? 'clamp(380px, 29vw, 420px)'
+        ? 'clamp(360px, 29vw, 420px)'
         : 'clamp(360px, 42vw, 420px)'
   const R = dossier
     ? huge
       ? '700px'
-      : roomy
+      : switcher
         ? 'clamp(540px, 44vw, 632px)'
         : 'clamp(440px, 54vw, 560px)'
     : roomy
-      ? 'clamp(330px, 25vw, 380px)'
+      ? 'clamp(300px, 25vw, 380px)'
       : '0px'
   const icon =
     'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
@@ -1021,7 +1027,7 @@ function Shell({ brief }: { brief: Brief }) {
             <button
               onClick={() => go({ v: 'brief' })}
               aria-label="WarWatch, back to World"
-              className="mb-2.5 grid h-9 w-10 place-items-center rounded-r2 text-fg"
+              className="mb-2 grid h-9 w-10 place-items-center rounded-r2 text-fg"
             >
               <Mark size={24} />
             </button>
@@ -1054,7 +1060,7 @@ function Shell({ brief }: { brief: Brief }) {
               <button
                 onClick={() => setCmd(true)}
                 aria-keyshortcuts="Control+K Meta+K /"
-                className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-fg3"
+                className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-3 text-xs text-fg2 transition-colors duration-hover hover:border-fg3"
               >
                 <Search size={14} aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span>
@@ -1093,7 +1099,7 @@ function Shell({ brief }: { brief: Brief }) {
                   className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-line bg-s1"
                 >
                   {dossier ? (
-                    roomy &&
+                    switcher &&
                     (route.v === 'base' ? (
                       <BaseList id={route.id} brief={brief} live={live} go={go} />
                     ) : (
@@ -1201,7 +1207,7 @@ function RailButton({
       aria-label={hint ?? label}
       title={hint}
       aria-current={on ? 'page' : undefined}
-      className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-[3px] rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+      className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-1 rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
     >
       {on && <i className="ww-fade absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-r1 bg-sel" />}
       <span className="grid h-5 place-items-center" aria-hidden>

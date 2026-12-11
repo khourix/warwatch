@@ -32,7 +32,20 @@ import {
   type Buildup,
   type SeriesFile,
 } from '../data/data'
-import { Tabs, Spark, Lnk, Facts, Skeleton, Failed, Explain, useWidth, Shape, Door, Opening } from '../components/ui'
+import {
+  Tabs,
+  Spark,
+  Lnk,
+  Facts,
+  Skeleton,
+  Failed,
+  Explain,
+  useWidth,
+  Shape,
+  Door,
+  Opening,
+  AmberKey,
+} from '../components/ui'
 import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from '../components/pane'
 import { VList } from '../components/vlist'
 import { NotFound } from './notfound'
@@ -258,7 +271,7 @@ export function SignalsView({
   const filter = (
     <label
       data-filter
-      className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2"
+      className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2"
     >
       <Search size={14} className="shrink-0 text-fg3" aria-hidden />
       <input
@@ -330,8 +343,8 @@ export function SignalsView({
       <div className="pb-4">
         <div className="px-4 pt-3">
           <h1 className="text-lg font-semibold leading-tight tracking-tighter">Signals</h1>
-          {opening && <div className="mt-2.5">{opening}</div>}
-          <AmberKey className="mt-2.5" />
+          {opening && <div className="mt-2">{opening}</div>}
+          <AmberKey className="mt-2" />
         </div>
         <div className="mt-2">
           <JumpChips
@@ -370,7 +383,7 @@ export function SignalsView({
   return (
     /* under 800 px tall the page scrolls down and the list keeps room for eight rows or more (proposal 32) */
     <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4 short:h-auto">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-7 gap-y-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2">
         <h1 className="text-xl font-semibold leading-none tracking-tighter">Signals</h1>
         <div className="ml-auto flex min-w-[min(100%,520px)] items-center gap-2">
           {filter}
@@ -429,7 +442,7 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
       aria-label="Tripwires this week"
       className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}
     >
-      <div className="flex shrink-0 items-center gap-3 px-4 pb-1.5 pt-2.5">
+      <div className="flex shrink-0 items-center gap-3 px-4 pb-1 pt-2">
         <h2 className="text-sm font-semibold">
           Tripwires this week{' '}
           <span className="font-normal text-fg3">
@@ -491,30 +504,6 @@ const BREADTH_KEY: [string, string][] = [
   [BREADTH_TONE[2], 'two'],
   [BREADTH_TONE[3], 'three or more'],
 ]
-/* the page's one key to the amber scale: how far from usual, in SD; the grid of where it is unusual and the wall's group views share it */
-export const AMBER_KEY: [string, string][] = [
-  ['var(--z0)', 'usual, under 1'],
-  ['var(--z1)', 'raised, 1 to 2'],
-  ['var(--z2)', 'unusual, 2 to 3'],
-  ['var(--z3)', 'strong, 3 or more'],
-]
-function AmberKey({ className = '' }: { className?: string }) {
-  return (
-    <div
-      role="group"
-      aria-label="Key to the amber scale: how far from usual, in SD"
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg3 ${className}`}
-    >
-      <span className="font-medium text-fg2">From usual</span>
-      {AMBER_KEY.map(([c, l]) => (
-        <span key={l} className="inline-flex items-center gap-1.5">
-          <i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />
-          {l}
-        </span>
-      ))}
-    </div>
-  )
-}
 type Cell = { v: number | null; text: string }
 type Row = { id: string; name: string; cells: Cell[]; last: number | null; recent: number; high: Group[] }
 type RC = [number, number]
@@ -620,7 +609,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
                 setView(v)
                 setHover(null)
               }}
-              className={`tap rounded-full border px-2.5 py-[3px] text-2xs transition-colors duration-hover ${view === v ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
+              className={`tap min-h-6 rounded-full border px-3 py-0.5 text-2xs transition-colors duration-hover ${view === v ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
             >
               {v}
             </button>
@@ -630,7 +619,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
     </div>
   )
   const frame = (body: ReactNode) => (
-    <section aria-labelledby="wall-h" className="rounded-r3 border border-line bg-s1 px-4 pb-2.5 pt-2.5">
+    <section aria-labelledby="wall-h" className="rounded-r3 border border-line bg-s1 px-4 pb-2 pt-2">
       {head}
       {body}
     </section>
@@ -670,7 +659,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
         <WallTip at={hover || focus} rows={rows} dates={dates} gridRef={gridRef} tipBox={tipBox} />
       </div>
       <div
-        className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-2xs text-fg3"
+        className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-fg3"
         aria-label="Legend"
         role="group"
       >
@@ -678,7 +667,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
           <>
             <span className="font-medium text-fg2">Groups high that day</span>
             {BREADTH_KEY.map(([c, l]) => (
-              <span key={l} className="inline-flex items-center gap-1.5">
+              <span key={l} className="inline-flex items-center gap-2">
                 <i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />
                 {l}
               </span>
@@ -687,7 +676,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
         ) : (
           <span>{view}: amber as in the key at the top of the page</span>
         )}
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <i aria-hidden className="h-2.5 w-2.5 rounded-r1 shadow-[inset_0_0_0_1px_var(--line2)]" />
           no reading
         </span>
@@ -793,11 +782,7 @@ const WallGrid = memo(function WallGrid({
       onKeyDown={key}
     >
       {rows.map((row, r) => (
-        <div
-          key={row.id}
-          role="row"
-          className="grid h-[19px] grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-2.5"
-        >
+        <div key={row.id} role="row" className="grid h-[19px] grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-3">
           <span role="rowheader" className="min-w-0 whitespace-nowrap text-2xs leading-none">
             <a
               href={routeHref({ v: 'theatre', id: row.id })}
@@ -839,7 +824,7 @@ const WallGrid = memo(function WallGrid({
         </div>
       ))}
       <div
-        className="mt-1.5 grid grid-cols-[118px_minmax(0,1fr)_40px] gap-2.5 font-mono text-2xs leading-none text-fg3"
+        className="mt-1 grid grid-cols-[118px_minmax(0,1fr)_40px] gap-3 font-mono text-2xs leading-none text-fg3"
         aria-hidden
       >
         <span />
@@ -884,7 +869,7 @@ function WallTip({
       />
       <div
         role="presentation"
-        className="pointer-events-none absolute z-raised w-[220px] rounded-r1 border border-line2 bg-s2 px-2 py-1.5 text-2xs leading-snug text-fg2 shadow-[var(--shadow)]"
+        className="pointer-events-none absolute z-raised w-[220px] rounded-r1 border border-line2 bg-s2 px-2 py-1 text-2xs leading-snug text-fg2 shadow-[var(--shadow)]"
         style={
           r.top - o.top < 48
             ? { left: x, top: r.bottom - o.top + 8 }
@@ -943,7 +928,7 @@ const Matrix = memo(function Matrix({
   /* while the signals load, the grid draws its rows empty at their final size, so nothing below it moves when they arrive (audit P3) */
   if (!all.length && !pending)
     return (
-      <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-3.5 py-3">
+      <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-4 py-3">
         <h2 id="mx-h" className="eyebrow mb-2">
           Where it is unusual
         </h2>
@@ -976,15 +961,15 @@ const Matrix = memo(function Matrix({
     <section
       aria-labelledby="mx-h"
       aria-busy={pending || undefined}
-      className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3"
+      className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3"
     >
-      <h2 id="mx-h" className="eyebrow mb-2.5">
+      <h2 id="mx-h" className="eyebrow mb-2">
         Where it is unusual
       </h2>
       <div className="scroll-thin overflow-x-auto">
         <div ref={ref} role="grid" aria-labelledby="mx-h" className="min-w-[236px]">
           <div
-            className="grid h-[18px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-[3px] text-center font-mono text-2xs text-fg3"
+            className="grid h-[18px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-1 text-center font-mono text-2xs text-fg3"
             aria-hidden
           >
             <span />
@@ -1000,7 +985,7 @@ const Matrix = memo(function Matrix({
               <div
                 key={id}
                 role="row"
-                className="grid h-[27px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:h-[47px] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-[3px]"
+                className="grid h-[27px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:h-[47px] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-1"
               >
                 <span role="rowheader" className="whitespace-nowrap text-2xs text-fg2">
                   {name}
@@ -1037,7 +1022,7 @@ const Matrix = memo(function Matrix({
           })}
         </div>
       </div>
-      <p className="mt-2.5 text-2xs leading-normal text-fg3">
+      <p className="mt-2 text-2xs leading-normal text-fg3">
         A square's colour is its most unusual signal, on the key at the top of the page; the figure is how many of its
         signals are strong. <Explain k="unusual">Unusual</Explain> is 2 or more from usual,{' '}
         <Explain k="strong">strong</Explain> 3 (<Explain k="sd">SD</Explain> for most series). Pick a square to list its
@@ -1078,13 +1063,13 @@ function SignalList({
 }) {
   const at = sel ? list.findIndex(s => s.id === sel) : -1
   const chip = (on: boolean) =>
-    `tap h-7 shrink-0 rounded-full border px-2.5 text-2xs transition-colors duration-hover ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`
+    `tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`
   const cols = phone ? 'grid-cols-[minmax(0,1fr)_96px]' : 'grid-cols-[minmax(0,1fr)_84px_150px]'
   const rowH = phone ? 60 : 48
   const head = (
     <div
       aria-hidden
-      className={`grid ${cols} gap-3 border-b border-line px-4 py-1.5 font-mono text-2xs uppercase tracking-wide text-fg3`}
+      className={`grid ${cols} gap-3 border-b border-line px-4 py-1 font-mono text-2xs uppercase tracking-wide text-fg3`}
     >
       <span>Signal</span>
       {!phone && <span>60 days</span>}
@@ -1096,7 +1081,7 @@ function SignalList({
       aria-label="All signals"
       className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-1.5 pt-2.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-1 pt-2">
         <h2 className="text-sm font-semibold">
           {list.length === total ? 'All signals' : `${list.length} of ${total}`}{' '}
           <span className="font-normal text-fg3">most unusual first</span>
@@ -1104,7 +1089,7 @@ function SignalList({
         <span
           role="group"
           aria-label="Signal group"
-          className={`flex gap-1 ${phone ? 'flex-wrap gap-1.5 [&>button]:h-9 [&>button]:px-3' : 'flex-wrap'}`}
+          className={`flex gap-1 ${phone ? 'flex-wrap gap-2 [&>button]:h-9 [&>button]:px-3' : 'flex-wrap'}`}
         >
           {GROUPS.map(x => (
             <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>
@@ -1149,7 +1134,7 @@ function SignalList({
                   type="button"
                   onClick={() => select(s.id)}
                   aria-current={on ? 'true' : undefined}
-                  className={`grid w-full ${cols} items-center gap-3 rounded-r1 px-2 py-1.5 text-left ${phone ? 'min-h-[60px]' : 'min-h-12'} transition-colors duration-hover ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}
+                  className={`grid w-full ${cols} items-center gap-3 rounded-r1 px-2 py-1 text-left ${phone ? 'min-h-[60px]' : 'min-h-12'} transition-colors duration-hover ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}
                 >
                   <span className="min-w-0">
                     <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere]">{s.label}</span>
@@ -1288,21 +1273,21 @@ function SignalDetail({
             <button
               onClick={onClose}
               aria-label="Close the signal"
-              className="-mr-1.5 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"
+              className="-mr-2 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"
             >
               <X size={15} />
             </button>
           )}
         </div>
-        <H className={`mt-1.5 font-semibold leading-tight tracking-tighter text-fg ${page ? 'text-lg' : 'text-md'}`}>
+        <H className={`mt-1 font-semibold leading-tight tracking-tighter text-fg ${page ? 'text-lg' : 'text-md'}`}>
           {s.label}
         </H>
-        {s.why && <p className="mt-2.5 font-serif text-md leading-normal text-fg [text-wrap:pretty]">{s.why}</p>}
+        {s.why && <p className="mt-2 font-serif text-md leading-normal text-fg [text-wrap:pretty]">{s.why}</p>}
         {s.untested && (
           <p className="mt-2 text-2xs text-fg3">New, not yet tested on past events, so it is kept out of the score.</p>
         )}
         <Facts
-          className="mt-3.5"
+          className="mt-3"
           items={[
             [fmtZ(z), word],
             [
@@ -1327,7 +1312,7 @@ function SignalDetail({
           <p className="text-xs text-fg3">No stored history for this signal yet.</p>
         )}
       </div>
-      <dl className="mx-5 mt-3.5 border-t border-line text-xs">
+      <dl className="mx-5 mt-3 border-t border-line text-xs">
         {(
           [
             [
@@ -1366,12 +1351,12 @@ function SignalDetail({
           </div>
         ))}
       </dl>
-      <div className="flex flex-wrap gap-2 px-5 pt-3.5">
+      <div className="flex flex-wrap gap-2 px-5 pt-3">
         {theatre && (
           <Lnk
             to={{ v: 'theatre', id: s.theatre }}
             go={go}
-            className="inline-flex items-center rounded-r2 bg-sel px-3 py-1.5 text-xs font-medium text-selink"
+            className="inline-flex items-center rounded-r2 bg-sel px-3 py-1 text-xs font-medium text-selink"
           >
             Open {short(theatre.name)}
           </Lnk>
@@ -1384,7 +1369,7 @@ function SignalDetail({
               e.preventDefault()
               go({ v: 'signal', id: s.id })
             }}
-            className="inline-flex items-center rounded-r2 border border-line2 px-3 py-1.5 text-xs text-fg2 hover:text-fg"
+            className="inline-flex items-center rounded-r2 border border-line2 px-3 py-1 text-xs text-fg2 hover:text-fg"
           >
             Its own page
           </a>
@@ -1429,8 +1414,10 @@ const tms = (d: string) => Date.parse((d.length === 7 ? d + '-01' : d.slice(0, 1
    usual over time as a strip of the same width */
 function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
   const [ref, w] = useWidth<HTMLDivElement>()
+  /* B: the date labels' band under the plot, deep enough that the lowest value's label at the plot's foot never meets
+     them (audit G: "425.4k" sat on "Sep 2021") */
   const H = 116,
-    B = 16
+    B = 22
   const all = f.points.filter((p): p is [string, number] => p[1] != null && Number.isFinite(tms(p[0])))
   const ev = useMemo(() => pastEvents(s, f.points), [s, f])
   if (all.length < 2) return <p className="text-xs text-fg3">Not enough history to draw yet.</p>
@@ -1476,7 +1463,17 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
           <path d={`${d}L${X(last[0])},${H - B}L${X(p[0][0])},${H - B}Z`} fill="var(--fg2)" opacity={0.07} />
           <path d={d} fill="none" stroke="var(--fg)" strokeWidth={1.3} strokeLinejoin="round" />
           <circle cx={X(last[0])} cy={Y(last[1])} r={3} fill={zMark(s.z) === 'var(--fg2)' ? 'var(--fg)' : zMark(s.z)} />
-          <text x={2} y={11} style={{ fontSize: 'var(--text-2xs)' }} fill="var(--fg3)" fontFamily="var(--font-mono)">
+          {/* the value labels sit on the plot with a halo of the drawer's surface, so the line never runs through them */}
+          <text
+            x={2}
+            y={11}
+            style={{ fontSize: 'var(--text-2xs)' }}
+            fill="var(--fg3)"
+            fontFamily="var(--font-mono)"
+            stroke="var(--s1)"
+            strokeWidth={3}
+            paintOrder="stroke"
+          >
             {fmt(hi)}
           </text>
           <text
@@ -1485,6 +1482,9 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
             style={{ fontSize: 'var(--text-2xs)' }}
             fill="var(--fg3)"
             fontFamily="var(--font-mono)"
+            stroke="var(--s1)"
+            strokeWidth={3}
+            paintOrder="stroke"
           >
             {fmt(lo)}
           </text>
@@ -1504,7 +1504,7 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
         </svg>
       )}
       {shownEv.length > 0 && (
-        <p className="mt-1.5 text-2xs leading-normal text-fg3">
+        <p className="mt-1 text-2xs leading-normal text-fg3">
           <span className="mr-1 inline-block h-2.5 w-px translate-y-[1px] bg-happened opacity-70" aria-hidden />
           {s.event === 'step' ? 'Steps' : 'Ratings above zero'}:{' '}
           {shownEv
@@ -1518,7 +1518,7 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
       {zz.length > 1 && (
         <>
           <div
-            className="mt-2.5 grid h-2.5 gap-px"
+            className="mt-2 grid h-2.5 gap-px"
             style={{ gridTemplateColumns: `repeat(${zz.length}, minmax(0,1fr))` }}
             role="img"
             aria-label={`Distance from its own usual, ${ld(zz[0][0])} to ${ld(zz[zz.length - 1][0])}: highest ${fmtZ(Math.max(...zz.map(x => x[1])))}, lowest ${fmtZ(Math.min(...zz.map(x => x[1])))}`}
@@ -1541,10 +1541,12 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
               />
             ))}
           </div>
-          <p className="mt-1.5 text-2xs text-fg3">
-            Distance from its own usual, {ld(zz[0][0])} to {ld(zz[zz.length - 1][0])}: darker from 1 SD, amber from 2,
-            orange from 3.
-          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-2xs text-fg3">
+            <span>
+              Distance from its own usual, {ld(zz[0][0])} to {ld(zz[zz.length - 1][0])}
+            </span>
+            <AmberKey brief />
+          </div>
         </>
       )}
     </div>
@@ -1565,7 +1567,7 @@ function RecentOnly({ s }: { s: Signal }) {
         variant="line"
         label={`The last ${k} readings of ${s.label}`}
       />
-      <p className="mt-1.5 text-2xs text-fg3">The last {k} readings. The full history is not in this data run.</p>
+      <p className="mt-1 text-2xs text-fg3">The last {k} readings. The full history is not in this data run.</p>
     </div>
   )
 }

@@ -36,7 +36,7 @@ export function NotFound({
       delete d.nf
     }
   }, [])
-  const btn = 'tap inline-flex min-h-10 items-center gap-1.5 rounded-r2 px-3.5 text-xs'
+  const btn = 'tap inline-flex min-h-10 items-center gap-2 rounded-r2 px-4 text-xs'
   return (
     <section
       aria-labelledby="nf-h"

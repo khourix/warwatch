@@ -68,8 +68,8 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
         aria-expanded={open}
         className={
           phone
-            ? "relative flex h-9 items-center gap-1.5 rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] px-2.5 text-2xs text-fg2 backdrop-blur"
-            : 'flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-r2 px-2 text-2xs text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
+            ? "relative flex h-9 items-center gap-2 rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] px-3 text-2xs text-fg2 backdrop-blur"
+            : 'flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-r2 px-2 text-2xs text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
         }
       >
         <span
@@ -111,7 +111,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
             <section className="pt-3">
               <h3 className="eyebrow mb-2 !text-fg2">Signals</h3>
               <StatusBar st={st} />
-              <dl className="mt-1.5">
+              <dl className="mt-1">
                 {statusRows(st).map(([k, label, n]) => (
                   <div key={k} className="flex justify-between gap-3 py-1 text-xs">
                     <dt className="text-fg2">{label}</dt>
@@ -130,13 +130,13 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
                   Not all of these lost data: some fell back to another feed, and some are WarWatch's own caches.
                 </p>
               )}
-              <h3 className="eyebrow mb-1.5 !text-fg2">
+              <h3 className="eyebrow mb-1 !text-fg2">
                 {sources.length ? `Sources that reported a problem, ${sources.length}` : 'Sources'}
               </h3>
               {sources.length ? (
                 <ul>
                   {sources.map((s, i) => (
-                    <li key={i} className="py-1.5 text-xs leading-normal">
+                    <li key={i} className="py-1 text-xs leading-normal">
                       <b className="font-medium text-fg">{s.source || 'Unnamed source'}</b>
                       <span className="block text-fg2">{s.why}</span>
                     </li>
@@ -148,7 +148,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
             </section>
           )}
           <section className="mt-2 border-t border-line pt-3">
-            <h3 className="eyebrow mb-1.5 !text-fg2">How often sources update</h3>
+            <h3 className="eyebrow mb-1 !text-fg2">How often sources update</h3>
             {rec.isPending ? (
               <p className="text-xs text-fg2">Loading…</p>
             ) : rec.isError && !rec.data ? (
@@ -156,7 +156,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
             ) : (
               <ul>
                 {rec.data.health.updates.map((u, i) => (
-                  <li key={i} className="py-1.5 text-2xs leading-normal">
+                  <li key={i} className="py-1 text-2xs leading-normal">
                     <span className="flex flex-wrap justify-between gap-x-3">
                       <b className="font-medium text-fg">{u.s}</b>
                       <span className="text-fg2">{u.e}</span>
@@ -168,7 +168,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
             )}
           </section>
         </div>
-        <div className="shrink-0 border-t border-line px-4 py-2.5 text-xs">
+        <div className="shrink-0 border-t border-line px-4 py-2 text-xs">
           <button
             onClick={() => {
               setOpen(false)

@@ -92,7 +92,7 @@ export function CopyLink({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={() => dispatchEvent(new Event('ww-copy-link'))}
-      className={`tap inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-r2 border border-edge px-2.5 text-2xs text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg ${className}`}
+      className={`tap inline-flex min-h-8 shrink-0 items-center gap-2 rounded-r2 border border-edge px-3 text-2xs text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg ${className}`}
     >
       <Link2 size={13} aria-hidden />
       Copy link
@@ -104,10 +104,10 @@ export function LevelChip({ level, size = 'sm' }: { level: Level; size?: 'sm' | 
   const i = ['Normal', 'Watch', 'Elevated', 'Critical'].indexOf(level)
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border border-line2 ${size === 'lg' ? 'px-2.5 py-1 text-xs' : 'px-2 py-[2px] text-2xs'} font-medium`}
+      className={`inline-flex items-center gap-2 rounded-full border border-line2 ${size === 'lg' ? 'px-3 py-1 text-xs' : 'px-2 py-0.5 text-2xs'} font-medium`}
       style={{ color: levelVar(level) }}
     >
-      <span className="flex gap-[3px]" aria-hidden>
+      <span className="flex gap-1" aria-hidden>
         {[0, 1, 2, 3].map(k => (
           <i
             key={k}
@@ -280,7 +280,7 @@ export function Tabs<K extends string>({
     tid = id ?? auto
   const count = (n?: number, on?: boolean) =>
     n != null && (
-      <span className={`num ml-1.5 font-mono text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>
+      <span className={`num ml-2 font-mono text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>
         {n}
       </span>
     )
@@ -302,7 +302,7 @@ export function Tabs<K extends string>({
             type="button"
             aria-pressed={value === k}
             onClick={() => onChange(k)}
-            className={`tap relative shrink-0 whitespace-nowrap ${chip ? 'rounded-full px-2 py-1' : `rounded-r2 ${size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1'}`} transition-colors duration-hover ${value === k ? `bg-sel text-selink ${chip ? '' : 'font-medium'}` : 'text-fg2 hover:text-fg'}`}
+            className={`tap relative shrink-0 whitespace-nowrap ${chip ? 'rounded-full px-2 py-1' : `rounded-r2 ${size === 'sm' ? 'px-2 py-0.5' : 'px-3 py-1'}`} transition-colors duration-hover ${value === k ? `bg-sel text-selink ${chip ? '' : 'font-medium'}` : 'text-fg2 hover:text-fg'}`}
           >
             {l}
             {count(n, value === k)}
@@ -347,7 +347,7 @@ export function Tabs<K extends string>({
           tabIndex={value === k ? 0 : -1}
           onClick={() => onChange(k)}
           onKeyDown={e => key(e, i)}
-          className={`relative shrink-0 px-2.5 pb-2.5 pt-2 text-sm max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}
+          className={`relative shrink-0 px-3 pb-2 pt-2 text-sm max-[899px]:min-h-11 transition-colors focus-visible:outline-offset-[-2px] ${value === k ? 'text-fg' : 'text-fg3 hover:text-fg2'}`}
         >
           {l}
           {count(n)}
@@ -412,7 +412,7 @@ export function Lnk({
 /* A tag under a dossier's name: ink text; a data mark (a level, a lit tripwire, a base change) shows as a small dot before it */
 export function Tag({ mark, children }: { mark?: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line2 px-2 py-[2px] text-2xs text-fg2">
+    <span className="inline-flex items-center gap-2 rounded-full border border-line2 px-2 py-0.5 text-2xs text-fg2">
       {mark && <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark }} aria-hidden />}
       {children}
     </span>
@@ -422,7 +422,7 @@ export function Tag({ mark, children }: { mark?: string; children: ReactNode }) 
 /* Three facts in a row under a hairline: the value, then what it is */
 export function Facts({ items, className = '' }: { items: [ReactNode, ReactNode][]; className?: string }) {
   return (
-    <dl className={`grid grid-cols-3 border-t border-line pt-2.5 ${className}`}>
+    <dl className={`grid grid-cols-3 border-t border-line pt-2 ${className}`}>
       {items.map(([v, label], i) => (
         <div key={i} className={`flex min-w-0 flex-col-reverse justify-end ${i ? 'border-l border-line pl-3' : ''}`}>
           <dt className="mt-1 text-2xs leading-snug text-fg3">{label}</dt>
@@ -446,8 +446,8 @@ export function Block({
   id?: string
 }) {
   return (
-    <section className="border-b border-line px-5 pb-4 pt-3.5" aria-labelledby={id}>
-      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+    <section className="border-b border-line px-5 pb-4 pt-3" aria-labelledby={id}>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h2 id={id} className="text-xs font-semibold leading-tight text-fg">
           {title}
         </h2>
@@ -461,7 +461,7 @@ export function Block({
 /* The closing note of a dossier: dashed, quiet */
 export function Note({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-5 my-5 rounded-r2 border border-dashed border-line2 px-3 py-2.5 text-2xs leading-normal text-fg3 [&_b]:font-medium [&_b]:text-fg2">
+    <div className="mx-5 my-5 rounded-r2 border border-dashed border-line2 px-3 py-2 text-2xs leading-normal text-fg3 [&_b]:font-medium [&_b]:text-fg2">
       {children}
     </div>
   )
@@ -475,7 +475,7 @@ export const listAnim = (i: number) => ({
 
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="space-y-2.5 px-5 py-5" aria-busy="true" aria-label="Loading">
+    <div className="space-y-2 px-5 py-5" role="status" aria-busy="true" aria-label="Loading">
       {Array.from({ length: lines }).map((_, i) => (
         <div key={i} className="ww-hold h-3.5 rounded-r1 bg-[var(--line)]" style={{ width: `${92 - i * 14}%` }} />
       ))}
@@ -524,7 +524,7 @@ export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'r
         </div>
       </div>
     ) : kind === 'theatre' ? (
-      <div className="flex h-full flex-col gap-2.5 px-5 py-3">
+      <div className="flex h-full flex-col gap-3 px-5 py-3">
         <div className="flex gap-2">
           {box('h-7 w-36')}
           {box('h-7 w-40')}
@@ -544,11 +544,11 @@ export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'r
         </div>
       </div>
     ) : kind === 'tiles' ? (
-      <div className="grid h-full grid-cols-4 content-start gap-2.5 p-3 max-[899px]:grid-cols-2">
+      <div className="grid h-full grid-cols-4 content-start gap-3 p-3 max-[899px]:grid-cols-2">
         {Array.from({ length: n }, (_, i) => (
           <div key={i}>
             {box('aspect-[2/1] w-full')}
-            {box('mt-1.5 h-3 w-3/4')}
+            {box('mt-1 h-3 w-3/4')}
           </div>
         ))}
       </div>
@@ -566,7 +566,7 @@ export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'r
       <div className="h-full p-3">{box('h-full min-h-24')}</div>
     )
   return (
-    <div className="h-full" aria-busy="true" aria-label="Loading">
+    <div className="h-full" role="status" aria-busy="true" aria-label="Loading">
       {body}
     </div>
   )
@@ -595,7 +595,7 @@ export function Opening({
           <summary className="tap inline-flex cursor-pointer items-center text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] hover:text-fg2">
             How to read this
           </summary>
-          <div className="mt-1.5 text-xs leading-normal text-fg2">{how}</div>
+          <div className="mt-1 text-xs leading-normal text-fg2">{how}</div>
         </details>
       )}
     </div>
@@ -711,8 +711,8 @@ export function Explain({
           </button>
         </div>
         <p className="mt-1">{t.says}</p>
-        <p className="mt-1.5">{t.from}</p>
-        {when && <p className="num mt-1.5 text-xs">Updated {when}</p>}
+        <p className="mt-1">{t.from}</p>
+        {when && <p className="num mt-1 text-xs">Updated {when}</p>}
         <a
           href={routeHref({ v: 'glossary', term: k })}
           onClick={e => {
@@ -721,7 +721,7 @@ export function Explain({
             history.pushState(null, '', routeHref({ v: 'glossary', term: k }))
             dispatchEvent(new PopStateEvent('popstate'))
           }}
-          className="lnk mt-2.5 inline-flex min-h-11 items-center text-sm"
+          className="lnk mt-2 inline-flex min-h-11 items-center text-sm"
         >
           In the glossary
         </a>
@@ -740,7 +740,7 @@ export function Explain({
         <b className="block font-sans font-medium text-fg">{t.term}</b>
         <span className="mt-0.5 block font-sans">{t.says}</span>
         <span className="mt-1 block font-sans">{t.from}</span>
-        {when && <span className="num mt-1.5 block font-sans text-2xs text-fg2">Updated {when}</span>}
+        {when && <span className="num mt-1 block font-sans text-2xs text-fg2">Updated {when}</span>}
         {/* the term's place in the glossary; mousedown keeps the focus on the term, so the card stays open until the click lands */}
         <a
           href={routeHref({ v: 'glossary', term: k })}
@@ -753,7 +753,7 @@ export function Explain({
             history.pushState(null, '', routeHref({ v: 'glossary', term: k }))
             dispatchEvent(new PopStateEvent('popstate'))
           }}
-          className="lnk mt-1.5 block font-sans text-2xs"
+          className="lnk mt-1 block font-sans text-2xs"
         >
           In the glossary
         </a>
@@ -804,7 +804,7 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
         <button
           type="button"
           onClick={() => location.reload()}
-          className="tap mt-2.5 min-h-9 rounded-r2 border border-edge px-3 text-xs font-medium text-fg hover:border-fg3"
+          className="tap mt-2 min-h-9 rounded-r2 border border-edge px-3 text-xs font-medium text-fg hover:border-fg3"
         >
           Reload
         </button>
@@ -865,7 +865,7 @@ export function Failed({
       <p className="text-sm font-medium leading-normal text-fg">Could not load {what}.</p>
       <p className="mt-0.5 text-xs leading-normal text-fg2">{failReason(error)}</p>
       {(retry || back) && (
-        <div className="mt-2.5 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {retry && (
             <button
               type="button"
@@ -874,7 +874,7 @@ export function Failed({
                 setBusy(true)
                 retry()
               }}
-              className="tap min-h-9 rounded-r2 bg-sel px-3 text-xs font-medium text-selink disabled:opacity-60"
+              className="tap min-h-9 rounded-r2 bg-sel px-3 text-xs font-medium text-selink"
             >
               {busy ? 'Trying again…' : 'Try again'}
             </button>
@@ -961,7 +961,7 @@ export function NowMark({
         ? 'linear-gradient(90deg, var(--happened) 50%, transparent 50%)'
         : 'transparent'
   return (
-    <span className={`inline-flex items-center gap-[5px] whitespace-nowrap text-happened ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-happened ${className}`}>
       <i
         aria-hidden
         className="block h-[8px] w-[8px] shrink-0 border-[1.5px] border-happened"
@@ -990,4 +990,54 @@ export function useHoveredTheatre() {
     return () => removeEventListener('ww-hover', f)
   }, [])
   return id
+}
+
+/* The one key to the amber scale (how far from usual, in SD): the Signals page, its grid of where it is unusual, and a theatre's
+   60-day group strips. brief: the four words only, with the SD steps read out and in the tooltip, for a chart's foot. */
+export const AMBER_KEY: [string, string, string][] = [
+  ['var(--z0)', 'usual', 'under 1'],
+  ['var(--z1)', 'raised', '1 to 2'],
+  ['var(--z2)', 'unusual', '2 to 3'],
+  ['var(--z3)', 'strong', '3 or more'],
+]
+export function AmberKey({ className = '', brief = false }: { className?: string; brief?: boolean }) {
+  return (
+    <div
+      role="group"
+      aria-label="Key to the amber scale: how far from usual, in SD"
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg3 ${className}`}
+    >
+      {!brief && <span className="font-medium text-fg2">From usual</span>}
+      {AMBER_KEY.map(([c, w, sd]) => (
+        <span key={w} className="inline-flex items-center gap-2" title={`${w}: ${sd} SD from usual`}>
+          <i aria-hidden className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />
+          {brief ? (
+            <>
+              {w}
+              <span className="sr-only">, {sd} SD from usual</span>
+            </>
+          ) : (
+            `${w}, ${sd}`
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}
+/* the same scale as a ramp, for a chart's header where a line of four words does not fit: the two ends in words, the four steps
+   as swatches, each named in its tooltip; read out in full */
+export function AmberRamp({ className = '' }: { className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="Key: usual, under 1 SD from usual; raised, 1 to 2; unusual, 2 to 3; strong, 3 or more"
+      className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`}
+    >
+      usual
+      {AMBER_KEY.map(([c, w, sd]) => (
+        <i key={w} title={`${w}: ${sd} SD from usual`} className="h-2.5 w-2.5 rounded-r1" style={{ background: c }} />
+      ))}
+      strong
+    </span>
+  )
 }

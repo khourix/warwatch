@@ -14,6 +14,8 @@ export type Prefs = {
   labels: number
   tz: 'utc' | 'local'
   motion: 'on' | 'reduced'
+  /* single-key shortcuts (/ search, ? the Guide, F the wall's full screen); off for speech input and switch users (WCAG 2.1.4) */
+  keys: 'on' | 'off'
   order: 'closest' | 'region'
   units: 'nautical' | 'metric'
 }
@@ -23,6 +25,7 @@ const DEFAULTS: Prefs = {
   labels: 1,
   tz: 'utc',
   motion: 'on',
+  keys: 'on',
   order: 'closest',
   units: 'nautical',
 }
@@ -235,6 +238,15 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
       ],
     ],
     [
+      'Single-key shortcuts',
+      '/ opens search, ? the Guide, F full screen on the wall. Turn off if you use speech input. Ctrl or ⌘ K always opens search.',
+      'keys',
+      [
+        ['on', 'On'],
+        ['off', 'Off'],
+      ],
+    ],
+    [
       'Theatre board',
       'The order the board opens in.',
       'order',
@@ -364,7 +376,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                       aria-checked={prefs[k] === v}
                       tabIndex={prefs[k] === v ? 0 : -1}
                       onClick={() => set({ [k]: v } as Partial<Prefs>)}
-                      className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-2.5 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
+                      className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-3 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
                     >
                       {label}
                     </button>
@@ -405,16 +417,16 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                   </span>
                 </div>
                 {confirm ? (
-                  <span className="flex gap-1.5">
+                  <span className="flex gap-2">
                     <button
                       onClick={() => setConfirm(false)}
-                      className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg2 hover:text-fg"
+                      className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg2 hover:text-fg"
                     >
                       Keep
                     </button>
                     <button
                       onClick={forget}
-                      className="min-h-9 rounded-r2 border border-sel bg-sel px-2.5 text-xs font-medium text-selink"
+                      className="min-h-9 rounded-r2 border border-sel bg-sel px-3 text-xs font-medium text-selink"
                     >
                       Clear it all
                     </button>
@@ -422,13 +434,13 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                 ) : (
                   <button
                     onClick={() => setConfirm(true)}
-                    className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg hover:border-fg3"
+                    className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
                   >
                     Clear
                   </button>
                 )}
               </div>
-              <p role="status" className="mt-1.5 text-2xs text-fg2 empty:hidden">
+              <p role="status" className="mt-1 text-2xs text-fg2 empty:hidden">
                 {cleared || ''}
               </p>
             </div>
@@ -486,7 +498,7 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
           aria-describedby={line ? 'notify-why' : undefined}
           onClick={flip}
           disabled={busy || cannot}
-          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-hover after:absolute after:-inset-2 after:content-[''] disabled:opacity-50 ${on ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}
+          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-hover after:absolute after:-inset-2 after:content-[''] ${on ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}
         >
           <i
             className={`absolute top-[3px] h-5 w-5 rounded-full transition-[left] duration-hover ${on ? 'left-[23px] bg-selink' : 'left-[3px] bg-fg2'}`}
@@ -494,7 +506,7 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
           />
         </button>
       </div>
-      {!cannot && <p className="mt-1.5 text-2xs leading-normal text-fg2">{WHERE} A closed page cannot notify.</p>}
+      {!cannot && <p className="mt-1 text-2xs leading-normal text-fg2">{WHERE} A closed page cannot notify.</p>}
       {line && (
         <p id="notify-why" role="status" className="mt-1 text-2xs leading-normal text-fg">
           {line}
@@ -565,12 +577,12 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
             <button
               onClick={close}
               aria-label="Close"
-              className="-mr-2 -mt-1.5 grid h-9 w-9 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"
+              className="-mr-2 -mt-1 grid h-9 w-9 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"
             >
               <X size={15} />
             </button>
           </div>
-          <p className="mb-2.5 mt-0.5 text-xs leading-normal text-fg2">
+          <p className="mb-2 mt-0.5 text-xs leading-normal text-fg2">
             It sits at the top of the board, in this browser only. You can also be notified when its level rises to
             Watch or above, or a tripwire turns on there.
           </p>

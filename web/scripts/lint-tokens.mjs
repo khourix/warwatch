@@ -1,4 +1,4 @@
-// The token lint (audit B1, D1 and D3): the app's type, motion, corners and layers come from named tokens in src/styles.css and src/app/motion.ts,
+// The token lint (audit B1, D1 and D3; docs/DESIGN.md): the app's type, space, motion, corners and layers come from named tokens in src/styles.css and src/app/motion.ts,
 // and nothing in src/ may set a raw value beside them. Run: npm run lint:tokens (also part of npm test and verify.sh full).
 // A line may opt out with a trailing comment `// tokens: <reason>` (or /* tokens: <reason> */) when a raw value is the point.
 import fs from 'node:fs'
@@ -10,6 +10,10 @@ const RULES = [
   [
     /\btext-\[(?:\d|calc\(\d|max\(\d)[^\]]*px/,
     'a raw font size: use text-2xs, text-xs, text-sm, text-md, text-lg, text-xl or text-2xl',
+  ],
+  [
+    /\btext-\[[\d.]+(?:em|rem)\]/,
+    'an em font size: use a step (the wall, which scales in em by design, is the one exception)',
   ],
   [/\bfontSize[=:]\s*\{?\s*[\d.]+/, 'a raw font size: use var(--text-*)'],
   [/\bleading-\[/, 'a raw line height: use leading-none, -tight, -snug or -normal'],
@@ -35,6 +39,16 @@ const RULES = [
   [
     /\banimate-(?:pulse|ping|spin|bounce)\b|\brepeat:\s*Infinity|\binfinite\b/,
     'a looping animation: nothing loops; a placeholder fades in once (.ww-hold)',
+  ],
+  // space (docs/DESIGN.md): one 4 px scale, 2 4 8 12 16 20 24 32 40 48 (steps 0.5 1 2 3 4 5 6 8 10 12) and larger whole steps for layout
+  // offsets; no half steps above 0.5, no 28 or 36 px, no raw px or em (the wall, which scales in em by design, is the one exception)
+  [
+    /(?<![\w[-])-?(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-(?:(?:1|2|3)\.5|7|9|11)(?![\w.-])/,
+    'an off-scale space: use 0.5, 1, 2, 3, 4, 5, 6, 8, 10 or 12 (2 to 48 px)',
+  ],
+  [
+    /(?<![\w[-])-?(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-\[[\d.]+(?:px|em|rem)\]/,
+    'a raw space: use a spacing step (0.5 to 12, 2 to 48 px)',
   ],
   // shape (D1): corners 4, 8, 12 and pill; five named layers
   [/\brounded-\[/, 'a raw corner: use rounded-r1, rounded-r2, rounded-r3 or rounded-full'],
@@ -76,13 +90,15 @@ for (const f of files) {
       return
     }
     if (path.basename(f) === 'motion.ts') return // the motion tokens are defined there
-    for (const [rx, why] of RULES) if (rx.test(l)) bad.push(`${f}:${i + 1}: ${why}`)
+    for (const [rx, why] of RULES)
+      if (rx.test(l) && !(path.basename(f) === 'wall.tsx' && /em\]/.test(l) && /space|em font/.test(why)))
+        bad.push(`${f}:${i + 1}: ${why}`)
   })
 }
 for (const b of bad) console.log(b)
 console.log(
   bad.length
     ? `lint-tokens: ${bad.length} raw value(s)`
-    : `lint-tokens: ${files.length} files, every size, duration, curve, corner and layer is a token`,
+    : `lint-tokens: ${files.length} files, every size, space, duration, curve, corner and layer is a token`,
 )
 process.exit(bad.length ? 1 : 0)

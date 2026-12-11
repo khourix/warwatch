@@ -10,8 +10,8 @@ import { wireName, type Tell } from '../data/data'
    Motion comes from motion.ts (audit D1): 120 ms hover, press, a switch; 180 ms a tab underline, chips, anything leaving; 240 ms
    a pane, a drawer, a sheet arriving; 400 ms re-rank, row to dossier, anything that travels. One easing curve. Nothing loops, and
    nothing moves unless you acted or the data changed. Reduced motion turns every move into a short cross-fade. */
-export { EASE, T } from '../app/motion'
-import { EASE, EASE_CSS, MS, T } from '../app/motion'
+export { EASE, EASE_EXIT, EASE_X, T } from '../app/motion'
+import { EASE, EASE_EXIT, EASE_X, EASE_X_CSS, MS, T } from '../app/motion'
 
 /* ---------------------------------------------------------------- Pane */
 /* A fixed-height region: a title row (with an aside), optional pinned tabs, a body that fills the rest, and a foot line for the
@@ -63,7 +63,7 @@ export function Pane({
         {children}
       </div>
       {foot && (
-        <div className="flex min-h-9 shrink-0 items-center gap-2 border-t border-line px-4 py-1.5 text-2xs text-fg3">
+        <div className="flex min-h-9 shrink-0 items-center gap-2 border-t border-line px-4 py-1 text-2xs text-fg3">
           {foot}
         </div>
       )}
@@ -142,15 +142,11 @@ export function Pager({
   useArrowKeys(keys && pages > 1, prev, next)
   if (total === 0) return null
   const btn =
-    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg disabled:opacity-35 disabled:hover:border-edge'
+    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg'
   const P = vertical ? ChevronUp : ChevronLeft,
     N = vertical ? ChevronDown : ChevronRight
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1.5 ${className}`}
-      role="group"
-      aria-label={`${label} pages`}
-    >
+    <span className={`inline-flex shrink-0 items-center gap-2 ${className}`} role="group" aria-label={`${label} pages`}>
       {dots && pages > 1 && pages <= 12 && (
         <span className="mr-1 flex gap-1" aria-hidden>
           {Array.from({ length: pages }, (_, i) => (
@@ -281,7 +277,7 @@ export function Drawer({
           aria-label={label}
           initial={{ x: dx, opacity: 0 }}
           animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
-          exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE } }}
+          exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
           className={`absolute inset-y-0 z-chrome flex flex-col border-line bg-s1 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'} ${className}`}
           style={{ width }}
         >
@@ -336,7 +332,7 @@ export function LightPanel({
   const first = seen.current == null
   return (
     <ul
-      className={`grid gap-1.5 ${className}`}
+      className={`grid gap-2 ${className}`}
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
       aria-label="Tripwires"
     >
@@ -351,7 +347,7 @@ export function LightPanel({
                 ? { type: 'button' as const, onClick: () => onPick(x.id), 'aria-pressed': picked === x.id }
                 : {})}
               title={`${x.name}${on ? ', lit' : ''}`}
-              className={`flex h-full w-full min-w-0 items-start rounded-r2 border text-left leading-tight transition-colors duration-hover flex-col ${small ? 'gap-0.5 px-2 py-1 text-2xs' : 'gap-1 px-2.5 py-2 text-2xs'}
+              className={`flex h-full w-full min-w-0 items-start rounded-r2 border text-left leading-tight transition-colors duration-hover flex-col ${small ? 'gap-0.5 px-2 py-1 text-2xs' : 'gap-1 px-3 py-2 text-2xs'}
               ${on ? 'border-[color-mix(in_srgb,var(--z2)_55%,transparent)] bg-[color-mix(in_srgb,var(--z2)_10%,transparent)] font-medium text-fg' : 'border-line text-fg3'} ${picked === x.id ? 'outline outline-1 outline-sel' : ''} ${onPick ? 'hover:border-line2' : ''}`}
             >
               <i
@@ -388,8 +384,8 @@ export function ScoreTile({
   className?: string
 }) {
   return (
-    <div className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-4 pb-3.5 pt-3 ${className}`}>
-      {mark && <div className="mb-1.5 flex items-center gap-2 text-2xs text-fg2">{mark}</div>}
+    <div className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-4 pb-3 pt-3 ${className}`}>
+      {mark && <div className="mb-1 flex items-center gap-2 text-2xs text-fg2">{mark}</div>}
       <h2 className="text-sm font-medium leading-snug text-fg">{q}</h2>
       <p className="num mt-2 text-xl font-medium leading-none tracking-tighter text-fg">{figure}</p>
       {unit && <p className="mt-1 text-2xs leading-snug text-fg3">{unit}</p>}
@@ -420,7 +416,7 @@ export function StatusFilter({
   const total = parts.reduce((a, p) => a + p.n, 0) || 1
   return (
     <div role="group" aria-label={label} className="min-w-0">
-      <div className="flex h-2.5 gap-[3px]" aria-hidden>
+      <div className="flex h-2.5 gap-1" aria-hidden>
         {parts
           .filter(p => p.n > 0)
           .map(p => (
@@ -440,7 +436,7 @@ export function StatusFilter({
             />
           ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
         {parts.map(p => (
           <button
             key={p.k}
@@ -448,7 +444,7 @@ export function StatusFilter({
             aria-pressed={value === p.k}
             disabled={!p.n}
             onClick={() => onChange(value === p.k ? null : p.k)}
-            className={`tap inline-flex items-center gap-1.5 rounded-r1 text-xs transition-colors duration-hover disabled:opacity-40 ${value === p.k ? 'text-fg underline decoration-line2 underline-offset-4' : value ? 'text-fg3 hover:text-fg2' : 'text-fg2 hover:text-fg'}`}
+            className={`tap inline-flex items-center gap-2 rounded-r1 text-xs transition-colors duration-hover ${value === p.k ? 'text-fg underline decoration-line2 underline-offset-4' : value ? 'text-fg3 hover:text-fg2' : 'text-fg2 hover:text-fg'}`}
           >
             <i
               aria-hidden
@@ -512,7 +508,7 @@ export function ContactSheet({
   return (
     <div
       role="list"
-      className="grid gap-y-1.5"
+      className="grid gap-y-1"
       style={{ gridTemplateColumns: 'minmax(84px, 128px) 26px minmax(0, 1fr)' }}
     >
       {groups.map(g => {
@@ -521,9 +517,9 @@ export function ContactSheet({
           on = open.has(g.label) || rest.some(t => t.id === picked)
         return (
           <div key={g.label} role="listitem" className="contents">
-            <span className="truncate pt-[3px] text-xs text-fg2">{g.label}</span>
-            <span className="num pt-[4px] text-right text-2xs text-fg3">{g.tiles.length}</span>
-            <span className="ml-3 flex flex-wrap items-center gap-[3px]">
+            <span className="truncate pt-0.5 text-xs text-fg2">{g.label}</span>
+            <span className="num pt-1 text-right text-2xs text-fg3">{g.tiles.length}</span>
+            <span className="ml-3 flex flex-wrap items-center gap-1">
               {seen.map(tile)}
               {rest.length > 0 &&
                 (on ? (
@@ -577,7 +573,7 @@ export function Slide({
         variants={{
           in: (d: number) => ({ x: 24 * d, opacity: 0 }),
           at: { x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } },
-          out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: T.leave, ease: EASE } }),
+          out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }),
         }}
         initial="in"
         animate="at"
@@ -689,7 +685,7 @@ export function CoachMark({
             ? { left: r.left - pad, top: r.top - pad, width: r.width + pad * 2, height: r.height + pad * 2, opacity: 1 }
             : { opacity: 0 }
         }
-        transition={{ duration: T.travel, ease: EASE }}
+        transition={{ duration: T.travel, ease: EASE_X }}
         style={{ boxShadow: '0 0 0 9999px color-mix(in oklab, var(--bg) 72%, transparent)' }}
       />
       <m.div
@@ -707,7 +703,9 @@ export function CoachMark({
           </span>
           <DrawerClose onClose={onClose} label="Skip the tour" />
         </div>
-        <h2 className="mt-1.5 font-serif text-lg leading-tight text-fg [text-wrap:pretty]">{title}</h2>
+        <h2 className="mt-1 text-lg font-semibold leading-tight tracking-tighter text-fg [text-wrap:pretty]">
+          {title}
+        </h2>
         <p className="mt-2 text-xs leading-normal text-fg2">{body}</p>
         <div className="mt-4 flex items-center gap-2">
           <span className="flex flex-1 gap-1" aria-hidden>
@@ -719,7 +717,7 @@ export function CoachMark({
             <button
               type="button"
               onClick={onBack}
-              className="tap h-9 rounded-full border border-edge px-3.5 text-xs text-fg2 hover:text-fg"
+              className="tap h-9 rounded-full border border-edge px-4 text-xs text-fg2 hover:text-fg"
             >
               Back
             </button>
@@ -822,7 +820,7 @@ export function More({
     <button
       type="button"
       onClick={onClick}
-      className={`tap mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3 ${className}`}
+      className={`tap mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3 ${className}`}
     >
       Show {Math.min(step, more)} {label}
       <span className="num font-normal text-fg3">· {more} left</span>
@@ -882,7 +880,7 @@ export function JumpChips({ items, label }: { items: [string, ReactNode][]; labe
     <nav
       ref={ref}
       aria-label={label}
-      className="sticky top-[var(--ph,56px)] z-sticky -mx-px flex flex-wrap gap-1.5 border-b border-line bg-bg px-3 py-2"
+      className="sticky top-[var(--ph,56px)] z-sticky -mx-px flex flex-wrap gap-2 border-b border-line bg-bg px-3 py-2"
     >
       {items.map(([id, l]) => (
         <button
@@ -890,7 +888,7 @@ export function JumpChips({ items, label }: { items: [string, ReactNode][]; labe
           type="button"
           onClick={() => jump(id)}
           aria-current={at === id ? 'true' : undefined}
-          className={`tap h-8 rounded-full border px-2.5 text-xs transition-colors duration-hover ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
+          className={`tap h-8 rounded-full border px-3 text-xs transition-colors duration-hover ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
         >
           {l}
         </button>
@@ -939,7 +937,7 @@ export function useTravel<E extends HTMLElement>(id: string, off: boolean) {
         const s = t.r.height / r.height
         const a = ghost.animate(
           [{ transform: `translate(${t.r.left - r.left}px, ${t.r.top - r.top}px) scale(${s})` }, { transform: 'none' }],
-          { duration: MS.travel, easing: EASE_CSS },
+          { duration: MS.travel, easing: EASE_X_CSS },
         )
         const done = () => {
           ghost.remove()

@@ -117,7 +117,7 @@ export default function Kit() {
   const p1 = usePager(rows, 5),
     pLast = usePager(rows.slice(0, 7), 5)
   const SERIES = [20, 22, 25, 24, 30, 35, 33, 41, 46, 44, 52, 57]
-  const part = 'flex min-h-[220px] flex-col gap-2 rounded-r3 border border-line bg-s1 p-3.5'
+  const part = 'flex min-h-[220px] flex-col gap-2 rounded-r3 border border-line bg-s1 p-4'
   const h = 'eyebrow'
   if (theme === 'both')
     return (
@@ -202,7 +202,7 @@ export default function Kit() {
                 aria-label="Day before"
                 disabled={day === 0}
                 onClick={() => setDay(d => d - 1)}
-                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line disabled:opacity-40"
+                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line"
               >
                 <ChevronLeft size={14} />
               </button>
@@ -211,7 +211,7 @@ export default function Kit() {
                 aria-label="Day after"
                 disabled={day === DAYS.length - 1}
                 onClick={() => setDay(d => d + 1)}
-                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line disabled:opacity-40"
+                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line"
               >
                 <ChevronRight size={14} />
               </button>
@@ -438,7 +438,7 @@ export default function Kit() {
               </button>
               <button
                 disabled
-                className="tap inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 disabled:opacity-40"
+                className="tap inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2"
               >
                 Disabled
               </button>
@@ -554,7 +554,14 @@ export default function Kit() {
                 className="min-h-0 flex-1"
                 keyOf={x => x}
                 head={<div className="bg-s1 px-2 py-1 text-2xs text-fg3">200 rows; only those in view are drawn</div>}
-                row={x => <div className="flex h-[28px] items-center border-t border-line px-2 text-xs">{x}</div>}
+                row={x => (
+                  <button
+                    type="button"
+                    className="flex h-[28px] w-full items-center border-t border-line px-2 text-left text-xs hover:bg-s2"
+                  >
+                    {x}
+                  </button>
+                )}
               />
             </div>
           </section>

@@ -58,7 +58,7 @@ export function GlossaryView({
           setIndex(false)
         }}
         aria-current={at === k ? 'true' : undefined}
-        className={`flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 items-center justify-between gap-2 rounded-r2 px-2.5 py-1 text-sm transition-colors duration-hover ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+        className={`flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 items-center justify-between gap-2 rounded-r2 px-3 py-1 text-sm transition-colors duration-hover ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
       >
         {label}
         {aside}
@@ -79,7 +79,7 @@ export function GlossaryView({
           </>
         }
       />
-      <label className="mt-3 flex h-9 max-[899px]:h-11 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-2.5 focus-within:border-line2">
+      <label className="mt-3 flex h-9 max-[899px]:h-11 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2">
         <Search size={14} className="text-fg3" aria-hidden />
         <input
           value={q}
@@ -92,13 +92,13 @@ export function GlossaryView({
       <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
         {!q && (
           <>
-            <p className="eyebrow mb-1 px-2.5">Start here</p>
+            <p className="eyebrow mb-1 px-3">Start here</p>
             <ul>
               {item('read', 'How to read it')}
               <li>
                 <button
                   onClick={() => dispatchEvent(new Event('ww-tour'))}
-                  className="flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 w-full items-center justify-between rounded-r2 px-2.5 text-left text-sm text-fg2 hover:bg-s2 hover:text-fg"
+                  className="flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 w-full items-center justify-between rounded-r2 px-3 text-left text-sm text-fg2 hover:bg-s2 hover:text-fg"
                 >
                   Take the tour
                   <Play size={12} aria-hidden />
@@ -108,14 +108,21 @@ export function GlossaryView({
             </ul>
           </>
         )}
-        <p className="eyebrow mb-1 mt-4 px-2.5">Words and numbers</p>
+        <p className="eyebrow mb-1 mt-4 px-3">Words and numbers</p>
         <ul>
           {terms.map(k => item(k, TERMS[k].term))}
-          {!terms.length && <li className="px-2.5 py-2 text-xs text-fg3">No word matches.</li>}
+          {!terms.length && (
+            <li className="px-3 py-2 text-xs text-fg3">
+              No word matches.{' '}
+              <button type="button" className="tap lnk" onClick={() => setQ('')}>
+                Clear the search
+              </button>
+            </li>
+          )}
         </ul>
         {!q && (
           <>
-            <p className="eyebrow mb-1 mt-4 px-2.5">Sources and credits</p>
+            <p className="eyebrow mb-1 mt-4 px-3">Sources and credits</p>
             <ul>{item('sources', 'Every source and its licence')}</ul>
           </>
         )}
@@ -145,7 +152,7 @@ export function GlossaryView({
           <>
             <button
               onClick={() => setIndex(true)}
-              className="tap mb-2 inline-flex h-9 shrink-0 items-center gap-1.5 self-start text-xs text-fg2"
+              className="tap mb-2 inline-flex h-9 shrink-0 items-center gap-2 self-start text-xs text-fg2"
             >
               <ArrowLeft size={14} aria-hidden />
               Guide index
@@ -163,7 +170,7 @@ export function GlossaryView({
   return (
     <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
       <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>
-      <div className="scroll-thin min-h-0 overflow-y-auto px-7 pb-4 pt-5">{page}</div>
+      <div className="scroll-thin min-h-0 overflow-y-auto px-8 pb-4 pt-5">{page}</div>
     </div>
   )
 }
@@ -232,14 +239,14 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
   const nows = brief
     ? (['war', 'strikes', 'tension'] as Now[]).map(k => [k, brief.theatres.filter(t => t.now === k).length] as const)
     : []
-  const tiles = 'rounded-r3 border border-line bg-s1 px-4 pb-3.5 pt-3'
+  const tiles = 'rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3'
   return (
-    <div className="grid gap-3.5">
+    <div className="grid gap-4">
       <section id="read" aria-labelledby="read-h">
         <p className="eyebrow">How to read it</p>
         <h2
           id="read-h"
-          className={`mt-1.5 max-w-[60ch] font-serif font-normal leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-lg'}`}
+          className={`mt-1 max-w-[60ch] font-serif font-normal leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-lg'}`}
         >
           Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there,
           set by hand. <b className="font-semibold">Build-up</b> says whether the signals are rising, worked out from
@@ -278,14 +285,14 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
                     showOnBoard(top.id, k, go)
                   }
                 }}
-                className={`cursor-pointer rounded-r2 px-2 py-1.5 outline-none transition-colors duration-hover ${lit === k ? 'bg-s3' : ''}`}
+                className={`cursor-pointer rounded-r2 px-2 py-1 outline-none transition-colors duration-hover ${lit === k ? 'bg-s3' : ''}`}
               >
                 <span
                   className={`grid h-5 w-5 place-items-center rounded-full border text-2xs font-medium ${lit === k ? 'border-sel bg-sel text-selink' : 'border-fg3 text-fg'}`}
                 >
                   {i + 1}
                 </span>
-                <b className="mt-1.5 block text-xs font-medium text-fg">{h}</b>
+                <b className="mt-1 block text-xs font-medium text-fg">{h}</b>
                 <span className="mt-0.5 block text-2xs leading-normal text-fg2">{says}</span>
                 <span className="sr-only">Show it on the board.</span>
               </div>
@@ -318,7 +325,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
                 <i className="flex-1 bg-z3" />
               </span>
             </div>
-            <div className="relative mt-1.5 h-8 text-2xs">
+            <div className="relative mt-1 h-8 text-2xs">
               {(
                 [
                   ['Steady', 0, `below ${W}`],
@@ -338,7 +345,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
               ))}
             </div>
             <h3 className="eyebrow mt-4">The three Now marks</h3>
-            <ul className="mt-1.5">
+            <ul className="mt-1">
               {nows.map(([k, n]) => (
                 <li key={k} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-xs">
                   <NowMark now={k} word={false} />
@@ -360,7 +367,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           {tq.data && (
             <>
               <LightPanel tells={tq.data.tells} cols={4} small />
-              <p className="mt-1.5 text-2xs text-fg3">
+              <p className="mt-1 text-2xs text-fg3">
                 {tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} lit
               </p>
             </>
@@ -375,7 +382,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         </section>
         <section className={tiles} aria-label="Evidence grades">
           <h3 className="eyebrow mb-2">Evidence grades on reports</h3>
-          <dl className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
+          <dl className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
             {(['official', 'corroborated', 'single', 'claim'] as Grade[]).map(g => (
               <div key={g} className="contents">
                 <dt>
@@ -387,7 +394,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           </dl>
           {report && (
             <>
-              <h3 className="eyebrow mb-1.5 mt-3">On a real report</h3>
+              <h3 className="eyebrow mb-1 mt-3">On a real report</h3>
               <div className="rounded-r2 border border-line bg-s2 px-3 py-2">
                 <p className="flex flex-wrap items-center gap-2 text-2xs text-fg3">
                   <span className={gradeClass(report.g)}>{GRADE_WORD[report.g]}</span>
@@ -400,7 +407,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           <p className="mt-2 text-2xs text-fg3">Graded by source, not checked by WarWatch.</p>
         </section>
       </div>
-      <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-r3 border border-line bg-s1 px-4 py-2.5">
+      <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-r3 border border-line bg-s1 px-4 py-2">
         <button
           onClick={() => dispatchEvent(new Event('ww-tour'))}
           className="tap grid h-9 w-9 place-items-center rounded-full bg-sel text-selink"
@@ -435,7 +442,7 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
   return (
     <article id={k} aria-labelledby={`${k}-h`} className="max-w-[68ch]">
       <p className="eyebrow">Words and numbers</p>
-      <h2 id={`${k}-h`} className="mt-1.5 text-xl font-semibold tracking-tighter text-fg">
+      <h2 id={`${k}-h`} className="mt-1 text-xl font-semibold tracking-tighter text-fg">
         {t.term}
       </h2>
       <p className="mt-3 font-serif text-lg leading-normal text-fg [text-wrap:pretty]">{t.says}</p>
@@ -480,29 +487,31 @@ const KEYS: [string[], string][] = [
   [['↵'], 'Open the highlighted row'],
   [['?'], 'Open this guide'],
   [['⌘', 'K'], 'Search theatres, places, bases, signals and words (also /)'],
+  [['F'], 'On the wall, switch full screen'],
   [['Esc'], 'Back one step: close a drawer, leave a replayed day, then go up a level'],
 ]
 function KeysPart() {
   return (
     <section id="keys" aria-labelledby="keys-h" className="max-w-[72ch]">
       <p className="eyebrow">Start here</p>
-      <h2 id="keys-h" className="mt-1.5 text-xl font-semibold tracking-tighter">
+      <h2 id="keys-h" className="mt-1 text-xl font-semibold tracking-tighter">
         Keyboard
       </h2>
       <p className="mt-2 text-sm text-fg2">
-        The same keys work on every page. Each pane names the ones it answers in a line at its foot.
+        The same keys work on every page. Each pane names the ones it answers in a line at its foot. The single keys (/,
+        ? and F) can be turned off in Settings, for speech input.
       </p>
       <dl className="mt-4 rounded-r3 border border-line bg-s1 px-4">
         {KEYS.map(([ks, what]) => (
           <div
             key={what}
-            className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-t border-line py-2.5 first:border-0"
+            className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-t border-line py-2 first:border-0"
           >
             <dt className="flex gap-1">
               {ks.map(x => (
                 <kbd
                   key={x}
-                  className="grid h-6 min-w-6 place-items-center rounded-r1 border border-line2 px-1.5 font-mono text-2xs text-fg"
+                  className="grid h-6 min-w-6 place-items-center rounded-r1 border border-line2 px-2 font-mono text-2xs text-fg"
                 >
                   {x}
                 </kbd>
@@ -552,7 +561,7 @@ function Sources() {
   return (
     <section id="sources" aria-labelledby="src-h">
       <p className="eyebrow">Sources and credits</p>
-      <h2 id="src-h" className="mt-1.5 text-xl font-semibold tracking-tighter">
+      <h2 id="src-h" className="mt-1 text-xl font-semibold tracking-tighter">
         Every source and its licence
       </h2>
       <p className="mt-2 text-xs text-fg2">

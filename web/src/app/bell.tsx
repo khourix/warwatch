@@ -31,14 +31,17 @@ type Note = {
   live?: boolean
   key: boolean
 }
+/* each kind keeps the colour its mark has on the 30-day timeline and the map: tripwires and build-up amber, bases and heat orange,
+   official steps grey, a report at sea ivory (what happened, as the map's Reports). An emergency squawk is an alarm, so red, always
+   with its words. */
 const KIND: Record<Kind, [typeof Bell, string, string]> = {
   tell: [ShieldAlert, 'var(--z2)', 'Tripwires'],
   base: [Satellite, 'var(--z3)', 'Bases'],
   fire: [Flame, 'var(--z3)', 'Heat'],
-  official: [FileText, 'var(--fg3)', 'Official'],
+  official: [FileText, 'var(--fg2)', 'Official'],
   level: [TrendingUp, 'var(--z2)', 'Build-up'],
   air: [Plane, 'var(--crit)', 'Live'],
-  sea: [Anchor, 'var(--z3)', 'Live'],
+  sea: [Anchor, 'var(--happened)', 'Live'],
 }
 const TABS = ['Key', 'All'] as const
 const KEY = 'ww-read'
@@ -221,7 +224,7 @@ export function NotificationBell({
                               <span className="block text-xs leading-snug text-fg">
                                 {isNew && (
                                   <i
-                                    className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle"
+                                    className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle"
                                     aria-label="new"
                                   />
                                 )}
