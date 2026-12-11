@@ -449,7 +449,9 @@ export function Tile({
         <div className="mb-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="eyebrow shrink-0">{title}</h2>
           {aside && (
-            <span className="ml-auto min-w-0 flex-[1_1_0%] text-right text-2xs leading-snug text-fg3">{aside}</span>
+            <span className="ml-auto min-w-0 flex-[1_1_0%] text-right text-2xs leading-snug text-fg3 [text-wrap:balance]">
+              {aside}
+            </span>
           )}
         </div>
       )}

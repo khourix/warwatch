@@ -292,11 +292,11 @@ function NewsItem({
   )
 }
 
-/* a base as a picture: its latest radar image ringed by its state, the name (wraps, never cut), the state word and its radar line */
+/* a base as a picture: its latest radar image ringed by its state, the name and the state word (both wrap, never cut) and its radar line */
 function BaseCell({ b, go }: { b: MapBase; go: Go }) {
   const mark = baseMark(b.state)
   return (
-    <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
+    <Lnk to={{ v: 'base', id: b.id }} go={go} className="group @container block">
       <span
         className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3"
         style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}
@@ -320,14 +320,20 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
       <span className="mt-1 block text-2xs font-medium leading-tight text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
         {b.name.split(',')[0]}
       </span>
-      <span className="mt-0.5 flex items-center justify-between gap-2 text-2xs text-fg3">
-        <span className="flex min-w-0 items-center gap-2">
-          {<i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: mark || 'var(--fg3)' }} />}
-          <span className={`truncate ${mark ? 'text-fg2' : ''}`} title={baseWord(b.state, b.part)}>
-            {baseWord(b.state, b.part)}
-          </span>
+      {/* the state wraps rather than end in "Usual o…"; a cell under 168 px drops the small radar line to give the words the room
+          (the base's page draws it in full) (click-through audit) */}
+      <span className="mt-0.5 flex items-start justify-between gap-2 text-2xs leading-tight text-fg3">
+        <span className="flex min-w-0 items-start gap-2">
+          {
+            <i
+              aria-hidden
+              className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ background: mark || 'var(--fg3)' }}
+            />
+          }
+          <span className={mark ? 'text-fg2' : ''}>{baseWord(b.state, b.part)}</span>
         </span>
-        <span aria-hidden className="shrink-0 max-[520px]:hidden">
+        <span aria-hidden className="shrink-0 max-[520px]:hidden @max-[167px]:hidden">
           <Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} variant="line" />
         </span>
       </span>
