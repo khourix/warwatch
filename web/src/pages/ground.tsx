@@ -1120,7 +1120,7 @@ export function Compare({
     ro.observe(el)
     return () => ro.disconnect()
   }, [fitHeight])
-  const tall = fitHeight && room > 0 && nat[1] > 0 ? Math.max(120, (room - 20) * (nat[0] / nat[1])) : Infinity
+  const tall = fitHeight && room > 0 && nat[1] > 0 ? Math.max(96, (room - 20) * (nat[0] / nat[1])) : Infinity
   const cap = !lazy && nat[0] ? Math.min(nat[0] * MAX_SCALE, tall) : undefined
   const onNat = (e: { currentTarget: HTMLImageElement }) =>
     setNat([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])
