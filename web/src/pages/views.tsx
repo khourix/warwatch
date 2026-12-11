@@ -683,7 +683,8 @@ function Reading({
           <Explain k="unusual">Reading</Explain>, 0 to 100{today && ', live'}
         </>
       }
-      className="relative"
+      /* the view's primary card sits one level up (docs/DESIGN.md, elevation): a stronger edge, and in light one soft shadow */
+      className="relative border-line2 shadow-[var(--shadow-1)]"
       aside={
         <button
           type="button"

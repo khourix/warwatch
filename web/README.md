@@ -35,6 +35,9 @@ picks up new runs and shows the late line when they stop.
 
 The words the explainers show (a dotted term) and the glossary page both come from `src/data/glossary.ts`, and nowhere else.
 
+The look follows `docs/DESIGN.md` (colour roles, type, space, states, charts, motion, accessibility). Its tokens live in
+`src/styles.css` and `src/app/motion.ts`, and `npm run lint:tokens` refuses a raw value beside them.
+
 Fields the app reads only when they are there (added November 2026; older data still draws):
 
 - The brief's theatre rows: `levels`, `wires` (the tripwire ids lit at each day's first run) and `tellsLit` (the ids lit now), and
