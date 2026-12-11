@@ -235,8 +235,10 @@ jobs:
           now=$(date +%s)
           for spec in ais.yml:25 news.yml:355 imagery.yml:355; do
             wf=${spec%%:*}; every=${spec##*:}
+            # a run still "queued" or "in progress" after 3 hours is stuck on GitHub's side (one sat queued from 7 to 11 Dec 2026
+            # and stopped the whole chain): it no longer counts as busy
             last=$(gh run list -R "$R" -w "$wf" -L 5 --json createdAt,status \
-              --jq 'if any(.[]; .status != "completed") then "busy" else (.[0].createdAt // "") end') \
+              | jq -r --argjson now "$now" 'if any(.[]; .status != "completed" and ($now - (.createdAt | fromdate)) < 10800) then "busy" else ([.[] | select(.status == "completed")][0].createdAt // "") end') \
               || { echo "$wf: could not read its runs, skipped this cycle"; continue; }
             if [ "$last" = "busy" ]; then echo "$wf: a run is queued or running"; continue; fi
             age=$(( (now - $(date -d "${last:-1970-01-01T00:00:00Z}" +%s)) / 60 ))
@@ -250,8 +252,17 @@ jobs:
           started=$(gh api "repos/$R/actions/runs/${{ github.run_id }}" --jq .run_started_at)
           wait=$(( $(date -d "$started" +%s) + 1800 - $(date +%s) ))
           if [ "$wait" -gt 0 ]; then sleep "$wait"; fi
+          now=$(date +%s)
+          # A run GitHub never started (still queued or in progress after 2 hours; a build takes under an hour) is cancelled and
+          # ignored. One sat "queued" with no jobs from 7 to 11 Dec 2026, every run below saw it as the live chain and stopped,
+          # and the page fell back to the few cron runs GitHub fires (every 10 to 14 hours).
+          for id in $(gh run list -R "$R" -w warwatch.yml -L 20 --json databaseId,status,createdAt \
+              | jq -r --argjson now "$now" '.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ($now - (.createdAt | fromdate)) > 7200) | .databaseId'); do
+            echo "run $id has not finished after 2 hours; cancelling it"
+            gh api -X POST "repos/$R/actions/runs/$id/force-cancel" >/dev/null || echo "could not cancel $id"
+          done
           # one chain only: a cron or push run already queued or running carries it on instead
-          others=$(gh run list -R "$R" -w warwatch.yml -L 20 --json databaseId,status \
-            --jq '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed")] | length')
+          others=$(gh run list -R "$R" -w warwatch.yml -L 20 --json databaseId,status,createdAt \
+            | jq -r --argjson now "$now" '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ($now - (.createdAt | fromdate)) <= 7200)] | length')
           if [ "$others" -gt 0 ]; then echo "another run is already queued or running"; exit 0; fi
           gh workflow run warwatch.yml -R "$R" --ref main
