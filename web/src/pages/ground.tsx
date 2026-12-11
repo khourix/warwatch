@@ -1356,8 +1356,8 @@ export function BasePeek({
         </div>
       </div>
       {/* the picture takes the room the pane leaves, fitted inside it: it never runs over the count and the words under it, and
-          nothing under it moves when it loads (click-through audit) */}
-      <div className="mt-2 flex min-h-16 flex-1 flex-col">
+          nothing under it moves when it loads (click-through audit). It keeps 128 px; below that the pane scrolls. */}
+      <div className="mt-2 flex min-h-32 flex-1 flex-col">
         {q.isPending ? (
           <Skeleton lines={4} />
         ) : pair ? (

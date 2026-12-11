@@ -307,9 +307,10 @@ export function GroundView({
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,32%)] gap-3">
           <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-4">{sheet}</div>
+          {/* on a short screen the pane scrolls rather than cut the words and the way on under the picture */}
           <aside
             aria-label="The picked base"
-            className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-4"
+            className="scroll-thin min-h-0 overflow-y-auto rounded-r3 border border-line bg-s1 p-4"
           >
             {pane || (
               <p className="text-xs text-fg3">
