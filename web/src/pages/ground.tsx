@@ -186,7 +186,9 @@ export function GroundTab({
           bp.pages > 1 && <Pager {...bp} label="bases" />
         ) : (
           <span className="flex items-center justify-end gap-3">
-            <span>changed first · Sentinel-1 radar about every two days</span>
+            <span>
+              changed first · <span className="whitespace-nowrap">Sentinel-1 radar</span> about every two days
+            </span>
             <Pager {...bp} label="bases" dots keys />
           </span>
         )
