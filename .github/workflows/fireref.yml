@@ -17,7 +17,31 @@ concurrency:
   group: warwatch-fireref
   cancel-in-progress: false
 jobs:
+  # OpenStreetMap sites, one box per runner. All seven boxes in one job ran past the 300-minute limit three months running
+  # (16 Oct, 2 Nov, 3 Dec 2026), so nothing was committed. A box whose extracts fail writes no part and keeps its old rows.
+  osm:
+    if: github.event.inputs.what == '' || github.event.inputs.what == 'all' || github.event.inputs.what == 'sites'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        box: [ukraine, europe_east, iran, yemen, israel, korea, libya]
+    steps:
+      - uses: actions/checkout@v6
+      - name: osmium (filters Geofabrik's OpenStreetMap extracts for the site list)
+        run: sudo apt-get install -y -qq osmium-tool
+      - name: Sites for ${{ matrix.box }} (OpenStreetMap via Geofabrik)
+        run: mkdir -p osm-parts && python3 -u warwatch/fireref.py osm-part --box ${{ matrix.box }} osm-parts/osm_${{ matrix.box }}.csv
+      - uses: actions/upload-artifact@v7
+        with:
+          name: osm-${{ matrix.box }}
+          path: osm-parts/
+          if-no-files-found: ignore
+          retention-days: 3
   fireref:
+    needs: osm
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -30,12 +54,21 @@ jobs:
       - name: Archive tables
         if: env.WHAT == 'all' || env.WHAT == 'build' || env.WHAT == 'replay'
         run: python3 warwatch/fireref.py build
-      - name: osmium (filters Geofabrik's OpenStreetMap extracts for the site list)
+      - name: Sites (GGFR, WRI; GEM rows are kept; OpenStreetMap rows come from the osm jobs)
         if: env.WHAT == 'all' || env.WHAT == 'sites'
-        run: sudo apt-get install -y -qq osmium-tool
-      - name: Sites (OpenStreetMap via Geofabrik, GGFR, WRI; GEM rows are kept)
+        run: python3 -u warwatch/fireref.py sites --no-osm
+      - uses: actions/download-artifact@v7
         if: env.WHAT == 'all' || env.WHAT == 'sites'
-        run: python3 -u warwatch/fireref.py sites
+        continue-on-error: true
+        with:
+          pattern: osm-*
+          path: osm-parts
+          merge-multiple: true
+      - name: Merge the OpenStreetMap parts (boxes without a part keep their old rows)
+        if: env.WHAT == 'all' || env.WHAT == 'sites'
+        run: |
+          ls osm-parts/osm_*.csv 2>/dev/null || { echo "no OpenStreetMap parts; every box keeps its old rows"; exit 0; }
+          python3 -u warwatch/fireref.py merge-osm osm-parts/osm_*.csv
       - name: Spot checks
         run: python3 warwatch/fireref.py check || echo "spot checks need a look"
       - name: Replay the archive (unusual-fire history)

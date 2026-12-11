@@ -287,6 +287,10 @@ NGA = "https://msi.nga.mil/"
 # Iraq has no feeders: adsb.lol and adsb.fi returned zero aircraft within 200 nm of Baghdad (adsb.lol also none within 150 nm
 # of Erbil) on 12 October 2026 while OpenSky showed traffic over Iraq, so both series failed on every run. GPSJam covers Iraq's GPS.
 NO_GNSS = {"yemen", "venezuela", "iraq"}
+# NGA's warning feed has answered 503 since 29 Oct 2026; the navwarn_ series (SeaLagom NAVAREA feeds) replaced it on 3 Nov.
+# The 15 nga_ series are off the page and out of the run (audit, 11 Dec 2026). The map still asks NGA first (extras.hazard_layer)
+# and the archive in history/cache/nga_msgs.csv is kept, so setting this to False brings them back if the feed returns.
+NGA_RETIRED = True
 NO_CIVIL = {"yemen", "iraq"}
 for th in C.HUBS:
     nm = TH[th]
@@ -298,9 +302,10 @@ for th in C.HUBS:
         add(f"civil_{th}", f"Airliners in the air near {nm}", "geospatial", th, "daily", False,
             "A fall means airspace is being closed or avoided. Snapshots start now.",
             _snap(f"civil_{th}", lambda t=th: _civil(t)), direction="down", url=ADS, sub="Airspace")
-    add(f"nga_{th}", f"New naval and air hazard warnings, last 30 days, {nm} (US NGA)", "geospatial", th, "daily", False,
-        "Missile firing, exercises, mines, drones and GPS-interference notices to mariners and pilots; exercises are announced before they happen. From NGA's current feed, kept from 1 August 2026 and counted from 31 August.",
-        (lambda t=th: extras.nga_series(t)), url=NGA, sub="Warnings")
+    if not NGA_RETIRED:
+        add(f"nga_{th}", f"New naval and air hazard warnings, last 30 days, {nm} (US NGA)", "geospatial", th, "daily", False,
+            "Missile firing, exercises, mines, drones and GPS-interference notices to mariners and pilots; exercises are announced before they happen. From NGA's current feed, kept from 1 August 2026 and counted from 31 August.",
+            (lambda t=th: extras.nga_series(t)), url=NGA, sub="Warnings")
     add(f"navwarn_{th}", f"New naval hazard warnings, last 30 days, {nm} (NAVAREA coordinators via SeaLagom)", "geospatial", th, "daily", False,
         "Missile firing, live fire, exercises, mines and GPS-interference warnings to mariners from the NAVAREA coordinators (UK, Spain, the US, "
         "India, Pakistan), read from SeaLagom's public feeds. It stands in for NGA's feed, down since late October 2026. Kept from "
