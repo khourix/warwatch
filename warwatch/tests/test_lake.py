@@ -277,11 +277,19 @@ class LakeSecondWave(unittest.TestCase):
         p, n = L.fetch_hdx_signals(hdx, NOW)
         self.assertEqual((n, p["rows"][0]["iso3"], p["resource"]), (2, "SDN", "signals"))
 
-    def test_views_follows_pages(self):
-        pages = {L.VIEWS: {"data": [{"isoab": "UKR"}] * 2, "next_page": "p2", "start_date": 557},
+    def test_views_finds_the_newest_run_and_follows_pages(self):
+        err = ('{"detail":[{"loc":["path","run"],"msg":"value is not a valid enumeration member; permitted: '
+               "'d_2021_02_01', 'fatalities001_2022_06_t01', 'fatalities002_2026_10_t01', 'fatalities002_2026_11_t01'\"}]}")
+        self.assertEqual(L.views_latest(err), "fatalities002_2026_11_t01")
+        self.assertIsNone(L.views_latest("<html>no runs</html>"))
+        bodies = {L.VIEWS_API: "<html>index</html>", L.VIEWS_API + "current/cm/sb": err}
+        first = L.VIEWS_API + "fatalities002_2026_11_t01/cm/sb?pagesize=1000"
+        pages = {first: {"data": [{"isoab": "UKR"}] * 2, "next_page": "p2", "start_date": 557},
                  "p2": {"data": [{"isoab": "SDN"}], "next_page": ""}}
-        p, n = L.fetch_views(lambda url, **k: pages[url], NOW)
-        self.assertEqual((n, p["meta"]["start_date"]), (3, 557))
+        p, n = L.fetch_views(lambda url, **k: pages[url], NOW, body=lambda url: bodies[url])
+        self.assertEqual((n, p["meta"]["start_date"], p["meta"]["run"]), (3, 557, "fatalities002_2026_11_t01"))
+        with self.assertRaisesRegex(RuntimeError, "no fatalities run"):
+            L.fetch_views(lambda url, **k: {}, NOW, body=lambda url: "nothing")
 
     def test_ucdp_candidate_finds_the_newest_release(self):
         calls = []

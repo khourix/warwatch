@@ -50,6 +50,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -373,7 +374,7 @@ SMARTRAVELLER = "https://www.smartraveller.gov.au/destinations-export"
 
 
 def fetch_travel_au(get, now):
-    p = get(SMARTRAVELLER, retries=2)
+    p = get(SMARTRAVELLER, retries=1, timeout=180)   # the export is slow: the first try timed out at 60 s
     items = p if isinstance(p, list) else ((p or {}).get("data") or (p or {}).get("destinations"))
     if not isinstance(items, list):
         raise RuntimeError("Smartraveller export holds no list")
@@ -394,17 +395,42 @@ def fetch_hdx_signals(get, now):
     return {"resource": res[0].get("name"), "last_modified": res[0].get("last_modified"), "rows": rows}, len(rows)
 
 
-VIEWS = "https://api.viewsforecasting.org/current/cm/sb?pagesize=1000"
+VIEWS_API = "https://api.viewsforecasting.org/"
+VIEWS_RUN = re.compile(r"\b([a-z]+\d*)_(\d{4})_(\d{2})_t(\d+)\b")
 
 
-def fetch_views(get, now):
-    """VIEWS (Uppsala and PRIO) state-based conflict fatality forecasts by country and month, the current run."""
-    url, rows, meta = VIEWS, [], {}
+def views_latest(text):
+    """The newest fatalities run named anywhere in `text` (fatalities002_2026_11_t01 style), or None."""
+    runs = [m for m in VIEWS_RUN.finditer(text or "") if m.group(1).startswith("fatalities")]
+    if not runs:
+        return None
+    return max(runs, key=lambda m: (int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(1))).group(0)
+
+
+def _text_or_error(url, timeout=60):
+    """The body of a response, or of the HTTP error that answers it (the API lists its runs in a 422 body)."""
+    req = urllib.request.Request(url, headers={"User-Agent": C.USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.read().decode("utf-8", "replace")
+
+
+def fetch_views(get, now, body=None):
+    """VIEWS (Uppsala and PRIO) state-based conflict fatality forecasts by country and month, from the newest run. There is
+    no 'current' alias: the run is read from the API's index, or from the list of valid runs it gives for a wrong one."""
+    body = body or _text_or_error
+    run = views_latest(body(VIEWS_API)) or views_latest(body(VIEWS_API + "current/cm/sb"))
+    if not run:
+        raise RuntimeError("VIEWS lists no fatalities run")
+    url, rows, meta = f"{VIEWS_API}{run}/cm/sb?pagesize=1000", [], {"run": run}
     for _ in range(60):
         p = get(url, retries=2, timeout=120) or {}
         rows += p.get("data") or []
-        if not meta:
-            meta = {k: p.get(k) for k in ("start_date", "end_date", "row_count") if k in p}
+        for k in ("start_date", "end_date", "row_count"):
+            if k in p and k not in meta:
+                meta[k] = p[k]
         url = p.get("next_page") or ""
         if not url:
             break
