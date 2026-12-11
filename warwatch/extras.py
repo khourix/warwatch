@@ -730,6 +730,11 @@ def parse_pizza(payload):
     spikes = payload.get("active_spikes")
     idx = payload.get("overall_index")
     live = sum(1 for d in payload.get("data", []) if d.get("current_popularity") is not None)
+    # Since 13 Oct 2026 every place answers with no current reading (data_source "none") and the index reads 0: that is
+    # PizzINT's scraper being down, not a quiet Pentagon. No place with a reading -> no index, so the series goes stale
+    # (and out of the score) instead of recording zeros.
+    if not live:
+        idx = None
     return (float(idx) if idx is not None else None, int(spikes or 0), live)
 
 

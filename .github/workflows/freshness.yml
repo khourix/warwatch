@@ -1,0 +1,46 @@
+name: freshness
+# Fails when the live page is more than 3 hours old, so GitHub emails a failed run instead of the page going quietly stale.
+# Every build stays green when the 30-minute chain stops (a run stuck in GitHub's queue stopped it from 7 to 11 Dec 2026
+# without one red run), so this reads the live data from outside the build. GitHub fires frequent crons only now and then;
+# a few checks a day is enough to catch an outage of hours.
+on:
+  schedule:
+    - cron: "41 */2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Live page age
+        env:
+          URL: https://khourix.github.io/warwatch/data/v1/brief.json
+          LIMIT_MIN: "180"
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, os, sys, time, urllib.request
+          url, limit = os.environ["URL"], int(os.environ["LIMIT_MIN"])
+          for i in range(3):
+              try:
+                  req = urllib.request.Request(f"{url}?t={int(time.time())}", headers={"User-Agent": "warwatch-freshness", "Cache-Control": "no-cache"})
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      brief = json.load(r)
+                  break
+              except Exception as e:
+                  err = e
+                  time.sleep(20)
+          else:
+              print(f"::error::could not read the live page: {err}")
+              sys.exit(1)
+          gen = dt.datetime.strptime(brief["generated"], "%Y-%m-%d %H:%M UTC").replace(tzinfo=dt.timezone.utc)
+          age = (dt.datetime.now(dt.timezone.utc) - gen).total_seconds() / 60
+          line = f"live data generated {brief['generated']}, {age:.0f} min old (limit {limit})"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(line + "\n")
+          if age > limit:
+              print(f"::error::stale: {line}. Check the warwatch workflow's latest runs and its next job.")
+              sys.exit(1)
+          print(line)
+          PY

@@ -618,6 +618,10 @@ def sites(box_names, osm=True):
 def osm_part(box, path):
     """One box's OpenStreetMap sites to a CSV (for parallel runner jobs); failed tiles are listed in the log."""
     got, failed = osm_sites(C.FIRMS_BOX[box])
+    if failed or not got:
+        # no part file: merge-osm then keeps this box's earlier OpenStreetMap rows instead of a partial list
+        log(box, "not written:", len(got), "OSM sites,", len(failed), "tiles failed:", failed)
+        return
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(F.SITE_COLS)

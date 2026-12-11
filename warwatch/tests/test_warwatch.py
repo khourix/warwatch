@@ -255,6 +255,18 @@ class TestParsers(unittest.TestCase):
         self.assertEqual(S.parse_sam(p), {"2026-09-01": 1, "2026-09-20": 1, "2026-08-02": 1})
         self.assertEqual(S.parse_sam({}), {})
 
+    def test_sam_fills_zero_days_through_yesterday(self):
+        """A successful fetch with no tender since 3 Dec is a run of zero days, not a source that stopped (audit, 11 Dec 2026)."""
+        from unittest import mock
+        today = dt.date.today()
+        posted = (today - dt.timedelta(days=8)).isoformat()
+        page = {"totalRecords": 1, "opportunitiesData": [{"postedDate": posted}]}
+        with mock.patch.object(S, "get", return_value=page):
+            pts = S.fetch_sam(["8430"], "KEY", days=30)
+        self.assertEqual(pts[0], (posted, 1.0))
+        self.assertEqual(pts[-1], ((today - dt.timedelta(days=1)).isoformat(), 0.0))
+        self.assertEqual(len(pts), 8)
+
     def test_fcdo_daily_counts_history_by_day(self):
         p = {"details": {"change_history": [{"public_timestamp": "2026-10-02T08:30:25Z"},
                                             {"public_timestamp": "2026-10-02T09:00:00Z"}]}}
@@ -549,6 +561,26 @@ class TestSources(unittest.TestCase):
     def test_pizza_parse(self):
         self.assertEqual(extras.parse_pizza({"overall_index": 31, "active_spikes": 1, "data": [{"current_popularity": 5}, {}]}),
                          (31.0, 1, 1))
+
+    def test_pizza_index_is_missing_when_no_place_has_a_reading(self):
+        """PizzINT's scraper died on 13 Oct 2026: every place answers current_popularity null and the index reads 0."""
+        dead = {"overall_index": 0, "active_spikes": 0, "data": [{"current_popularity": None, "data_source": "none"}] * 6}
+        self.assertEqual(extras.parse_pizza(dead), (None, 0, 0))
+
+    def test_retired_nga_series_are_gone_and_the_sea_tell_reads_navwarn(self):
+        import tells
+        ids = {s["id"] for s in catalog.SERIES}
+        self.assertFalse(any(i.startswith("nga_") for i in ids))
+        self.assertIn("navwarn_iran", ids)
+        sea = next(t for t in tells.TELLS if t["id"] == "sea")
+        self.assertIn("navwarn_{t}", sea["series"])
+
+    def test_fireref_osm_jobs_cover_every_fire_box(self):
+        """fireref.yml runs one OpenStreetMap job per FIRMS box; a box missing from the matrix would never refresh its sites."""
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".github", "workflows", "fireref.yml")) as f:
+            wf = f.read()
+        boxes = re.search(r"box: \[([^\]]+)\]", wf).group(1)
+        self.assertEqual({b.strip() for b in boxes.split(",")}, set(C.FIRMS_BOX))
 
 
 class TestStore(unittest.TestCase):

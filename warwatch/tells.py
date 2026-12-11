@@ -122,7 +122,7 @@ TELLS = [
      "says": "EASA issued or revised a conflict-zone bulletin for the theatre, or new restriction NOTAMs jumped by half, in the last 7 days.",
      "cases": "India closed its airspace to Pakistan a week before Operation Sindoor (30 Apr 2025)."},
     {"id": "sea", "name": "Firing or missile warnings at sea",
-     "series": ["nga_{t}", "msa_{t}", "jcg_{t}"], "rule": lambda p, d: surge(p, d, 2, 3, recent=1),
+     "series": ["nga_{t}", "navwarn_{t}", "msa_{t}", "jcg_{t}"], "rule": lambda p, d: surge(p, d, 2, 3, recent=1),
      "says": "Navigation warnings for firing, missile or launch areas in the theatre's waters doubled against their usual count.",
      "cases": "DPRK satellite launch-window notice to Japan's Coast Guard, May 2023; China's live-fire zones before Strait Thunder 2025A."},
     {"id": "wave", "name": "Strike waves (wars under way)",

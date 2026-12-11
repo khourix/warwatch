@@ -202,9 +202,11 @@ def fetch_sam(ccodes, key, days=360):
             off += 1000
             if off >= int(p.get("totalRecords", 0)):
                 break
-    # days with no postings are real zeros, so fill them between the first and last day
+    # days with no postings are real zeros, so fill them from the first day through yesterday: the fetch succeeded, so a
+    # week without a tender is a week without a tender (it used to stop at the last posting and read as a stale source)
+    last = max(dt.date.fromisoformat(max(by)), end - dt.timedelta(days=1)) if by else None
     out, d = [], dt.date.fromisoformat(min(by)) if by else None
-    while by and d <= dt.date.fromisoformat(max(by)):
+    while by and d <= last:
         out.append((d.isoformat(), float(by.get(d.isoformat(), 0))))
         d += dt.timedelta(days=1)
     return out
