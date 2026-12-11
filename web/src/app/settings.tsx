@@ -364,7 +364,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                       aria-checked={prefs[k] === v}
                       tabIndex={prefs[k] === v ? 0 : -1}
                       onClick={() => set({ [k]: v } as Partial<Prefs>)}
-                      className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-2.5 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
+                      className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-3 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
                     >
                       {label}
                     </button>
@@ -405,16 +405,16 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                   </span>
                 </div>
                 {confirm ? (
-                  <span className="flex gap-1.5">
+                  <span className="flex gap-2">
                     <button
                       onClick={() => setConfirm(false)}
-                      className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg2 hover:text-fg"
+                      className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg2 hover:text-fg"
                     >
                       Keep
                     </button>
                     <button
                       onClick={forget}
-                      className="min-h-9 rounded-r2 border border-sel bg-sel px-2.5 text-xs font-medium text-selink"
+                      className="min-h-9 rounded-r2 border border-sel bg-sel px-3 text-xs font-medium text-selink"
                     >
                       Clear it all
                     </button>
@@ -422,13 +422,13 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                 ) : (
                   <button
                     onClick={() => setConfirm(true)}
-                    className="min-h-9 rounded-r2 border border-edge px-2.5 text-xs text-fg hover:border-fg3"
+                    className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
                   >
                     Clear
                   </button>
                 )}
               </div>
-              <p role="status" className="mt-1.5 text-2xs text-fg2 empty:hidden">
+              <p role="status" className="mt-1 text-2xs text-fg2 empty:hidden">
                 {cleared || ''}
               </p>
             </div>
@@ -494,7 +494,7 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
           />
         </button>
       </div>
-      {!cannot && <p className="mt-1.5 text-2xs leading-normal text-fg2">{WHERE} A closed page cannot notify.</p>}
+      {!cannot && <p className="mt-1 text-2xs leading-normal text-fg2">{WHERE} A closed page cannot notify.</p>}
       {line && (
         <p id="notify-why" role="status" className="mt-1 text-2xs leading-normal text-fg">
           {line}
@@ -565,12 +565,12 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
             <button
               onClick={close}
               aria-label="Close"
-              className="-mr-2 -mt-1.5 grid h-9 w-9 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"
+              className="-mr-2 -mt-1 grid h-9 w-9 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"
             >
               <X size={15} />
             </button>
           </div>
-          <p className="mb-2.5 mt-0.5 text-xs leading-normal text-fg2">
+          <p className="mb-2 mt-0.5 text-xs leading-normal text-fg2">
             It sits at the top of the board, in this browser only. You can also be notified when its level rises to
             Watch or above, or a tripwire turns on there.
           </p>

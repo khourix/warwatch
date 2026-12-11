@@ -950,7 +950,7 @@ export function MapView({
                 style={{ opacity: 0 }}
               >
                 <span
-                  className={`flex h-[calc(22px*var(--lbl))] items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium backdrop-blur-[6px] transition-colors duration-hover ${on ? 'border-sel bg-sel text-selink' : lit ? 'border-fg bg-s3 text-fg' : 'border-line2 bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] text-fg hover:border-fg2'}`}
+                  className={`flex h-[calc(22px*var(--lbl))] items-center gap-2 whitespace-nowrap rounded-full border px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium backdrop-blur-[6px] transition-colors duration-hover ${on ? 'border-sel bg-sel text-selink' : lit ? 'border-fg bg-s3 text-fg' : 'border-line2 bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] text-fg hover:border-fg2'}`}
                   style={!on && !lit && t.level !== 'Normal' ? { borderColor: levelVar(t.level) } : undefined}
                   aria-hidden
                 >
@@ -991,7 +991,7 @@ export function MapView({
               data-prio={40}
               data-lon={b.ll[0]}
               data-lat={b.ll[1]}
-              className="absolute left-0 top-0 ml-2.5 -translate-y-1/2 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] font-medium text-fg2 transition-opacity [text-shadow:0_0_3px_var(--bg)]"
+              className="absolute left-0 top-0 ml-3 -translate-y-1/2 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] font-medium text-fg2 transition-opacity [text-shadow:0_0_3px_var(--bg)]"
               style={{ opacity: 0 }}
             >
               {b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}
@@ -1043,7 +1043,7 @@ export function MapView({
           {/* the legend: only the marks now drawn, as plain labels on one flat strip. Square corners and no outline, unlike the Layers
             button beside it, so it never reads as something to press (the switches live in the panel) */}
           <span
-            className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-2.5 py-1 text-2xs leading-snug text-fg2 backdrop-blur-[10px]"
+            className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-3 py-1 text-2xs leading-snug text-fg2 backdrop-blur-[10px]"
             aria-label="Legend"
           >
             {LAYERS.filter(([k]) => count[k] > 0 && layers[k]).map(([k, name]) => (
@@ -1054,12 +1054,12 @@ export function MapView({
             ))}
             {/* the two base keys wrap together, so neither is left alone on a line */}
             {layers.bases && count.bases > 0 && (
-              <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
-                <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-3 whitespace-nowrap">
+                <span className="inline-flex items-center gap-2">
                   <i className="h-[7px] w-[7px] rotate-45 bg-z2 ring-1 ring-black/70" aria-hidden />
                   Changed since the last image
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <i className="h-[7px] w-[7px] rotate-45 bg-z3 ring-1 ring-black/70" aria-hidden />
                   Fewer or more aircraft than usual
                 </span>
@@ -1088,7 +1088,7 @@ export function MapView({
           className={`absolute z-raised flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-2xs shadow-[var(--shadow)] ${glass}`}
           style={{ left: wide ? 14 : 16, top: wide ? dockH + 22 : 66, maxWidth: 'calc(100% - 72px)' }}
         >
-          <ImageIcon size={14} className="mx-1.5 shrink-0 text-fg3" />
+          <ImageIcon size={14} className="mx-2 shrink-0 text-fg3" />
           {imgs.map(i => (
             <button
               key={i.key}
@@ -1108,7 +1108,7 @@ export function MapView({
             Off
           </button>
           {shown && (
-            <span className="num shrink-0 whitespace-nowrap px-1.5 font-mono text-2xs text-fg3">
+            <span className="num shrink-0 whitespace-nowrap px-2 font-mono text-2xs text-fg3">
               {shortDate(shown.date)}
             </span>
           )}
@@ -1196,7 +1196,7 @@ function LayerList({
 }) {
   const by = Object.fromEntries(LAYERS.map(l => [l[0], l]))
   return (
-    <div className={dense ? 'grid gap-2.5' : 'grid gap-3 pb-1'}>
+    <div className={dense ? 'grid gap-3' : 'grid gap-3 pb-1'}>
       {LAYER_GROUPS.map(([g, ks]) => {
         const on = ks.filter(k => count[k] > 0)
         if (!on.length) return null
@@ -1213,7 +1213,7 @@ function LayerList({
                       aria-checked={layers[k]}
                       onClick={() => toggle(k)}
                       title={hint}
-                      className={`flex w-full items-center gap-2.5 rounded-r1 text-left transition-colors duration-hover hover:bg-s2 ${dense ? 'h-9 px-1.5' : 'min-h-12 py-1.5'}`}
+                      className={`flex w-full items-center gap-3 rounded-r1 text-left transition-colors duration-hover hover:bg-s2 ${dense ? 'h-9 px-2' : 'min-h-12 py-1'}`}
                     >
                       <Swatch k={k} off={!layers[k]} />
                       <span className="min-w-0 flex-1">
@@ -1265,7 +1265,7 @@ function LayerPanel({
         onClick={pop.toggle}
         aria-expanded={pop.open}
         aria-haspopup="dialog"
-        className={`inline-flex h-[28px] items-center gap-1.5 rounded-full pl-2 pr-2.5 text-2xs font-medium text-fg transition-colors duration-hover hover:border-line2 ${glass}`}
+        className={`inline-flex h-[28px] items-center gap-2 rounded-full pl-2 pr-3 text-2xs font-medium text-fg transition-colors duration-hover hover:border-line2 ${glass}`}
       >
         <LayersIcon size={14} aria-hidden />
         Layers
@@ -1823,12 +1823,12 @@ function PeekCard({
     body = (
       <>
         <p className={`${row} line-clamp-3`}>{f.why || fireWord(f.class)}</p>
-        <div className="mt-2.5 text-2xs text-fg3">
+        <div className="mt-2 text-2xs text-fg3">
           {f.images
             ? `Sentinel-2 close-up${v === 'scar' ? ': burn scar seen' : v === 'none' ? ': no burn scar seen' : ''}, and that day's VIIRS pass`
             : "That day's satellite pass"}
         </div>
-        <div className="mt-1 grid grid-cols-4 gap-1.5">
+        <div className="mt-1 grid grid-cols-4 gap-2">
           {imgs.map(i => (
             <SatThumb
               key={i.key}
@@ -1839,7 +1839,7 @@ function PeekCard({
             />
           ))}
         </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-2">
           <a className={link} href={copernicusUrl(f.ll, f.date)} target="_blank" rel="noreferrer">
             Sentinel-2 <ExternalLink size={11} />
           </a>
@@ -1850,7 +1850,7 @@ function PeekCard({
             NASA Worldview <ExternalLink size={11} />
           </a>
         </div>
-        <p className="mt-1.5 text-2xs leading-snug text-fg3">
+        <p className="mt-1 text-2xs leading-snug text-fg3">
           Tap a picture to lay it on the map, again to enlarge. {f.images ? 'Close-ups 2.5 km across; ' : ''}VIIRS 26 km
           across, NASA GIBS.{f.images ? ' Contains modified Copernicus Sentinel data.' : ''}
         </p>
@@ -1894,9 +1894,9 @@ function PeekCard({
             </Fragment>
           ))}
         </dl>
-        {a.rt && <p className="mt-1.5 text-2xs leading-snug text-fg3">{a.rt[0].toUpperCase() + a.rt.slice(1)}.</p>}
+        {a.rt && <p className="mt-1 text-2xs leading-snug text-fg3">{a.rt[0].toUpperCase() + a.rt.slice(1)}.</p>}
         {a.hex && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-2">
             <a className={link} href={`https://globe.adsb.lol/?icao=${a.hex}`} target="_blank" rel="noreferrer">
               Track on adsb.lol <ExternalLink size={11} />
             </a>
@@ -1936,7 +1936,7 @@ function PeekCard({
           departures, against a usual {Math.round(a.usual)} a day over the four weeks before.
         </p>
         <p className={row}>Last 7 days: {week.length ? week.join(', ') : 'no diversions, turnbacks or holds'}.</p>
-        <p className="mt-1.5 text-2xs leading-snug text-fg3">
+        <p className="mt-1 text-2xs leading-snug text-fg3">
           Not tested yet: shown on the map and in the tripwires, kept out of the score until a test on past events
           passes.
         </p>
@@ -2054,7 +2054,7 @@ function PeekCard({
       {action && (
         <button
           onClick={() => onPick(action![1])}
-          className="mt-2.5 rounded-r2 bg-sel px-3 py-1.5 text-xs font-medium text-selink"
+          className="mt-2 rounded-r2 bg-sel px-3 py-1 text-xs font-medium text-selink"
         >
           {action[0]}
         </button>

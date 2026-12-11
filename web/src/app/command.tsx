@@ -390,10 +390,10 @@ export default function CommandMenu({
           ? { v: 'signal', id: p.id }
           : { v: 'glossary', term: p.id }
   const item =
-    'flex min-h-11 cursor-pointer items-center gap-3 rounded-r2 px-2.5 py-2 text-sm text-fg2 data-[selected=true]:bg-s3 data-[selected=true]:text-fg'
+    'flex min-h-11 cursor-pointer items-center gap-3 rounded-r2 px-3 py-2 text-sm text-fg2 data-[selected=true]:bg-s3 data-[selected=true]:text-fg'
   const side = 'num shrink-0 text-2xs text-fg2'
   const grp =
-    '[&_[cmdk-group-heading]]:eyebrow [&_[cmdk-group-heading]]:!text-fg2 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-3'
+    '[&_[cmdk-group-heading]]:eyebrow [&_[cmdk-group-heading]]:!text-fg2 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3'
   return (
     <AnimatePresence>
       {open && (
@@ -418,7 +418,7 @@ export default function CommandMenu({
             className="w-[min(640px,calc(100vw-24px))] overflow-hidden rounded-r3 border border-line2 bg-s1 shadow-[var(--shadow)] max-[899px]:h-[100dvh] max-[899px]:w-screen max-[899px]:rounded-none max-[899px]:border-0"
           >
             <Command label="Search WarWatch" loop shouldFilter={false} value={sel} onValueChange={setSel}>
-              <div className="flex items-center gap-2.5 border-b border-line px-4">
+              <div className="flex items-center gap-3 border-b border-line px-4">
                 <Search size={16} className="shrink-0 text-fg2" aria-hidden />
                 <Command.Input
                   autoFocus
@@ -432,7 +432,7 @@ export default function CommandMenu({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close search"
-                  className="tap shrink-0 rounded-r1 border border-edge px-1.5 py-1 font-mono text-2xs leading-none text-fg2 hover:border-fg3 hover:text-fg max-[899px]:hidden"
+                  className="tap shrink-0 rounded-r1 border border-edge px-2 py-1 font-mono text-2xs leading-none text-fg2 hover:border-fg3 hover:text-fg max-[899px]:hidden"
                 >
                   esc
                 </button>
@@ -454,7 +454,7 @@ export default function CommandMenu({
                   !reports.length &&
                   !terms.length &&
                   !(dq.length >= 2 && sigs.isPending) && (
-                    <div className="px-3 py-7 text-center text-xs leading-normal text-fg2" role="status">
+                    <div className="px-3 py-6 text-center text-xs leading-normal text-fg2" role="status">
                       Nothing matches “{q.trim()}”.
                       <br />
                       Try a country, a base, a source such as NOTAM, or a word such as tripwire.

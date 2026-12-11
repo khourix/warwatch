@@ -188,7 +188,7 @@ export function Dispatch({
           },
         ],
       ]
-  const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-hover ${compact ? 'pb-1.5 pt-2' : 'pb-2.5 pt-2.5'}`
+  const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-hover ${compact ? 'pb-1 pt-2' : 'pb-2 pt-2'}`
   return (
     <section
       aria-label="Dispatch"
@@ -232,9 +232,9 @@ export function Dispatch({
                   />
                 )}
               </span>
-              <span className="mt-1.5 block text-2xs leading-tight text-fg2">
+              <span className="mt-1 block text-2xs leading-tight text-fg2">
                 {label}
-                {sub && !compact && <span className="mt-[3px] block text-2xs leading-snug text-fg3">{sub}</span>}
+                {sub && !compact && <span className="mt-0.5 block text-2xs leading-snug text-fg3">{sub}</span>}
               </span>
             </>
           )
@@ -507,7 +507,7 @@ export function Board({
       data-tour="board"
       className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1.5 pt-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-2">
         <h2 className="text-sm font-semibold tracking-tight">
           Theatres{rp && <span className="font-normal text-fg2"> {shortDate(rp.day)}</span>}
         </h2>
@@ -626,7 +626,7 @@ const groupWords = (g: Record<string, number | null>) => {
 
 /* The board's columns: what is happening now (a mark), the theatre, the five group bars, the 30-day line, the reading's bar and
    number, and its change over 7 days. The head (Board) and every row share them, so heads and values line up. */
-export const BOARD_COLS = 'grid-cols-[12px_minmax(0,1fr)_42px_50px_minmax(34px,58px)_22px_28px] gap-x-[7px]'
+export const BOARD_COLS = 'grid-cols-[12px_minmax(0,1fr)_42px_50px_minmax(34px,58px)_22px_28px] gap-x-2'
 /* a group's bar: height and colour both carry the step (none, 1, 2, 3+ SD), so the bars read in greyscale and for colour-blind
    readers; a group with no reading is a dashed outline */
 const STEP_H = ['h-[4px]', 'h-[8px]', 'h-[12px]', 'h-[16px]']
@@ -639,7 +639,7 @@ export function GroupBars({
 }) {
   return (
     <span
-      className={`grid h-4 grid-cols-5 items-end gap-[3px] ${className}`}
+      className={`grid h-4 grid-cols-5 items-end gap-1 ${className}`}
       aria-hidden
       title={
         g
@@ -737,13 +737,13 @@ export function BoardRow({
         <span className="grid place-items-center" aria-hidden>
           <NowMark now={day ? null : t.now} word={false} />
         </span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-[6px] gap-y-0.5 leading-none" aria-hidden>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 leading-none" aria-hidden>
           {/* a name is never cut and never split inside a word: the tripwire count and level word wrap under it first */}
           <b data-name className="text-sm font-medium leading-tight [overflow-wrap:break-word]">
             {short(t.name)}
           </b>
           {wires > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-[3px] font-mono text-2xs font-medium leading-none text-z2t">
+            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-2xs font-medium leading-none text-z2t">
               <i className="h-1.5 w-1.5 rounded-full bg-z2 shadow-[0_0_6px_color-mix(in_srgb,var(--z2)_70%,transparent)]" />
               {wires}
             </span>
@@ -834,7 +834,7 @@ export function Switcher({
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
         <button
           onClick={() => go({ v: 'brief' })}
-          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-1.5 text-xs text-fg2 hover:bg-s2 hover:text-fg"
+          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-2 text-xs text-fg2 hover:bg-s2 hover:text-fg"
         >
           <ArrowLeft size={14} aria-hidden />
           World
@@ -873,7 +873,7 @@ export function Switcher({
                 <span className="grid place-items-center">
                   <NowMark now={rp ? null : t.now} word={false} />
                 </span>
-                <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                   <span
                     className={`text-xs leading-tight [overflow-wrap:break-word] ${on ? 'font-medium text-fg' : 'text-fg'}`}
                   >
@@ -1053,7 +1053,7 @@ export function Feed({
           <li key={i} className="border-b border-line last:border-0">
             <button
               onClick={() => go(toRoute(f.to))}
-              className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-2.5 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]"
+              className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-3 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]"
             >
               <span className="grid h-[18px] w-4 place-items-center" aria-hidden>
                 {GLYPH[f.kind] ?? GLYPH.official}
@@ -1061,7 +1061,7 @@ export function Feed({
               <span className="min-w-0">
                 <span className="block text-xs leading-normal">
                   {isNew && (
-                    <i className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" />
+                    <i className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" />
                   )}
                   <span className="sr-only">
                     {isNew ? 'New. ' : ''}
@@ -1091,7 +1091,7 @@ export function Feed({
   const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
   return (
     <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
-      <div className="flex shrink-0 items-center justify-between gap-2.5 px-4 pb-1 pt-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-3">
         <h2 className="text-sm font-semibold leading-6 tracking-tight">What changed</h2>
         <Tabs
           variant="seg"
@@ -1133,7 +1133,7 @@ export function Feed({
           <div
             role="img"
             aria-label={`The last week: ${week.map(d => `${dayLabel(d, today)} ${perDay.get(d) || 0}`).join(', ')} ${kind === 'key' ? 'key ' : ''}changes`}
-            className="grid shrink-0 grid-cols-7 items-end gap-1.5 px-4 pb-1 pt-2"
+            className="grid shrink-0 grid-cols-7 items-end gap-2 px-4 pb-1 pt-2"
           >
             {week.map(d => {
               const i = days.indexOf(d),
@@ -1198,7 +1198,7 @@ export function Feed({
         {groups.map(([d, rows]) => (
           <div key={d} role="group" aria-label={dayLabel(d, today)}>
             {only && (
-              <div className="sticky top-0 z-raised bg-s1 px-4 pb-1 pt-2.5 text-2xs font-medium text-fg3">
+              <div className="sticky top-0 z-raised bg-s1 px-4 pb-1 pt-2 text-2xs font-medium text-fg3">
                 {dayLabel(d, today)}
               </div>
             )}
@@ -1207,7 +1207,7 @@ export function Feed({
         ))}
         {alsoRows.length > 0 && (
           <div role="group" aria-labelledby="feed-also">
-            <h3 id="feed-also" className="border-t border-line px-4 pb-1 pt-2.5 text-2xs font-medium text-fg3">
+            <h3 id="feed-also" className="border-t border-line px-4 pb-1 pt-2 text-2xs font-medium text-fg3">
               Also changed
             </h3>
             {list(alsoRows)}
@@ -1239,7 +1239,7 @@ export function SinceBlock({
   dismiss,
   newOnly,
   setNewOnly,
-  className = 'mx-4 mb-2.5',
+  className = 'mx-4 mb-2',
 }: {
   since: Since
   dismiss: () => void
@@ -1398,11 +1398,11 @@ export function Timeline({
       className={
         inline
           ? 'rounded-r3 border border-line bg-s2 px-3 pb-2 pt-2'
-          : 'absolute inset-x-3.5 bottom-3.5 z-raised rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] px-3.5 pb-2 pt-2.5 backdrop-blur-[12px]'
+          : 'absolute inset-x-3.5 bottom-3.5 z-raised rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] px-4 pb-2 pt-2 backdrop-blur-[12px]'
       }
     >
-      <div className="mb-[7px] flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2.5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-3">
           <button
             onClick={() => setPlaying(p => !p)}
             aria-pressed={playing}
@@ -1420,9 +1420,9 @@ export function Timeline({
             {day ? `Replaying ${shortDate(day)}` : `Last 30 days, ${th ? thName : 'all theatres'}`}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 text-2xs text-fg3">
+        <span className="flex shrink-0 items-center gap-2 text-2xs text-fg3">
           <span
-            className={`num inline-flex h-7 items-center rounded-full border px-2.5 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
+            className={`num inline-flex h-7 items-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
           >
             {day ? shortDate(day) : `Today, ${shortDate(days[29])}`}
           </span>
@@ -1463,7 +1463,7 @@ export function Timeline({
         </span>
       </div>
       <div className="flex gap-0">
-        <div className="flex w-[62px] shrink-0 flex-col gap-[3px] text-2xs leading-none text-fg3" aria-hidden>
+        <div className="flex w-[62px] shrink-0 flex-col gap-1 text-2xs leading-none text-fg3" aria-hidden>
           {LANES.map(([k, label]) => (
             <span key={k} className="h-[11px]">
               {label}
@@ -1530,7 +1530,7 @@ export function Timeline({
                 aria-hidden
                 title={say(i)}
                 data-today={today || undefined}
-                className={`group flex flex-col gap-[3px] rounded-r1 outline-offset-1 ${on ? 'outline outline-1 outline-sel' : 'hover:outline hover:outline-1 hover:outline-fg3'} ${day && i > at ? 'opacity-40' : ''}`}
+                className={`group flex flex-col gap-1 rounded-r1 outline-offset-1 ${on ? 'outline outline-1 outline-sel' : 'hover:outline hover:outline-1 hover:outline-fg3'} ${day && i > at ? 'opacity-40' : ''}`}
               >
                 {LANES.map(([k, , tone]) => {
                   const n = counts[k][i],
@@ -1553,7 +1553,7 @@ export function Timeline({
         </div>
       </div>
       <div
-        className="ml-[62px] mt-[3px] grid gap-0.5 font-mono text-2xs leading-none text-fg3"
+        className="ml-16 mt-0.5 grid gap-0.5 font-mono text-2xs leading-none text-fg3"
         style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}
         aria-hidden
       >

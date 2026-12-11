@@ -122,7 +122,7 @@ export function Popover({
             transition={{ duration: T.hover, ease: EASE }}
             onPointerEnter={onPointerEnter}
             onPointerLeave={onPointerLeave}
-            className={`fixed z-top block w-[min(300px,calc(100vw-32px))] ${POP_SURFACE} rounded-r2 px-3 py-2.5 text-xs leading-normal text-fg2 ${className}`}
+            className={`fixed z-top block w-[min(300px,calc(100vw-32px))] ${POP_SURFACE} rounded-r2 px-3 py-2 text-xs leading-normal text-fg2 ${className}`}
             style={style}
           >
             {children}

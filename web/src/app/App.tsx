@@ -606,7 +606,7 @@ function Shell({ brief }: { brief: Brief }) {
     !mapOn ? (
       <MapHold />
     ) : (
-      <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-[68px]'}>
+      <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-17'}>
         <Suspense fallback={<MapHold />}>
           <MapView
             brief={brief}
@@ -629,13 +629,13 @@ function Shell({ brief }: { brief: Brief }) {
     )
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = (
-    <Boundary what="the dispatch" at="m-3.5">
+    <Boundary what="the dispatch" at="m-4">
       <Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} />
     </Boundary>
   )
   /* the phone shows all 17 in the page (proposal 19), rows 48 px tall */
   const board = (
-    <Boundary what="the theatre board" at="m-3.5">
+    <Boundary what="the theatre board" at="m-4">
       <Board
         brief={brief}
         sel={sel}
@@ -649,7 +649,7 @@ function Shell({ brief }: { brief: Brief }) {
   )
   const feedKeys = !dossier && !page && (roomy ? true : side === 'changes')
   const feed = (
-    <Boundary what="What changed" at="m-3.5">
+    <Boundary what="What changed" at="m-4">
       <Feed
         brief={brief}
         day={day}
@@ -715,7 +715,7 @@ function Shell({ brief }: { brief: Brief }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: T.leave, ease: EASE }}
-              className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-3.5 py-2 text-xs text-fg shadow-[var(--shadow)]"
+              className="pointer-events-auto max-w-[min(560px,100%)] break-words rounded-r2 border border-line2 bg-s2 px-4 py-2 text-xs text-fg shadow-[var(--shadow)]"
             >
               {toast}
             </m.p>
@@ -730,7 +730,7 @@ function Shell({ brief }: { brief: Brief }) {
   const back = (
     <button
       onClick={() => setDay(null)}
-      className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-2.5 text-2xs font-medium hover:border-fg3"
+      className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-3 text-2xs font-medium hover:border-fg3"
     >
       Today
     </button>
@@ -738,7 +738,7 @@ function Shell({ brief }: { brief: Brief }) {
   const banner = replaying && (
     <div
       role="status"
-      className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1.5 text-xs leading-normal text-fg"
+      className="flex items-center gap-x-3 border-b border-line bg-s2 px-4 py-1 text-xs leading-normal text-fg"
     >
       <span className="min-w-0 flex-1 truncate" title={replayWords(day!)}>
         {replayWords(day!)}
@@ -783,7 +783,7 @@ function Shell({ brief }: { brief: Brief }) {
       )
     const header = (fixed: boolean) => (
       <header
-        className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-2.5 px-3 transition-colors duration-hover`}
+        className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-3 px-3 transition-colors duration-hover`}
         style={{
           background:
             fixed || (STRIP && !scrolled && !land)
@@ -842,7 +842,7 @@ function Shell({ brief }: { brief: Brief }) {
           className={`absolute bottom-0 left-0 z-sticky ${others.length ? 'right-[240px]' : 'right-0'}`}
           style={{ top: 56 }}
         >
-          <span className="absolute bottom-6 right-3 flex h-8 items-center gap-1.5 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur">
+          <span className="absolute bottom-6 right-3 flex h-8 items-center gap-2 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur">
             <MapIcon size={13} aria-hidden />
             Full map
           </span>
@@ -919,7 +919,7 @@ function Shell({ brief }: { brief: Brief }) {
                   {route.v !== 'map' && (
                     <button
                       onClick={() => go({ v: 'map' })}
-                      className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-1.5 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
+                      className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
                     >
                       <MapIcon size={13} aria-hidden />
                       Full map
@@ -1021,7 +1021,7 @@ function Shell({ brief }: { brief: Brief }) {
             <button
               onClick={() => go({ v: 'brief' })}
               aria-label="WarWatch, back to World"
-              className="mb-2.5 grid h-9 w-10 place-items-center rounded-r2 text-fg"
+              className="mb-2 grid h-9 w-10 place-items-center rounded-r2 text-fg"
             >
               <Mark size={24} />
             </button>
@@ -1054,7 +1054,7 @@ function Shell({ brief }: { brief: Brief }) {
               <button
                 onClick={() => setCmd(true)}
                 aria-keyshortcuts="Control+K Meta+K /"
-                className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-2.5 text-xs text-fg2 transition-colors duration-hover hover:border-fg3"
+                className="flex h-8 w-[min(300px,26vw)] shrink-0 items-center gap-2 rounded-r2 border border-edge bg-s1 px-3 text-xs text-fg2 transition-colors duration-hover hover:border-fg3"
               >
                 <Search size={14} aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-left">Search theatres, places, signals</span>
@@ -1201,7 +1201,7 @@ function RailButton({
       aria-label={hint ?? label}
       title={hint}
       aria-current={on ? 'page' : undefined}
-      className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-[3px] rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+      className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-1 rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
     >
       {on && <i className="ww-fade absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-r1 bg-sel" />}
       <span className="grid h-5 place-items-center" aria-hidden>

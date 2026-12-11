@@ -227,7 +227,7 @@ export function GroundView({
                     )}
                   </span>
                   <span
-                    className={`mt-1.5 block text-2xs leading-tight ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}
+                    className={`mt-1 block text-2xs leading-tight ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}
                   >
                     {b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}
                   </span>
@@ -239,16 +239,16 @@ export function GroundView({
       )}
       <section
         aria-label={`All ${shown.length} by theatre`}
-        className="flex min-h-0 flex-1 flex-col border-t border-line pt-2.5"
+        className="flex min-h-0 flex-1 flex-col border-t border-line pt-2"
       >
         <div className="mb-2 flex shrink-0 items-baseline justify-between gap-3">
           <h2 className="eyebrow">All {shown.length} by theatre</h2>
           <span className="flex items-center gap-3 text-2xs text-fg3">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <i className="h-2.5 w-2.5 rounded-r1 bg-s3" />
               usual
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <i className="h-2.5 w-2.5 rounded-r1 border border-dashed border-line2" />
               no recent pass
             </span>
@@ -302,10 +302,10 @@ export function GroundView({
         <PhoneSheet changed={f ? [] : changed} groups={groups} go={go} />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,32%)] gap-3">
-          <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-3.5">{sheet}</div>
+          <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-4">{sheet}</div>
           <aside
             aria-label="The picked base"
-            className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-3.5"
+            className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-4"
           >
             {pane || <p className="text-xs text-fg3">No base matches.</p>}
           </aside>
@@ -374,7 +374,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
                       />
                     )}
                   </span>
-                  <span className="mt-1.5 block text-2xs leading-tight text-fg">
+                  <span className="mt-1 block text-2xs leading-tight text-fg">
                     {b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}
                   </span>
                 </Lnk>
@@ -398,7 +398,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
                   {g.tiles.length} {g.tiles.length === 1 ? 'base' : 'bases'} ›
                 </span>
               </Lnk>
-              <ul className="grid grid-cols-7 gap-1.5 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">
+              <ul className="grid grid-cols-7 gap-2 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">
                 {g.tiles
                   .filter(b => b.thumb && b.state !== 'nodata')
                   .slice(0, PER)
@@ -535,7 +535,7 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
                 place = f.site ? `Near ${f.site}` : fireWord(f.class),
                 th = brief.theatres.find(t => t.id === f.theatre)
               return (
-                <li key={im.a} className="min-w-0 rounded-r3 border border-line bg-s1 p-2.5">
+                <li key={im.a} className="min-w-0 rounded-r3 border border-line bg-s1 p-3">
                   <Compare
                     before={im.b && im.bd ? { src: im.b, date: im.bd } : null}
                     after={{ src: im.a, date: im.ad || f.date }}
@@ -545,12 +545,12 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
                     lazy
                     words={['Before', 'After']}
                   />
-                  <div className="px-0.5 pt-2.5">
-                    <h3 className="flex items-start gap-1.5 text-xs font-medium leading-snug text-fg">
+                  <div className="px-0.5 pt-2">
+                    <h3 className="flex items-start gap-2 text-xs font-medium leading-snug text-fg">
                       <Flame
                         size={13}
                         aria-hidden
-                        className="mt-[2px] shrink-0"
+                        className="mt-0.5 shrink-0"
                         style={{ color: heatColour(f.score, f.class) }}
                       />
                       <span className="min-w-0">
@@ -572,7 +572,7 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
-                    <p className="mt-1.5 text-2xs leading-normal text-fg">
+                    <p className="mt-1 text-2xs leading-normal text-fg">
                       <b className="font-medium">{v}</b>
                       <span className="text-fg2">: {means}.</span>
                     </p>
@@ -584,7 +584,7 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
                         e.preventDefault()
                         openFire(f, go)
                       }}
-                      className="lnk mt-1.5 inline-block text-2xs"
+                      className="lnk mt-1 inline-block text-2xs"
                     >
                       Show it on the map
                     </a>
@@ -676,20 +676,20 @@ function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; 
           const th = brief.theatres.find(t => t.id === c.theatre),
             empty = counts.every(x => !x[0])
           return (
-            <li key={c.name} className="flex flex-col rounded-r3 border border-line bg-s1 px-3.5 pb-3 pt-3">
+            <li key={c.name} className="flex flex-col rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3">
               <h3 className="text-sm font-medium text-fg">{c.name}</h3>
               <p className="text-2xs text-fg3">
                 {th ? short(th.name) : ''}
                 {th ? ' · ' : ''}within {fmtDist(NM, units)}
               </p>
               {empty ? (
-                <p className="mt-2.5 text-2xs text-fg3">Nothing in the map data within {fmtDist(NM, units)} now.</p>
+                <p className="mt-2 text-2xs text-fg3">Nothing in the map data within {fmtDist(NM, units)} now.</p>
               ) : (
                 <dl className="mt-2">
                   {counts.map(([n, what, src]) => (
                     <div
                       key={what}
-                      className="flex items-baseline justify-between gap-3 border-t border-line py-[5px] first:border-0"
+                      className="flex items-baseline justify-between gap-3 border-t border-line py-1 first:border-0"
                     >
                       <dt className="min-w-0 text-2xs leading-snug text-fg2">
                         {what === 'ships dark on radar' ? (
@@ -707,9 +707,7 @@ function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; 
                 </dl>
               )}
               {!gfw && (
-                <p className="mt-1.5 text-2xs leading-normal text-fg3">
-                  Dark ships and loitering are not covered here.
-                </p>
+                <p className="mt-1 text-2xs leading-normal text-fg3">Dark ships and loitering are not covered here.</p>
               )}
               <span className="flex-1" />
               <a

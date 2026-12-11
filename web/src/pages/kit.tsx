@@ -117,7 +117,7 @@ export default function Kit() {
   const p1 = usePager(rows, 5),
     pLast = usePager(rows.slice(0, 7), 5)
   const SERIES = [20, 22, 25, 24, 30, 35, 33, 41, 46, 44, 52, 57]
-  const part = 'flex min-h-[220px] flex-col gap-2 rounded-r3 border border-line bg-s1 p-3.5'
+  const part = 'flex min-h-[220px] flex-col gap-2 rounded-r3 border border-line bg-s1 p-4'
   const h = 'eyebrow'
   if (theme === 'both')
     return (

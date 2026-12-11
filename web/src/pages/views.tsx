@@ -87,18 +87,18 @@ export function Crumbs({
   aside?: ReactNode
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 px-5 pt-3 text-xs text-fg3 max-[899px]:px-4 max-[899px]:pt-2">
+    <div className="flex min-w-0 items-center gap-2 px-5 pt-3 text-xs text-fg3 max-[899px]:px-4 max-[899px]:pt-2">
       <button
         onClick={() => go(back)}
         aria-label="Back"
-        className="tap -ml-1.5 grid h-7 w-7 max-[899px]:w-9 shrink-0 place-items-center rounded-r1 hover:bg-s2 hover:text-fg"
+        className="tap -ml-2 grid h-7 w-7 max-[899px]:w-9 shrink-0 place-items-center rounded-r1 hover:bg-s2 hover:text-fg"
       >
         <ArrowLeft size={15} />
       </button>
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex min-w-0 items-center gap-x-1.5 overflow-hidden whitespace-nowrap max-[899px]:[&>li:not(:last-child):not(:first-child)]:hidden">
+        <ol className="flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap max-[899px]:[&>li:not(:last-child):not(:first-child)]:hidden">
           {items.map(([t, r], i) => (
-            <li key={i} className="flex min-w-0 items-center gap-1.5">
+            <li key={i} className="flex min-w-0 items-center gap-2">
               {i > 0 && (
                 <span aria-hidden className="text-fg3">
                   /
@@ -216,7 +216,7 @@ export function TheatreView({
       <div className="pb-4">
         <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} aside={<FollowButton id={id} name={t.name} />} />
         <header className="px-4 pb-2 pt-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 ref={title} className="text-lg font-semibold leading-tight tracking-tighter">
               {t.name}
             </h1>
@@ -255,8 +255,8 @@ export function TheatreView({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} aside={<FollowButton id={id} name={t.name} />} />
-      <header className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1.5'}`}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <header className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1'}`}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 ref={title} className={`font-semibold leading-tight tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>
             {t.name}
           </h1>
@@ -308,10 +308,10 @@ export function TheatreView({
 function AnswerChips({ t, brief, day }: { t: Theatre; brief: Brief; day?: string | null }) {
   const replay = day !== undefined,
     lv = replay ? day : t.level
-  const chip = 'inline-flex h-7 items-center gap-2 rounded-full border border-line2 px-2.5 text-xs leading-none'
+  const chip = 'inline-flex h-7 items-center gap-2 rounded-full border border-line2 px-3 text-xs leading-none'
   const s = t.score == null ? null : wholeAt(Math.max(0, Math.min(100, t.score)), [t.lines?.watch ?? 50])
   return (
-    <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Two answers">
+    <span className="flex flex-wrap items-center gap-2" role="group" aria-label="Two answers">
       <span
         className={chip}
         title={
@@ -387,16 +387,16 @@ export function Tile({
   if (empty)
     return (
       <section
-        className={`flex min-w-0 shrink-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-r3 border border-line px-3.5 py-2 ${className.replace(/\b(h-full|flex-1|min-h-\S+)\b/g, '')}`}
+        className={`flex min-w-0 shrink-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-r3 border border-line px-4 py-2 ${className.replace(/\b(h-full|flex-1|min-h-\S+)\b/g, '')}`}
       >
         <h2 className="eyebrow shrink-0">{title}</h2>
         <p className="min-w-0 text-2xs leading-snug text-fg3">{empty}</p>
       </section>
     )
   return (
-    <section className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-3.5 pb-2.5 pt-2.5 ${className}`}>
+    <section className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-4 pb-2 pt-2 ${className}`}>
       {(title || aside) && (
-        <div className="mb-1.5 flex min-w-0 items-baseline justify-between gap-3">
+        <div className="mb-1 flex min-w-0 items-baseline justify-between gap-3">
           <h2 className="eyebrow shrink-0">{title}</h2>
           {aside && <span className="min-w-0 text-right text-2xs leading-snug text-fg3">{aside}</span>}
         </div>
@@ -452,7 +452,7 @@ function Overview({
   /* the phone: the reading, the 12 tripwires once, what makes it up, all the situation figures and the official word, down the page */
   if (phone)
     return (
-      <div className="grid gap-2.5 @min-[600px]:grid-cols-2">
+      <div className="grid gap-3 @min-[600px]:grid-cols-2">
         {tiles.map(([k, n], i) => (
           <div key={k} className={i > 1 ? '@min-[600px]:col-span-2' : ''}>
             {n}
@@ -461,8 +461,8 @@ function Overview({
       </div>
     )
   return (
-    <MoreBelow className="grid content-start gap-2 px-3 py-2.5" what="more below">
-      <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-2.5">
+    <MoreBelow className="grid content-start gap-2 px-3 py-2" what="more below">
+      <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-3">
         {tiles[0][1]}
         {tiles[1][1]}
       </div>
@@ -710,7 +710,7 @@ function Reading({
       <div className="flex items-end justify-between gap-3">
         <p className="num whitespace-nowrap text-2xl font-medium leading-none tracking-tighter text-fg2">
           {w ?? '–'}
-          <span className="ml-1.5 text-xs font-normal tracking-normal text-fg3">of 100</span>
+          <span className="ml-2 text-xs font-normal tracking-normal text-fg3">of 100</span>
         </p>
         <p className="text-right text-2xs leading-snug text-fg2">
           {say}
@@ -863,7 +863,7 @@ function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheat
         onPick={id => setPick(pick === id ? null : id)}
         picked={pick}
       />
-      <p className="mt-1.5 min-h-[2.8em] text-2xs leading-snug text-fg2" aria-live="polite">
+      <p className="mt-1 min-h-[2.8em] text-2xs leading-snug text-fg2" aria-live="polite">
         {x ? (
           <>
             <b className="font-medium text-fg">{wireName(x)}</b>
@@ -914,8 +914,8 @@ function MakeUp({
   const rows = GROUPS.map(g => [g, sh[g] ?? 0] as const)
   const n = Math.max(0, ...GROUPS.map(g => (t.groups[g]?.history || []).slice(-60).length))
   const cols = phone
-    ? 'grid grid-cols-[72px_minmax(40px,1fr)_36px_30px] items-center gap-x-2.5'
-    : 'grid grid-cols-[72px_minmax(40px,96px)_36px_minmax(0,1fr)_30px] items-center gap-x-2.5'
+    ? 'grid grid-cols-[72px_minmax(40px,1fr)_36px_30px] items-center gap-x-3'
+    : 'grid grid-cols-[72px_minmax(40px,96px)_36px_minmax(0,1fr)_30px] items-center gap-x-3'
   const strip = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = strip.current
@@ -951,7 +951,7 @@ function MakeUp({
                   setTab('signals')
                 }}
                 title={`Open ${g} on the Signals tab`}
-                className={`${cols} -mx-1.5 min-h-6 pointer-coarse:min-h-11 w-[calc(100%+12px)] rounded-r1 px-1.5 text-left text-xs transition-colors duration-hover hover:bg-s3`}
+                className={`${cols} -mx-2 min-h-6 pointer-coarse:min-h-11 w-[calc(100%+12px)] rounded-r1 px-2 text-left text-xs transition-colors duration-hover hover:bg-s3`}
               >
                 <span className="text-fg">{g}</span>
                 <span className="relative h-1.5 rounded-r1 bg-z0" aria-hidden>
@@ -970,8 +970,8 @@ function MakeUp({
         })}
       </ul>
       {phone && n > 0 && (
-        <div className="mt-2.5 border-t border-line pt-2">
-          <p className="mb-1.5 text-2xs text-fg3">
+        <div className="mt-2 border-t border-line pt-2">
+          <p className="mb-1 text-2xs text-fg3">
             Last {n} days, darker is more unusual{n > 30 ? '; scroll back for the earlier days' : ''}
           </p>
           <div ref={strip} className="scroll-thin overflow-x-auto pb-1" aria-hidden>
@@ -1035,8 +1035,8 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
           const u = c.usual,
             hi = u ? Math.max(u.high, c.value) * 1.1 || 1 : 1
           return (
-            <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-2.5 py-1.5">
-              <span className="flex items-baseline gap-1.5">
+            <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-3 py-1">
+              <span className="flex items-baseline gap-2">
                 <b className="num text-lg font-medium leading-none tracking-tighter">{fmtN(c.value)}</b>
                 {c.change7 != null && c.change7 !== 0 && (
                   <span className="num text-2xs text-fg3">
@@ -1095,12 +1095,12 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
 function Official({ t, phone }: { t: Theatre; phone: boolean }) {
   const p = usePager(t.official, phone ? Math.max(1, t.official.length) : 4, t.id)
   return (
-    <section aria-label="Official word" className="flex items-center gap-3 rounded-r3 border border-line px-3.5 py-2">
+    <section aria-label="Official word" className="flex items-center gap-3 rounded-r3 border border-line px-4 py-2">
       <dl
-        className={`grid min-w-0 flex-1 gap-x-3 gap-y-1.5 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}
+        className={`grid min-w-0 flex-1 gap-x-3 gap-y-1 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}
       >
         {p.slice.map((o, i) => (
-          <div key={i} className="min-w-0 border-l border-line pl-2.5 first:border-0 first:pl-0">
+          <div key={i} className="min-w-0 border-l border-line pl-3 first:border-0 first:pl-0">
             <dt className="text-2xs leading-snug text-fg3">{o.name}</dt>
             <dd className="text-xs font-medium leading-snug text-fg" title={shortDate(o.date)}>
               {o.value.split(';')[0]}
@@ -1144,7 +1144,7 @@ function FollowButton({ id, name }: { id: string; name: string }) {
           ? 'Following: it sits at the top of the board in this browser'
           : 'Keep it at the top of the board in this browser'
       }
-      className={`tap inline-flex h-7 shrink-0 items-center gap-1.5 rounded-r2 border px-2.5 text-2xs transition-colors duration-hover ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
+      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
     >
       <Pin size={12} aria-hidden fill={on ? 'currentColor' : 'none'} />
       {on ? 'Following' : 'Follow'}
@@ -1184,7 +1184,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
     <div
       role="group"
       aria-label="Filter by group"
-      className={`flex shrink-0 gap-1.5 pb-2 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}
+      className={`flex shrink-0 gap-2 pb-2 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}
     >
       {(
         [
@@ -1198,7 +1198,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
           aria-pressed={g === k}
           disabled={!n}
           onClick={() => setG(k)}
-          className={`tap h-7 shrink-0 rounded-full border px-2.5 text-2xs transition-colors duration-hover disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
+          className={`tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
         >
           {l} <span className="num font-normal">{n}</span>
         </button>
@@ -1210,7 +1210,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
     return (
       <div>
         {chips(true)}
-        <section aria-label="Most unusual signals" className="rounded-r3 border border-line bg-s2 px-3.5 pt-2">
+        <section aria-label="Most unusual signals" className="rounded-r3 border border-line bg-s2 px-4 pt-2">
           <div className="flex justify-between gap-3 pb-1 text-2xs text-fg3">
             <span>Most unusual now</span>
             <span>SD from usual</span>
@@ -1248,7 +1248,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
     <div className="flex h-full min-h-0 flex-col px-3 pt-3">
       {chips(true)}
       <div className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2">
-        <div className="flex shrink-0 justify-between gap-3 px-3.5 pb-1 pt-2 text-2xs text-fg3">
+        <div className="flex shrink-0 justify-between gap-3 px-4 pb-1 pt-2 text-2xs text-fg3">
           <span>Most unusual now, against each signal's own history</span>
           <span>SD from usual</span>
         </div>
@@ -1257,7 +1257,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
         ) : q.isError && !q.data ? (
           <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="m-3" />
         ) : (
-          <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-3.5">
+          <ul ref={box} className="min-h-0 flex-1 overflow-hidden px-4">
             {p.slice.length === 0 ? (
               <li className="py-3 text-xs text-fg3">No signal for this theatre is scored today.</li>
             ) : (
@@ -1291,7 +1291,7 @@ function SignalRow({ s, go }: { s: Signal; go: Go }) {
     <Lnk
       to={{ v: 'signal', id: s.id }}
       go={go}
-      className="group grid min-h-[47px] grid-cols-[minmax(0,1fr)_72px_64px_40px] items-center gap-2.5 py-1"
+      className="group grid min-h-[47px] grid-cols-[minmax(0,1fr)_72px_64px_40px] items-center gap-3 py-1"
     >
       <span className="min-w-0">
         <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere] group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
@@ -1337,8 +1337,8 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
       : 'The model gives no chance here today.'
   const track = <EventTrack events={t.events} through={brief.eventsThrough} />
   const risk = hs.length > 1 && (
-    <section className="shrink-0 rounded-r3 border border-line bg-s2 px-3.5 pb-2.5 pt-2.5">
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+    <section className="shrink-0 rounded-r3 border border-line bg-s2 px-4 pb-2 pt-2">
+      <div className="mb-1 flex items-baseline justify-between gap-3">
         <h2 className="eyebrow">
           <Explain k="standing">Standing risk</Explain>, since {shortDate(rows[0][0])}
         </h2>
@@ -1353,7 +1353,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
       >
         <Spark v={hs} w="fill" h={phone ? 40 : 52} variant="line" />
       </span>
-      <p className="mt-1.5 text-2xs leading-normal text-fg3">
+      <p className="mt-1 text-2xs leading-normal text-fg3">
         {on
           ? "The model's 30-day chance here, divided by its usual chance. The model has passed its checks and sets the level."
           : `The shadow model's 30-day chance here, divided by its usual chance. ${brief.model.gates?.pass || brief.model.active ? 'It does not set the level for this theatre.' : 'It has not passed its tests and does not set the level.'}`}
@@ -1361,12 +1361,12 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
     </section>
   )
   const list = (
-    <section className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2 px-3.5 pt-2">
+    <section className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2 px-4 pt-2">
       <ol ref={box} className="min-h-0 flex-1 overflow-hidden">
         {p.slice.map((e, i) => (
           <li
             key={i}
-            className="grid min-h-[30px] grid-cols-[86px_64px_minmax(0,1fr)] items-baseline gap-2.5 border-t border-line py-1.5 first:border-0 max-[899px]:grid-cols-[76px_minmax(0,1fr)]"
+            className="grid min-h-[30px] grid-cols-[86px_64px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-1 first:border-0 max-[899px]:grid-cols-[76px_minmax(0,1fr)]"
           >
             <span className="num font-mono text-2xs text-fg3">
               {new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', {
@@ -1402,16 +1402,16 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
   /* the phone: the risk line, the track, then the newest events growing by 20 (proposal 20) */
   if (phone)
     return (
-      <div className="grid gap-2.5">
+      <div className="grid gap-3">
         {risk}
         {track}
-        <section aria-label="Latest events" className="rounded-r3 border border-line bg-s2 px-3.5 pt-2">
-          <h2 className="eyebrow pb-1.5">Latest events</h2>
+        <section aria-label="Latest events" className="rounded-r3 border border-line bg-s2 px-4 pt-2">
+          <h2 className="eyebrow pb-1">Latest events</h2>
           <ol>
             {evs.shown.map((e, i) => (
               <li
                 key={i}
-                className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-2.5 border-t border-line py-2"
+                className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-2"
               >
                 <span className="num font-mono text-2xs text-fg3">
                   {new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', {
@@ -1438,7 +1438,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
       </div>
     )
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5 px-3 pt-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 px-3 pt-3">
       {risk}
       {track}
       {list}
@@ -1455,7 +1455,7 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
   const X = (d: string) => 6 + ((Date.parse(d + 'T00:00Z') - t0) / Math.max(1, t1 - t0)) * Math.max(1, w - 12)
   const years = Array.from({ length: new Date(t1).getUTCFullYear() - 2017 }, (_, i) => 2018 + i)
   return (
-    <section className="shrink-0 rounded-r3 border border-line bg-s2 px-3.5 pb-2 pt-2.5">
+    <section className="shrink-0 rounded-r3 border border-line bg-s2 px-4 pb-2 pt-2">
       <div className="mb-1 flex items-baseline justify-between gap-3">
         <h2 className="eyebrow">What has happened here</h2>
         <span className="text-2xs text-fg3">
@@ -1491,11 +1491,11 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
         )}
       </div>
       <p className="flex gap-4 text-2xs text-fg3">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <i className="h-2 w-2 rounded-full bg-happened" />
           war onset, on the line
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <i className="h-2 w-2 rounded-full border-[1.5px] border-happened" />
           strikes and the rest, above
         </span>

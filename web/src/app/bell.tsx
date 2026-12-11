@@ -221,7 +221,7 @@ export function NotificationBell({
                               <span className="block text-xs leading-snug text-fg">
                                 {isNew && (
                                   <i
-                                    className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle"
+                                    className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle"
                                     aria-label="new"
                                   />
                                 )}
