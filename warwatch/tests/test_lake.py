@@ -184,6 +184,138 @@ class LakeFetchers(unittest.TestCase):
             L.select("nope")
 
 
+def _gdelt_line(sqldate, cc, adm1, root, quad, arts=3, gs=-5.0, tone=-2.5):
+    f = [""] * 58
+    f[0], f[1], f[26], f[28], f[29], f[30], f[33], f[34], f[51], f[52] = "1", sqldate, root + "0", root, quad, str(gs), str(arts), str(tone), cc, adm1
+    return "\t".join(f)
+
+
+class LakeSecondWave(unittest.TestCase):
+    FIRMS_CSV = ("latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,instrument,confidence,version,bright_ti5,frp,daynight\n"
+                 "48.51,37.99,330.1,0.4,0.4,2026-12-10,0042,N20,VIIRS,h,2.0NRT,290.1,12.5,N\n"
+                 "48.62,37.80,320.0,0.4,0.4,2026-12-10,1102,N20,VIIRS,n,2.0NRT,288.0,3.5,D\n"
+                 "-12.30,-60.10,310.0,0.4,0.4,2026-12-10,1720,N20,VIIRS,l,2.0NRT,285.0,1.0,D\n"
+                 "10.00,10.00,310.0,0.4,0.4,2026-12-09,2350,N20,VIIRS,h,2.0NRT,285.0,9.0,N\n")
+
+    def test_firms_grid_counts_yesterday_per_cell(self):
+        rows, n = L.firms_grid(self.FIRMS_CSV, "2026-12-10")
+        self.assertEqual(n, 3)                         # the 9 December point is left out
+        self.assertEqual(rows[0][:2], [-12.5, -60.25])
+        self.assertEqual(rows[1], [48.5, 37.75, 2, 1, 1, 16.0, 12.5])
+        with self.assertRaisesRegex(RuntimeError, "not CSV"):
+            L.firms_grid("Invalid MAP_KEY.", "2026-12-10")
+
+    def test_firms_needs_its_key_and_never_leaks_it(self):
+        f = L.SOURCES["firms_n20"][1]
+        with self.assertRaises(L.NoKey):
+            f(lambda *a, **k: "", NOW, key="")
+        seen = []
+
+        def get(url, **k):
+            seen.append(url)
+            return self.FIRMS_CSV
+        payload, n = f(get, NOW, key="SECRETKEY123")
+        self.assertEqual(n, 3)
+        self.assertIn("/VIIRS_NOAA20_NRT/world/1/2026-12-10", seen[0])
+        self.assertEqual(payload["fields"][0], "lat")
+
+        def boom(url, **k):
+            raise RuntimeError("HTTP Error 500 body @ https://firms.modaps.eosdis.nasa.gov/api/area/csv/SECRETKEY123/V")
+        with self.assertRaises(RuntimeError) as cm:
+            f(boom, NOW, key="SECRETKEY123")
+        self.assertNotIn("SECRETKEY", str(cm.exception))
+        self.assertIn("500", str(cm.exception))
+
+    def test_scrub_removes_env_keys(self):
+        old = os.environ.get("UCDP_TOKEN")
+        os.environ["UCDP_TOKEN"] = "tok-abcdef"
+        try:
+            self.assertEqual(L.scrub("refused tok-abcdef here"), "refused *** here")
+        finally:
+            if old is None:
+                del os.environ["UCDP_TOKEN"]
+            else:
+                os.environ["UCDP_TOKEN"] = old
+
+    def test_gdelt_counts_by_region_and_root_code(self):
+        text = "\n".join([_gdelt_line("20261210", "UP", "UP14", "19", "4"), _gdelt_line("20261210", "UP", "UP14", "19", "4", arts=5, gs=-9.0),
+                          _gdelt_line("20261209", "SU", "SU01", "14", "3"), "short\tline"])
+        rows, n = L.gdelt_counts(text)
+        self.assertEqual(n, 3)
+        self.assertEqual(rows[-1], ["20261210", "UP", "UP14", "19", "4", 2, 8, -7.0, -2.5])
+        with self.assertRaisesRegex(RuntimeError, "malformed"):
+            L.gdelt_counts("a\tb\nc\td")
+
+    def test_gdelt_reads_the_zip_for_yesterday(self):
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("20261210.export.CSV", _gdelt_line("20261210", "UP", "UP14", "19", "4") + "\n")
+        urls = []
+        payload, n = L.fetch_gdelt(None, NOW, fetch=lambda url: urls.append(url) or buf.getvalue())
+        self.assertEqual(urls, ["http://data.gdeltproject.org/events/20261210.export.CSV.zip"])
+        self.assertEqual((n, payload["day"], payload["file"]), (1, "2026-12-10", "20261210.export.CSV"))
+
+    def test_gpsjam_ooni_hdx(self):
+        seen = []
+        p, n = L.fetch_gpsjam(lambda url, **k: seen.append(url) or "hex,count_good_aircraft,count_bad_aircraft\n841f053ffffffff,30,12\n", NOW)
+        self.assertEqual((n, p["cells"][0], p["day"]), (1, ["841f053ffffffff", 30, 12], "2026-12-09"))
+        with self.assertRaises(RuntimeError):
+            L.fetch_gpsjam(lambda url, **k: "<html>", NOW)
+        p, n = L.fetch_ooni(lambda url, **k: seen.append(url) or {"result": [{"probe_cc": "IR", "test_name": "web_connectivity",
+                                                                               "anomaly_count": 9, "measurement_count": 50}]}, NOW)
+        self.assertEqual(n, 1)
+        self.assertIn("axis_x=probe_cc&axis_y=test_name", seen[-1])
+
+        def hdx(url, **k):
+            if "package_show" in url:
+                return {"result": {"resources": [{"format": "JSON", "url": "u0"}, {"format": "CSV", "url": "https://x/signals.csv", "name": "signals"}]}}
+            return "iso3,indicator_id,date\nSDN,ipc,2026-12-01\nHTI,acled,2026-12-03\n"
+        p, n = L.fetch_hdx_signals(hdx, NOW)
+        self.assertEqual((n, p["rows"][0]["iso3"], p["resource"]), (2, "SDN", "signals"))
+
+    def test_views_finds_the_newest_run_and_follows_pages(self):
+        err = ('{"detail":[{"loc":["path","run"],"msg":"value is not a valid enumeration member; permitted: '
+               "'d_2021_02_01', 'fatalities001_2022_06_t01', 'fatalities002_2026_10_t01', 'fatalities002_2026_11_t01'\"}]}")
+        self.assertEqual(L.views_latest(err), "fatalities002_2026_11_t01")
+        self.assertIsNone(L.views_latest("<html>no runs</html>"))
+        bodies = {L.VIEWS_API: "<html>index</html>", L.VIEWS_API + "current/cm/sb": err}
+        first = L.VIEWS_API + "fatalities002_2026_11_t01/cm/sb?pagesize=1000"
+        pages = {first: {"data": [{"isoab": "UKR"}] * 2, "next_page": "p2", "start_date": 557},
+                 "p2": {"data": [{"isoab": "SDN"}], "next_page": ""}}
+        p, n = L.fetch_views(lambda url, **k: pages[url], NOW, body=lambda url: bodies[url])
+        self.assertEqual((n, p["meta"]["start_date"], p["meta"]["run"]), (3, 557, "fatalities002_2026_11_t01"))
+        with self.assertRaisesRegex(RuntimeError, "no fatalities run"):
+            L.fetch_views(lambda url, **k: {}, NOW, body=lambda url: "nothing")
+
+    def test_ucdp_candidate_finds_the_newest_release(self):
+        calls = []
+
+        def get(url, headers=None, **k):
+            calls.append(url)
+            v = url.split("/gedevents/")[1].split("?")[0]
+            if v not in ("26.0.10", "26.0.11"):
+                raise RuntimeError("HTTP Error 404")
+            if "pagesize=1&" in url:
+                return {"Result": [{"id": 1}]}
+            page = int(url.rsplit("page=", 1)[1])
+            return {"Result": [{"id": page}] * 3, "NextPageUrl": "next" if page == 0 else ""}
+        with self.assertRaises(L.NoKey):
+            L.fetch_ucdp_candidate(get, NOW, token="")
+        p, n = L.fetch_ucdp_candidate(get, NOW, token="t")
+        self.assertEqual((p["version"], n), ("26.0.11", 6))
+        self.assertTrue(calls[0].endswith("26.0.14?pagesize=1&page=0"))
+
+    def test_reliefweb_needs_an_app_name(self):
+        with self.assertRaises(L.NoKey):
+            L.fetch_reliefweb(lambda *a, **k: {}, NOW, appname="")
+        p, n = L.fetch_reliefweb(lambda url, **k: {"data": [{"id": 1}]}, NOW, appname="warwatch-x")
+        self.assertEqual((n, set(p)), (2, {"disasters", "reports"}))
+
+    def test_daily_group(self):
+        self.assertEqual(L.select("daily"), ["firms_n20", "firms_n21", "gdelt", "gpsjam", "ooni"])
+
+
 class LakeCollect(_TmpLake, unittest.TestCase):
     def _with(self, fetch, min_rows=1):
         old = dict(L.SOURCES)

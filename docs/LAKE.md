@@ -20,8 +20,31 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `travel_uk` | UK FCDO travel advice, every country: alert status and latest change note | daily |
 | `travel_ca` | Canada's travel advice, every country | daily |
 | `travel_de` | Germany's Federal Foreign Office travel warnings, every country | daily |
+| `hdx_signals` | OCHA's HDX Signals: alerts when food, conflict, displacement or price data turn sharply worse | daily |
+| `views` | VIEWS conflict fatality forecasts by country and month, the current run | daily, stored when it changes |
+| `ucdp_candidate` | The newest monthly UCDP candidate release, as first published | daily, stored when it changes |
+| `reliefweb` | ReliefWeb's newest disasters and reports (waits for an approved app name) | daily |
+| `firms_n20`, `firms_n21` | Yesterday's VIIRS fire detections on NOAA-20 and NOAA-21, counted on a 0.25° world grid | daily |
+| `gdelt` | Yesterday's GDELT events by country, first-level region, CAMEO root code and quad class | daily |
+| `gpsjam` | The whole-world GPSJam file: aircraft with good and bad navigation per H3 cell | daily |
+| `ooni` | Yesterday's OONI measurements by country and test | daily |
 
-Feeds whose past can be fetched later (FIRMS, GDELT, ACLED, UCDP, the adsb.lol archive) are not copied here.
+Feeds whose past can be fetched later in full (FIRMS, GDELT, GPSJam, OONI) are kept only as whole-world
+aggregates, so the global screen has the same history everywhere. Their raw rows stay with the source.
+ACLED rows are never copied: its licence forbids republishing them, and this lake is public.
+
+Not collected yet, and why:
+
+- Australia's Smartraveller levels: its export timed out at 180 seconds from GitHub's runners on 11 December.
+  It may need the home runner in `warwatch-collect`.
+- IPC food-security phases: the API needs a key. GloFAS flood forecasts: they need a Copernicus account.
+  IDMC displacement: the API needs a client id.
+- FAA NOTAMs worldwide: the build already makes the one bulk call a day the FAA allows; the snapshot will
+  come from that call, not a second one.
+- adsb.lol, OpenSky, Global Fishing Watch, Black Marble and AIS at world scale: each is gigabytes a day to
+  process. They are kept for the build phase, when the world grid exists.
+- WFP food prices, POLECAT, CrisisWatch, ECDC's weekly report and INFORM keep their history online, and
+  election calendars look forward, so these are read when the screen needs them.
 
 ## Where it is stored
 

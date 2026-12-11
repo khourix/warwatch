@@ -1,16 +1,18 @@
 name: lake
 # Dated snapshots of public feeds that keep no history of their own (warwatch/lake.py, docs/LAKE.md): disaster alerts, quakes,
-# internet outages, WHO outbreak news and travel advice. Each new snapshot becomes an asset of a GitHub release
+# internet outages, WHO outbreak news, travel advice, forecasts, and whole-world daily grids of fires, news events,
+# GNSS jamming and web blocking. Each new snapshot becomes an asset of a GitHub release
 # (lake-<source>-<YYYY-MM>, a prerelease); lake/ keeps the manifest of every stored file and the health of every source.
 # On a pull request that changes the collector, every source is fetched once and nothing is stored or committed.
 on:
   schedule:
     - cron: "37 */3 * * *"   # fast: GDACS, USGS, IODA, Cloudflare Radar
-    - cron: "7 6 * * *"      # slow: WHO outbreak news, US, UK, Canada and Germany travel advice
+    - cron: "7 6 * * *"      # slow: WHO outbreak news, travel advice from four governments, HDX Signals, VIEWS, UCDP, ReliefWeb
+    - cron: "17 12 * * *"    # daily: yesterday's world grids (FIRMS on two satellites, GDELT, GPSJam, OONI), once the day is out
   workflow_dispatch:
     inputs:
       which:
-        description: "fast | slow | all | a comma list of sources"
+        description: "fast | slow | daily | all | a comma list of sources"
         required: false
         default: "all"
   pull_request:
@@ -35,7 +37,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          WHICH: ${{ github.event.inputs.which || (github.event.schedule == '7 6 * * *' && 'slow' || 'fast') }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          UCDP_TOKEN: ${{ secrets.UCDP_TOKEN }}
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
+          WHICH: ${{ github.event.inputs.which || (github.event.schedule == '7 6 * * *' && 'slow') || (github.event.schedule == '17 12 * * *' && 'daily') || 'fast' }}
         run: python3 $WW/lake.py collect "$WHICH"
       - name: Commit manifest and health (public data only)
         if: always()
@@ -61,4 +66,7 @@ jobs:
       - name: Fetch every source once, store nothing
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          UCDP_TOKEN: ${{ secrets.UCDP_TOKEN }}
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
         run: python3 $WW/lake.py collect all --dry-run
