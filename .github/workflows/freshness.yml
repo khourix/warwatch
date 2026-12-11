@@ -44,3 +44,17 @@ jobs:
               sys.exit(1)
           print(line)
           PY
+  lake:
+    # The snapshot collector (lake.yml, warwatch/lake.py) records each source's health in lake/health.json. This fails when a
+    # source has failed three tries in a row or has had no success for several missed runs, so a dead feed raises an alarm
+    # instead of reading as a quiet world. A source whose key is not set is reported, not failed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            warwatch
+            lake
+      - name: Lake source health
+        run: python3 warwatch/lake.py check
