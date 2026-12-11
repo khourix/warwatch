@@ -2945,6 +2945,12 @@ day,theatre,place,lat,lon,rad,good,tile
 2026-12-03,drc,Lubumbashi,-11.66,27.48,,0.0,h20v10
 2026-12-03,europe_east,Bucharest,44.43,26.1,75.02,1.0,h20v04
 2026-12-03,europe_east,Helsinki,60.17,24.94,54.51,0.73,h20v02
+2026-12-03,europe_east,Kaliningrad,54.71,20.51,,0.0,h20v03
+2026-12-03,europe_east,Riga,56.95,24.1,29.11,0.568,h20v03
+2026-12-03,europe_east,Suwalki gap,54.1,23.0,1.4,0.162,h20v03
+2026-12-03,europe_east,Tallinn,59.44,24.75,41.84,0.483,h20v03
+2026-12-03,europe_east,Vilnius,54.69,25.28,7.14,0.941,h20v03
+2026-12-03,europe_east,Warsaw,52.23,21.01,64.25,1.0,h20v03
 2026-12-03,gulf,Abqaiq,25.94,49.68,26.07,0.443,h22v06
 2026-12-03,gulf,Abu Dhabi,24.45,54.38,81.03,0.882,h23v06
 2026-12-03,gulf,Al Udeid,25.12,51.32,27.06,1.0,h23v06
@@ -2958,6 +2964,9 @@ day,theatre,place,lat,lon,rad,good,tile
 2026-12-03,iran,Baghdad,33.31,44.36,117.8,0.677,h22v05
 2026-12-03,iran,Bandar Abbas,27.18,56.27,,0.0,h23v06
 2026-12-03,iran,Dubai,25.2,55.27,130.91,0.909,h23v06
+2026-12-03,iran,Isfahan,32.65,51.67,51.91,1.0,h23v05
+2026-12-03,iran,Natanz,33.72,51.73,0.76,0.826,h23v05
+2026-12-03,iran,Tehran,35.69,51.39,63.0,0.982,h23v05
 2026-12-03,iraq,Ain al-Asad,33.79,42.44,1.32,0.958,h22v05
 2026-12-03,iraq,Baghdad,33.31,44.36,117.8,0.677,h22v05
 2026-12-03,iraq,Basra,30.51,47.81,,0.0,h22v05
@@ -3016,6 +3025,7 @@ day,theatre,place,lat,lon,rad,good,tile
 2026-12-03,ukraine,Donetsk,48.0,37.8,,0.0,h21v04
 2026-12-03,ukraine,Kharkiv,49.99,36.23,,0.0,h21v04
 2026-12-03,ukraine,Kyiv,50.45,30.52,4.77,0.255,h21v03
+2026-12-03,ukraine,Minsk,53.9,27.57,17.96,0.683,h20v03
 2026-12-03,ukraine,Moscow,55.75,37.62,61.37,0.015,h21v03
 2026-12-03,ukraine,Odesa,46.48,30.72,8.42,0.867,h21v04
 2026-12-03,ukraine,Sevastopol,44.6,33.5,12.84,0.689,h21v04
