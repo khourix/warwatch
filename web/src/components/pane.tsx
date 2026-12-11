@@ -142,7 +142,7 @@ export function Pager({
   useArrowKeys(keys && pages > 1, prev, next)
   if (total === 0) return null
   const btn =
-    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg disabled:opacity-35 disabled:hover:border-edge'
+    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg'
   const P = vertical ? ChevronUp : ChevronLeft,
     N = vertical ? ChevronDown : ChevronRight
   return (
@@ -444,7 +444,7 @@ export function StatusFilter({
             aria-pressed={value === p.k}
             disabled={!p.n}
             onClick={() => onChange(value === p.k ? null : p.k)}
-            className={`tap inline-flex items-center gap-2 rounded-r1 text-xs transition-colors duration-hover disabled:opacity-40 ${value === p.k ? 'text-fg underline decoration-line2 underline-offset-4' : value ? 'text-fg3 hover:text-fg2' : 'text-fg2 hover:text-fg'}`}
+            className={`tap inline-flex items-center gap-2 rounded-r1 text-xs transition-colors duration-hover ${value === p.k ? 'text-fg underline decoration-line2 underline-offset-4' : value ? 'text-fg3 hover:text-fg2' : 'text-fg2 hover:text-fg'}`}
           >
             <i
               aria-hidden

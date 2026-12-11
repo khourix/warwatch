@@ -111,7 +111,14 @@ export function GlossaryView({
         <p className="eyebrow mb-1 mt-4 px-3">Words and numbers</p>
         <ul>
           {terms.map(k => item(k, TERMS[k].term))}
-          {!terms.length && <li className="px-3 py-2 text-xs text-fg3">No word matches.</li>}
+          {!terms.length && (
+            <li className="px-3 py-2 text-xs text-fg3">
+              No word matches.{' '}
+              <button type="button" className="tap lnk" onClick={() => setQ('')}>
+                Clear the search
+              </button>
+            </li>
+          )}
         </ul>
         {!q && (
           <>

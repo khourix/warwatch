@@ -307,7 +307,23 @@ export function GroundView({
             aria-label="The picked base"
             className="min-h-0 overflow-hidden rounded-r3 border border-line bg-s1 p-4"
           >
-            {pane || <p className="text-xs text-fg3">No base matches.</p>}
+            {pane || (
+              <p className="text-xs text-fg3">
+                No base matches.{' '}
+                {(f || th !== 'all') && (
+                  <button
+                    type="button"
+                    className="tap lnk"
+                    onClick={() => {
+                      setF(null)
+                      setTh('all')
+                    }}
+                  >
+                    Clear the filter
+                  </button>
+                )}
+              </p>
+            )}
           </aside>
         </div>
       )}

@@ -202,7 +202,7 @@ export default function Kit() {
                 aria-label="Day before"
                 disabled={day === 0}
                 onClick={() => setDay(d => d - 1)}
-                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line disabled:opacity-40"
+                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line"
               >
                 <ChevronLeft size={14} />
               </button>
@@ -211,7 +211,7 @@ export default function Kit() {
                 aria-label="Day after"
                 disabled={day === DAYS.length - 1}
                 onClick={() => setDay(d => d + 1)}
-                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line disabled:opacity-40"
+                className="tap grid h-7 w-7 place-items-center rounded-r1 border border-line"
               >
                 <ChevronRight size={14} />
               </button>
@@ -438,7 +438,7 @@ export default function Kit() {
               </button>
               <button
                 disabled
-                className="tap inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 disabled:opacity-40"
+                className="tap inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2"
               >
                 Disabled
               </button>

@@ -113,15 +113,20 @@ export function GroundTab({
   /* the phone: nine bases as pictures and a button for the rest, then the reports, then the air picture, down the page (proposal 20) */
   const bg = useGrow(bases, 9, 1000, id),
     ng = useGrow(news, 4, 10, id)
+  /* empty, with the one next step: the Ground page lists every watched base */
+  const noBases = (
+    <>
+      No base in this theatre is watched yet.{' '}
+      <button type="button" className="tap lnk" onClick={() => go({ v: 'ground' })}>
+        See every watched base
+      </button>
+    </>
+  )
   if (!live) return <Shape kind="tiles" n={8} />
   if (phone)
     return (
       <div className="grid gap-3">
-        <Tile
-          title="Watched bases"
-          aside="changed first"
-          empty={bases.length === 0 && 'No base in this theatre is watched yet.'}
-        >
+        <Tile title="Watched bases" aside="changed first" empty={bases.length === 0 && noBases}>
           {bases.length === 0 ? null : (
             <ul className="grid grid-cols-3 gap-x-2 gap-y-2 @min-[600px]:grid-cols-5">
               {bg.shown.map(b => (
@@ -176,7 +181,7 @@ export function GroundTab({
           </span>
         )
       }
-      empty={bases.length === 0 && 'No base in this theatre is watched yet.'}
+      empty={bases.length === 0 && noBases}
     >
       {bases.length > 0 && (
         <ul className={`grid gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}>

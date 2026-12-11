@@ -874,7 +874,7 @@ export function Failed({
                 setBusy(true)
                 retry()
               }}
-              className="tap min-h-9 rounded-r2 bg-sel px-3 text-xs font-medium text-selink disabled:opacity-60"
+              className="tap min-h-9 rounded-r2 bg-sel px-3 text-xs font-medium text-selink"
             >
               {busy ? 'Trying again…' : 'Try again'}
             </button>

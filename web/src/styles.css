@@ -244,8 +244,27 @@ body {
 [cmdk-input]:focus-visible {
   outline: none;
 }
-button {
+button:not(:disabled) {
   cursor: pointer;
+}
+/* states (docs/DESIGN.md). Pressed: while a control is held, the 12 % state layer paints over its own surface, so every button, link,
+   tab and option answers a press the same way and nothing shrinks or moves. Disabled: one opacity and the not-allowed cursor; the
+   hover variant below skips a disabled control, so it shows no hover either. Both sit in the base layer, so a control that sets its
+   own background image or opacity keeps it. */
+@layer base {
+  /* only where color-mix works: without it the layer would be solid ink */
+  @supports (color: color-mix(in oklab, red, red)) {
+    :where(button, a[href], summary, [role='button'], [role='tab'], [role='option'], [role='menuitem']):not(
+        :disabled
+      ):active {
+      background-image: linear-gradient(var(--state-press), var(--state-press));
+    }
+  }
+  :disabled,
+  [aria-disabled='true'] {
+    opacity: var(--disabled);
+    cursor: not-allowed;
+  }
 }
 /* a link inside text: the text colour, underlined, never blue */
 .lnk {
@@ -525,6 +544,14 @@ a[target='_blank']:not(:has(svg)):not(:has(img))::after {
 }
 /* under 800 px tall a laptop page or pane scrolls down instead of cutting its last tile (proposal 32) */
 @custom-variant short (@media (max-height: 799px) and (min-width: 900px));
+/* hover as Tailwind draws it (a mouse that can hover), minus a disabled control: disabled shows no hover change */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      @slot;
+    }
+  }
+}
 
 /* Named durations and layers as utilities (audit D1): duration-hover, -leave, -arrive, -travel; z-raised, -sticky, -chrome, -overlay, -top */
 @utility duration-hover {

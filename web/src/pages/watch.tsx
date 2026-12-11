@@ -18,6 +18,7 @@ import {
   type FeedItem,
   type Route,
   wholeScore,
+  levelVar,
 } from '../data/data'
 import { usePrefs, fmtTime } from '../app/settings'
 import { toRoute } from './views'
@@ -150,7 +151,10 @@ export function Dispatch({
   const scoring = brief.health?.statuses?.ok
   /* replaying: the same card, written from what the day keeps (replay.tsx). A count the data does not keep for that day is a dash
      with the reason, never a zero. Live, each figure opens the page that lists what it counts. */
-  const facts: [number | null, ReactNode, ReactNode, (() => void) | null][] = rp
+  /* emphasis follows the data: when this week's tripwires run above their usual range, the figure gets the amber lamp and its line
+     says "above usual". The number stays ink; the other figures have no usual range, so they stay as they are. */
+  const above = !!usual && c.tells > usual.high
+  const facts: [number | null, ReactNode, ReactNode, (() => void) | null, boolean?][] = rp
     ? replayFacts(rp).map(([v, l]) => [v, l, null, null])
     : [
         [
@@ -158,8 +162,8 @@ export function Dispatch({
           <>{c.tells === 1 ? 'tripwire' : 'tripwires'} fired this week</>,
           usual ? (
             <span title={`Tripwires lit at each day's run across all theatres, over the last ${usual.n} kept days`}>
-              usual {usual.median}{' '}
-              <span className="num">
+              {above ? 'above usual' : 'usual'} {usual.median}{' '}
+              <span className="num whitespace-nowrap">
                 ({usual.low}–{usual.high})
               </span>
             </span>
@@ -168,6 +172,7 @@ export function Dispatch({
             leaveIntent('only', 'wires')
             go({ v: 'signals' })
           },
+          above,
         ],
         [
           c.bases,
@@ -217,13 +222,17 @@ export function Dispatch({
         {rp ? daySentence(brief, rp) : sentence(brief, false)}
       </H>
       <ul className={`grid grid-cols-3 gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
-        {facts.map(([v, label, sub, open], i) => {
+        {facts.map(([v, label, sub, open, lamp], i) => {
           const body = (
             <>
               <span
                 className={`num flex items-center justify-between ${compact ? 'text-lg' : 'text-lg'} font-medium leading-none tracking-tighter text-fg`}
               >
-                {v == null ? <span aria-label="not kept">–</span> : num(v)}
+                <span className="flex items-center gap-2">
+                  {v == null ? <span aria-label="not kept">–</span> : num(v)}
+                  {lamp && <i aria-hidden className="h-2 w-2 rounded-full bg-z2" />}
+                  {lamp && compact && <span className="sr-only">above usual</span>}
+                </span>
                 {open && (
                   <Arrow
                     size={14}
@@ -661,14 +670,6 @@ export function GroupBars({
     </span>
   )
 }
-const levelText = (l: string) =>
-  l === 'Critical'
-    ? 'var(--crit)'
-    : l === 'Elevated'
-      ? 'var(--z3-text)'
-      : l === 'Watch'
-        ? 'var(--z2-text)'
-        : 'var(--fg3)'
 
 /* a row: the theatre (opens its dossier) and its follow pin, shown on hover beside the name. Replaying (day), the level, bars and
    tripwire count are that day's, and the reading and its change are left empty because they are not kept per day. A reading that
@@ -749,7 +750,7 @@ export function BoardRow({
             </span>
           )}
           {level && level !== 'Normal' && (
-            <span className="shrink-0 text-2xs font-medium" style={{ color: levelText(level) }}>
+            <span className="shrink-0 text-2xs font-medium" style={{ color: levelVar(level) }}>
               {levelWord(level)}
             </span>
           )}
@@ -886,7 +887,7 @@ export function Switcher({
                     />
                   )}
                   {lv && lv !== 'Normal' && (
-                    <span className="shrink-0 text-2xs font-medium" style={{ color: levelText(lv) }}>
+                    <span className="shrink-0 text-2xs font-medium" style={{ color: levelVar(lv) }}>
                       {levelWord(lv)}
                     </span>
                   )}
@@ -1391,7 +1392,7 @@ export function Timeline({
   }
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || '') : ''
   const step =
-    'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg disabled:opacity-40 disabled:hover:border-edge'
+    'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg'
   return (
     <div
       data-tour="timeline"

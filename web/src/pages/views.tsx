@@ -31,6 +31,7 @@ import {
   type Theatre,
   type Tell,
   type Group,
+  levelVar,
 } from '../data/data'
 import { GroundTab } from './ground'
 import { Spark, Tabs, tabPanel, Lnk, Failed, useWidth, CopyLink, Explain, NowMark, Shape, Door } from '../components/ui'
@@ -65,14 +66,6 @@ export const levelMark = (l: string) =>
 /* how unusual a signal reads, as a mark (the end of a sparkline); its number stays ink */
 export const zMark = (z: number | null | undefined) =>
   z == null ? 'var(--fg3)' : Math.abs(z) >= 3 ? 'var(--z3)' : Math.abs(z) >= 2 ? 'var(--z2)' : 'var(--fg2)'
-const levelInk = (l: string | null | undefined) =>
-  l === 'Critical'
-    ? 'var(--crit)'
-    : l === 'Elevated'
-      ? 'var(--z3-text)'
-      : l === 'Watch'
-        ? 'var(--z2-text)'
-        : 'var(--fg)'
 
 /* Back, then where this sits: World / region / theatre, or World / region / theatre / base. aside: buttons at the end (Follow) */
 export function Crumbs({
@@ -336,7 +329,7 @@ function AnswerChips({ t, brief, day }: { t: Theatre; brief: Brief; day?: string
         <span className="eyebrow !text-2xs">
           <Explain k="buildup">Build-up</Explain>
         </span>
-        <b className="font-medium" style={{ color: levelInk(lv) }}>
+        <b className="font-medium" style={{ color: levelVar(lv, 'var(--fg)') }}>
           {lv ? levelWord(lv) : 'not kept'}
         </b>
         {!replay && s != null && !modelOn(brief, t) && <span className="num text-fg3">{s} of 100</span>}
@@ -1198,7 +1191,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
           aria-pressed={g === k}
           disabled={!n}
           onClick={() => setG(k)}
-          className={`tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover disabled:opacity-40 ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
+          className={`tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
         >
           {l} <span className="num font-normal">{n}</span>
         </button>

@@ -486,7 +486,7 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
           aria-describedby={line ? 'notify-why' : undefined}
           onClick={flip}
           disabled={busy || cannot}
-          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-hover after:absolute after:-inset-2 after:content-[''] disabled:opacity-50 ${on ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}
+          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-hover after:absolute after:-inset-2 after:content-[''] ${on ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}
         >
           <i
             className={`absolute top-[3px] h-5 w-5 rounded-full transition-[left] duration-hover ${on ? 'left-[23px] bg-selink' : 'left-[3px] bg-fg2'}`}
