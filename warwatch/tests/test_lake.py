@@ -256,6 +256,24 @@ class LakeSecondWave(unittest.TestCase):
         self.assertEqual(urls, ["http://data.gdeltproject.org/events/20261210.export.CSV.zip"])
         self.assertEqual((n, payload["day"], payload["file"]), (1, "2026-12-10", "20261210.export.CSV"))
 
+    def test_gdelt_reads_the_day_before_when_yesterday_is_not_out(self):
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("20261209.export.CSV", _gdelt_line("20261209", "UP", "UP14", "19", "4") + "\n")
+        urls = []
+
+        def fetch(url):
+            urls.append(url)
+            if "20261210" in url:
+                raise RuntimeError("HTTP 404 @ data.gdeltproject.org")
+            return buf.getvalue()
+        payload, n = L.fetch_gdelt(None, NOW, fetch=fetch)
+        self.assertEqual([u.rsplit("/", 1)[1] for u in urls], ["20261210.export.CSV.zip", "20261209.export.CSV.zip"])
+        self.assertEqual((n, payload["day"]), (1, "2026-12-09"))
+        with self.assertRaisesRegex(RuntimeError, "HTTP 500"):
+            L.fetch_gdelt(None, NOW, fetch=lambda url: (_ for _ in ()).throw(RuntimeError("HTTP 500 @ data.gdeltproject.org")))
+
     def test_gpsjam_ooni_hdx(self):
         seen = []
         p, n = L.fetch_gpsjam(lambda url, **k: seen.append(url) or "hex,count_good_aircraft,count_bad_aircraft\n841f053ffffffff,30,12\n", NOW)

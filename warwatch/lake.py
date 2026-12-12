@@ -337,8 +337,17 @@ def gdelt_counts(text):
 
 
 def fetch_gdelt(get, now, fetch=None):
+    """Yesterday's daily events file. GDELT posts it in the morning UTC, so before then (a pull request's dry run at night)
+    yesterday's file is a 404 and the day before is read instead; the payload names the day it holds."""
+    fetch = fetch or fetch_bytes
     day = now.date() - dt.timedelta(days=1)
-    raw = (fetch or fetch_bytes)(GDELT.format(day.strftime("%Y%m%d")))
+    try:
+        raw = fetch(GDELT.format(day.strftime("%Y%m%d")))
+    except RuntimeError as e:
+        if not str(e).startswith("HTTP 404"):
+            raise
+        day -= dt.timedelta(days=1)
+        raw = fetch(GDELT.format(day.strftime("%Y%m%d")))
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         name = z.namelist()[0]
         text = z.read(name).decode("utf-8", "replace")
