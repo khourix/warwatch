@@ -4,17 +4,23 @@ name: lake
 # GNSS jamming and web blocking. Each new snapshot becomes an asset of a GitHub release
 # (lake-<source>-<YYYY-MM>, a prerelease); lake/ keeps the manifest of every stored file and the health of every source.
 # On a pull request that changes the collector, every source is fetched once and nothing is stored or committed.
+# GitHub fires this repo's crons hours late or not at all (no lake cron ran in its first five slots), so the warwatch.yml chain,
+# which runs every 30 minutes, starts this workflow, and `collect due` fetches each group once its slot has passed:
+#   fast  every 3 hours from 00:37 UTC: GDACS, USGS, IODA, Cloudflare Radar
+#   slow  daily from 06:07: WHO outbreak news, travel advice from four governments, HDX Signals, VIEWS, UCDP, ReliefWeb
+#   daily daily from 12:17: yesterday's world grids (FIRMS on two satellites, GDELT, GPSJam, OONI), once the day is out
+# The crons below stay only as a fallback if the chain stops; they collect what is due too, never a group twice for one slot.
 on:
   schedule:
-    - cron: "37 */3 * * *"   # fast: GDACS, USGS, IODA, Cloudflare Radar
-    - cron: "7 6 * * *"      # slow: WHO outbreak news, travel advice from four governments, HDX Signals, VIEWS, UCDP, ReliefWeb
-    - cron: "17 12 * * *"    # daily: yesterday's world grids (FIRMS on two satellites, GDELT, GPSJam, OONI), once the day is out
+    - cron: "37 */3 * * *"
+    - cron: "7 6 * * *"
+    - cron: "17 12 * * *"
   workflow_dispatch:
     inputs:
       which:
-        description: "fast | slow | daily | all | a comma list of sources"
+        description: "due | fast | slow | daily | all | a comma list of sources"
         required: false
-        default: "all"
+        default: "due"
   pull_request:
     paths: ["warwatch/lake.py", ".github/workflows/lake.yml"]
 permissions:
@@ -40,7 +46,7 @@ jobs:
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
           UCDP_TOKEN: ${{ secrets.UCDP_TOKEN }}
           RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
-          WHICH: ${{ github.event.inputs.which || (github.event.schedule == '7 6 * * *' && 'slow') || (github.event.schedule == '17 12 * * *' && 'daily') || 'fast' }}
+          WHICH: ${{ github.event.inputs.which || 'due' }}
         run: python3 $WW/lake.py collect "$WHICH"
       - name: Commit manifest and health (public data only)
         if: always()

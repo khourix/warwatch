@@ -423,6 +423,59 @@ class LakeCollect(_TmpLake, unittest.TestCase):
         self.assertEqual(len(L.status_lines(h, NOW)), len(L.SOURCES))
 
 
+class LakeDue(_TmpLake, unittest.TestCase):
+    """GitHub fires crons hours late or not at all, so the 30-minute chain starts lake.yml and `collect due` picks the groups."""
+
+    def at(self, s):
+        return dt.datetime.fromisoformat(s).replace(tzinfo=dt.timezone.utc)
+
+    def test_last_slot_follows_the_old_crons(self):
+        self.assertEqual(L.last_slot("fast", self.at("2026-12-12T01:42:00")), self.at("2026-12-12T00:37:00"))
+        self.assertEqual(L.last_slot("fast", self.at("2026-12-12T00:37:00")), self.at("2026-12-12T00:37:00"))
+        self.assertEqual(L.last_slot("fast", self.at("2026-12-12T00:36:59")), self.at("2026-12-11T21:37:00"))
+        self.assertEqual(L.last_slot("slow", self.at("2026-12-12T05:00:00")), self.at("2026-12-11T06:07:00"))
+        self.assertEqual(L.last_slot("slow", self.at("2026-12-12T06:07:00")), self.at("2026-12-12T06:07:00"))
+        self.assertEqual(L.last_slot("daily", self.at("2026-12-12T23:59:00")), self.at("2026-12-12T12:17:00"))
+
+    def test_nothing_tried_means_every_group_is_due(self):
+        self.assertEqual(L.due_groups({}, self.at("2026-12-12T01:42:00")), ["fast", "slow", "daily"])
+
+    def test_a_group_is_due_once_per_slot(self):
+        h = {"gdacs": {"group": "fast", "last_try": "2026-12-12T00:50:02Z"},
+             "usgs": {"group": "fast", "last_try": "2026-12-12T00:50:09Z"},
+             "who_don": {"group": "slow", "last_try": "2026-12-11T19:01:00Z"},
+             "gdelt": {"group": "daily", "last_try": "2026-12-11T12:40:00Z"}}
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T03:00:00")), [])
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T03:40:00")), ["fast"])
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T06:30:00")), ["fast", "slow"])
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T12:20:00")), ["fast", "slow", "daily"])
+
+    def test_a_late_try_still_counts_for_its_slot(self):
+        # the 06:07 slot collected at 19:01 (GitHub ran it 13 hours late): not due again until the next 06:07
+        h = {"who_don": {"group": "slow", "last_try": "2026-12-11T19:01:00Z"}}
+        self.assertNotIn("slow", L.due_groups(h, self.at("2026-12-12T06:06:00")))
+        self.assertIn("slow", L.due_groups(h, self.at("2026-12-12T06:07:00")))
+
+    def test_collect_due_with_nothing_due_fetches_nothing(self):
+        now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+        L.health_save({k: {"group": v[0], "last_try": L.stamp(now)} for k, v in L.SOURCES.items()})
+        called = []
+        old = L.collect
+        L.collect = lambda *a, **k: called.append(a) or ({}, 0)
+        try:
+            out = io.StringIO()
+            old_out, sys.stdout = sys.stdout, out
+            try:
+                code = L.main(["collect", "due"])
+            finally:
+                sys.stdout = old_out
+        finally:
+            L.collect = old
+        self.assertEqual(code, 0)
+        self.assertEqual(called, [])
+        self.assertIn("no group is due", out.getvalue())
+
+
 class LakeGitHubStore(unittest.TestCase):
     def test_makes_a_prerelease_once_then_uploads(self):
         calls = []
