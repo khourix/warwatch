@@ -1,0 +1,251 @@
+iso2,iso3,isonum,fips,name,map_name,continent,capital,cap_lat,cap_lon,lat_min,lat_max,lon_min,lon_max,neighbours,population,us_state,uk_fcdo,ca_slug,de_id
+AD,AND,020,AN,Andorra,Andorra,EU,Andorra la Vella,42.508,1.521,42.43,42.64,1.42,1.74,ES FR,77006,AN,andorra,andorra,224898
+AE,ARE,784,AE,United Arab Emirates,United Arab Emirates,AS,Abu Dhabi,24.451,54.397,22.62,26.07,51.57,56.39,SA OM,9630959,AE,united-arab-emirates,united-arab-emirates,202332
+AF,AFG,004,AF,Afghanistan,Afghanistan,AS,Kabul,34.528,69.172,29.39,38.46,60.49,74.89,TM CN IR TJ PK UZ,37172386,AF,afghanistan,afghanistan,204692
+AG,ATG,028,AC,Antigua and Barbuda,Antigua and Barb.,NA,St. John's,17.121,-61.843,17.0,17.71,-61.89,-61.68,,96286,AC,antigua-and-barbuda,antigua-and-barbuda,227042
+AI,AIA,660,AV,Anguilla,Anguilla,NA,The Valley,18.217,-63.058,18.17,18.27,-63.16,-62.98,,13254,AV,anguilla,anguilla,
+AL,ALB,008,AL,Albania,Albania,EU,Tirana,41.327,19.819,39.65,42.65,19.28,21.03,MK GR ME RS XK,2866376,AL,albania,albania,216248
+AM,ARM,051,AM,Armenia,Armenia,AS,Yerevan,40.178,44.513,38.87,41.29,43.44,46.59,GE IR AZ TR,3090500,AM,armenia,armenia,201872
+AO,AGO,024,AO,Angola,Angola,AF,Luanda,-8.837,13.234,-18.02,-4.43,11.74,24.05,CD NA ZM CG,30809762,AO,angola,angola,208118
+AQ,ATA,010,AY,Antarctica,Antarctica,AN,,,,-90.0,-60.52,-180.0,180.0,,0,AY,antarctica-british-antarctic-territory,antarctica,
+AR,ARG,032,AR,Argentina,Argentina,SA,Buenos Aires,-34.613,-58.377,-55.03,-21.8,-73.58,-53.67,CL BO UY PY BR,44494502,AR,argentina,argentina,201326
+AS,ASM,016,AQ,American Samoa,American Samoa,OC,Pago Pago,-14.278,-170.702,-14.36,-14.26,-170.82,-170.57,,55465,,,american-samoa,
+AT,AUT,040,AU,Austria,Austria,EU,Vienna,48.208,16.372,46.4,49.0,9.52,17.15,CH DE HU SK CZ IT SI LI,8847037,AU,austria,austria,210962
+AU,AUS,036,AS,Australia,Australia,OC,Canberra,-35.283,149.128,-43.62,-10.05,112.91,153.62,,24992369,AS,australia,australia,213920
+AW,ABW,533,AA,Aruba,Aruba,NA,Oranjestad,12.524,-70.027,12.42,12.61,-70.07,-69.9,,105845,AA,aruba,aruba,
+AX,ALA,248,,Aland Islands,Åland,EU,Mariehamn,60.097,19.935,60.01,60.41,19.52,20.61,,26711,,,,
+AZ,AZE,031,AJ,Azerbaijan,Azerbaijan,AS,Baku,40.378,49.892,38.4,41.89,44.77,50.37,GE IR AM TR RU,10224900,AJ,azerbaijan,azerbaijan,201888
+BA,BIH,070,BK,Bosnia and Herzegovina,Bosnia and Herz.,EU,Sarajevo,43.849,18.356,42.56,45.28,15.74,19.58,HR ME RS,3323929,BK,bosnia-and-herzegovina,bosnia-and-herzegovina,207694
+BB,BRB,052,BB,Barbados,Barbados,NA,Bridgetown,13.107,-59.62,13.06,13.32,-59.65,-59.43,,286641,BB,barbados,barbados,226424
+BD,BGD,050,BG,Bangladesh,Bangladesh,AS,Dhaka,23.71,90.407,20.79,26.57,88.02,92.63,MM IN,161356039,BG,bangladesh,bangladesh,206292
+BE,BEL,056,BE,Belgium,Belgium,EU,Brussels,50.85,4.349,49.51,51.49,2.53,6.36,DE NL LU FR,11422068,BE,belgium,belgium,200382
+BF,BFA,854,UV,Burkina Faso,Burkina Faso,AF,Ouagadougou,12.366,-1.534,9.43,15.08,-5.52,2.39,NE BJ GH CI TG ML,19751535,UV,burkina-faso,burkina-faso,212336
+BG,BGR,100,BU,Bulgaria,Bulgaria,EU,Sofia,42.698,23.324,41.24,44.24,22.34,28.59,MK GR RO TR RS,7000039,BU,bulgaria,bulgaria,211834
+BH,BHR,048,BA,Bahrain,Bahrain,AS,Manama,26.228,50.586,25.81,26.25,50.45,50.62,,1569439,BA,bahrain,bahrain,204112
+BI,BDI,108,BY,Burundi,Burundi,AF,Gitega,-3.427,29.925,-4.46,-2.31,29.01,30.81,TZ CD RW,11175378,BY,burundi,burundi,222614
+BJ,BEN,204,BN,Benin,Benin,AF,Porto-Novo,6.496,2.604,6.22,12.38,0.77,3.84,NE TG BF NG,11485048,BN,benin,benin,208984
+BL,BLM,652,TB,Saint Barthelemy,St-Barthélemy,NA,Gustavia,17.896,-62.85,17.87,17.92,-62.88,-62.8,,8450,NT A3,st-martin-and-st-barthelemy,saint-barthelemy,
+BM,BMU,060,BD,Bermuda,Bermuda,NA,Hamilton,32.295,-64.783,32.26,32.39,-64.86,-64.67,,63968,BD,bermuda,bermuda,
+BN,BRN,096,BX,Brunei,Brunei,AS,Bandar Seri Begawan,4.89,114.94,4.02,5.02,114.07,115.33,MY,428962,BX,brunei,brunei,224526
+BO,BOL,068,BL,Bolivia,Bolivia,SA,Sucre,-19.033,-65.263,-22.89,-9.71,-69.64,-57.49,PE CL PY BR AR,11353142,BL,bolivia,bolivia,213428
+BQ,BES,535,,"Bonaire, Saint Eustatius and Saba",,NA,,,,,,,,,18012,A1,bonaire-sint-eustatius-saba,bonaire,
+BR,BRA,076,BR,Brazil,Brazil,SA,Brasilia,-15.78,-47.93,-33.74,5.26,-74.0,-34.81,SR PE BO UY GY PY GF VE CO AR,209469333,BR,brazil,brazil,201092
+BS,BHS,044,BF,Bahamas,Bahamas,NA,Nassau,25.058,-77.343,20.94,26.94,-78.99,-72.75,,385640,BF,the-bahamas,bahamas,220268
+BT,BTN,064,BT,Bhutan,Bhutan,AS,Thimphu,27.466,89.642,26.7,28.31,88.74,92.08,CN IN,754394,BT,bhutan,bhutan,226702
+BV,BVT,074,BV,Bouvet Island,,AN,,,,,,,,,0,,,,
+BW,BWA,072,BC,Botswana,Botswana,AF,Gaborone,-24.655,25.909,-26.85,-17.79,19.98,29.36,ZW ZA NA,2254126,BC,botswana,botswana,219522
+BY,BLR,112,BO,Belarus,Belarus,EU,Minsk,53.9,27.567,51.26,56.15,23.18,32.71,PL LT UA RU LV,9485386,BO,belarus,belarus,201904
+BZ,BLZ,084,BH,Belize,Belize,NA,Belmopan,17.254,-88.764,15.89,18.48,-89.24,-87.79,GT MX,383071,BH,belize,belize,220284
+CA,CAN,124,CA,Canada,Canada,NA,Ottawa,45.411,-75.698,41.68,83.12,-141.0,-52.65,US,37058856,CA,canada,,204874
+CC,CCK,166,CK,Cocos Islands,,AS,West Island,-12.157,96.823,,,,,,628,,,,
+CD,COD,180,CG,Democratic Republic of the Congo,Dem. Rep. Congo,AF,Kinshasa,-4.328,15.314,-13.45,5.31,12.21,31.28,TZ CF SS RW ZM BI UG CG AO,84068091,CG,democratic-republic-of-the-congo,congo-kinshasa,203202
+CF,CAF,140,CT,Central African Republic,Central African Rep.,AF,Bangui,4.361,18.555,2.27,11.0,14.43,27.4,TD SD CD SS CM CG,4666377,CT,central-african-republic,central-african-republic,226450
+CG,COG,178,CF,Republic of the Congo,Congo,AF,Brazzaville,-4.266,15.283,-5.0,3.69,11.13,18.62,CF GA CD CM AO,5244363,CF,congo,congo-brazzaville,208542
+CH,CHE,756,SZ,Switzerland,Switzerland,EU,Bern,46.948,7.447,45.83,47.78,5.97,10.46,DE IT LI FR AT,8516543,SR,switzerland,switzerland,206208
+CI,CIV,384,IV,Ivory Coast,Côte d'Ivoire,AF,Yamoussoukro,6.821,-5.277,4.35,10.72,-8.6,-2.51,LR GH GN BF ML,25069229,IV,cote-d-ivoire,cote-d-ivoire-ivory-coast,209460
+CK,COK,184,CW,Cook Islands,Cook Is.,OC,Avarua,-21.207,-159.775,-21.25,-21.19,-159.84,-159.74,,21388,,cook-islands-tokelau-and-niue,cook-islands,226552
+CL,CHL,152,CI,Chile,Chile,SA,Santiago,-33.457,-70.648,-55.89,-17.51,-78.99,-66.44,PE BO AR,18729160,CI,chile,chile,201230
+CM,CMR,120,CM,Cameroon,Cameroon,AF,Yaounde,3.867,11.517,1.68,13.08,8.53,16.18,TD CF GA GQ CG NG,25216237,CM,cameroon,cameroon,208874
+CN,CHN,156,CH,China,China,AS,Beijing,39.907,116.397,18.22,53.56,73.61,134.75,LA BT TJ KZ MN AF NP MM KG PK KP RU VN IN,1411778724,CH,china,china,200466
+CO,COL,170,CO,Colombia,Colombia,SA,Bogota,4.61,-74.082,-4.24,12.43,-79.03,-66.88,EC PE PA BR VE,49648685,CO,colombia,colombia,201516
+CR,CRI,188,CS,Costa Rica,Costa Rica,NA,San Jose,9.934,-84.085,8.07,11.19,-85.91,-82.57,PA NI,4999441,CS,costa-rica,costa-rica,224816
+CU,CUB,192,CU,Cuba,Cuba,NA,Havana,23.133,-82.383,19.86,23.19,-84.89,-74.14,US,11338138,CU,cuba,cuba,212208
+CV,CPV,132,CV,Cabo Verde,Cabo Verde,AF,Praia,14.932,-23.513,14.82,17.19,-25.34,-22.68,,543767,CV,cape-verde,cabo-verde,208824
+CW,CUW,531,UC,Curacao,Curaçao,NA,Willemstad,12.122,-68.886,12.05,12.38,-69.16,-68.75,,159849,UC,curacao,curacao,
+CX,CXR,162,KT,Christmas Island,,OC,Flying Fish Cove,-10.422,105.679,,,,,,1500,,,,
+CY,CYP,196,CY,Cyprus,Cyprus,EU,Nicosia,35.173,33.354,34.57,35.18,32.3,34.05,,1189265,CY,cyprus,cyprus,210258
+CZ,CZE,203,EZ,Czechia,Czechia,EU,Prague,50.088,14.421,48.58,51.04,12.09,18.83,PL DE SK AT,10625695,EZ,czechia,czechia,210456
+DE,DEU,276,GM,Germany,Germany,EU,Berlin,52.524,13.411,47.28,55.06,5.86,15.02,CH PL NL DK BE CZ LU FR AT,82927922,GM,germany,germany,
+DJ,DJI,262,DJ,Djibouti,Djibouti,AF,Djibouti,11.589,43.145,10.94,12.71,41.77,43.41,ER ET SO,958920,DJ,djibouti,djibouti,212168
+DK,DNK,208,DA,Denmark,Denmark,EU,Copenhagen,55.676,12.566,54.63,57.74,8.12,15.14,DE,5797446,DA,denmark,denmark,211724
+DM,DMA,212,DO,Dominica,Dominica,NA,Roseau,15.302,-61.388,15.23,15.63,-61.48,-61.25,,71625,DO,dominica,dominica,220300
+DO,DOM,214,DR,Dominican Republic,Dominican Rep.,NA,Santo Domingo,18.472,-69.892,17.63,19.91,-72.0,-68.34,HT,10627165,DR,dominican-republic,dominican-republic,206146
+DZ,DZA,012,AG,Algeria,Algeria,AF,Algiers,36.732,3.087,18.99,37.09,-8.69,11.97,NE EH LY MR TN MA ML,42228429,AG,algeria,algeria,219044
+EC,ECU,218,EC,Ecuador,Ecuador,SA,Quito,-0.23,-78.525,-4.99,1.46,-80.96,-75.25,PE CO,17084357,EC,ecuador,ecuador,223232
+EE,EST,233,EN,Estonia,Estonia,EU,Tallinn,59.437,24.754,57.52,59.64,21.85,28.15,RU LV,1320884,EN,estonia,estonia,200754
+EG,EGY,818,EG,Egypt,Egypt,AF,Cairo,30.063,31.25,21.99,31.65,24.7,36.87,LY SD IL PS,98423595,EG,egypt,egypt,212622
+EH,ESH,732,WI,Western Sahara,W. Sahara,AF,El-Aaiun,27.142,-13.188,20.81,27.66,-17.1,-8.68,DZ MR MA,273008,,western-sahara,,
+ER,ERI,232,ER,Eritrea,Eritrea,AF,Asmara,15.338,38.932,12.38,18.0,36.43,43.12,ET SD DJ,6209262,ER,eritrea,eritrea,226176
+ES,ESP,724,SP,Spain,Spain,EU,Madrid,40.416,-3.703,27.65,43.77,-18.16,4.32,AD PT GI FR MA,46723749,SP,spain,spain,210534
+ET,ETH,231,ET,Ethiopia,Ethiopia,AF,Addis Ababa,9.025,38.747,3.46,14.85,33.0,47.98,ER KE SD SS SO DJ,109224559,ET,ethiopia,ethiopia,209504
+FI,FIN,246,FI,Finland,Finland,EU,Helsinki,60.17,24.935,59.82,70.06,20.62,31.54,NO RU SE,5518050,FI,finland,finland,211624
+FJ,FJI,242,FJ,Fiji,Fiji,OC,Suva,-18.137,178.425,-21.71,-12.48,174.59,180.0,,883483,FJ,fiji,fiji,226626
+FK,FLK,238,FK,Falkland Islands,Falkland Is.,SA,Stanley,-51.694,-57.857,-52.31,-51.27,-61.14,-57.79,,2638,,falkland-islands,falkland-islands,
+FM,FSM,583,FM,Micronesia,Micronesia,OC,Palikir,6.925,158.161,5.28,7.47,151.57,162.99,,112640,FM,federated-states-of-micronesia,micronesia-fsm,220678
+FO,FRO,234,FO,Faroe Islands,Faeroe Is.,EU,Torshavn,62.01,-6.772,61.41,62.36,-7.42,-6.41,,48497,,,,
+FR,FRA,250,FR,France,France,EU,Paris,48.853,2.349,41.39,51.1,-4.76,9.56,CH DE BE LU IT AD MC ES,66987244,FR,france,france,209524
+GA,GAB,266,GB,Gabon,Gabon,AF,Libreville,0.392,9.454,-3.92,2.3,8.7,14.48,CM GQ CG,2119275,GB,gabon,gabon,226324
+GB,GBR,826,UK,United Kingdom,United Kingdom,EU,London,51.509,-0.126,50.02,60.83,-8.15,1.75,IE,66488991,UK,,united-kingdom,206408
+GD,GRD,308,GJ,Grenada,Grenada,NA,St. George's,12.053,-61.752,12.01,12.24,-61.78,-61.61,,111454,GJ,grenada,grenada,220316
+GE,GEO,268,GG,Georgia,Georgia,AS,Tbilisi,41.691,44.834,41.07,43.57,39.98,46.67,AM AZ TR RU,3704500,GG,georgia,georgia,201918
+GF,GUF,254,FG,French Guiana,,SA,Cayenne,4.938,-52.335,,,,,SR BR,195506,A2,french-guiana,french-guiana,
+GG,GGY,831,GK,Guernsey,Guernsey,EU,St Peter Port,49.46,-2.535,49.43,49.51,-2.65,-2.51,,65228,,,,
+GH,GHA,288,GH,Ghana,Ghana,AF,Accra,5.556,-0.197,4.76,11.17,-3.25,1.19,CI TG BF,29767108,GH,ghana,ghana,203372
+GI,GIB,292,GI,Gibraltar,,EU,Gibraltar,36.145,-5.353,,,,,ES,33718,,gibraltar,gibraltar,
+GL,GRL,304,GL,Greenland,Greenland,NA,Nuuk,64.183,-51.722,59.81,83.6,-72.82,-11.42,,56025,GL,,greenland,
+GM,GMB,270,GA,Gambia,Gambia,AF,Banjul,13.453,-16.578,13.06,13.81,-16.82,-13.83,SN,2280102,GA,the-gambia,gambia-the,213624
+GN,GIN,324,GV,Guinea,Guinea,AF,Conakry,9.538,-13.677,7.22,12.67,-15.05,-7.68,LR SN SL CI GW ML,12414318,GV,guinea,guinea,206098
+GP,GLP,312,GP,Guadeloupe,,NA,Basse-Terre,15.997,-61.732,,,,,,443000,GP A3,guadeloupe,guadeloupe,
+GQ,GNQ,226,EK,Equatorial Guinea,Eq. Guinea,AF,Ciudad de la Paz,1.593,10.824,0.96,3.76,8.43,11.33,GA CM,1308974,EK,equatorial-guinea,equatorial-guinea,226768
+GR,GRC,300,GR,Greece,Greece,EU,Athens,37.984,23.728,34.93,41.74,19.65,28.23,AL MK TR BG,10727668,GR,greece,greece,211534
+GS,SGS,239,SX,South Georgia and the South Sandwich Islands,S. Geo. and the Is.,AN,Grytviken,-54.281,-36.509,-54.87,-53.98,-38.02,-35.8,,30,,south-georgia-and-south-sandwich-islands,,
+GT,GTM,320,GT,Guatemala,Guatemala,NA,Guatemala City,14.641,-90.513,13.74,17.82,-92.23,-88.23,MX HN BZ SV,17247807,GT,guatemala,guatemala,221882
+GU,GUM,316,GQ,Guam,Guam,OC,Hagatna,13.476,144.749,13.26,13.62,144.65,144.94,,165768,,,guam,
+GW,GNB,624,PU,Guinea-Bissau,Guinea-Bissau,AF,Bissau,11.864,-15.598,10.94,12.68,-16.71,-13.67,SN GN,1874309,GW,guinea-bissau,guinea-bissau,220332
+GY,GUY,328,GY,Guyana,Guyana,SA,Georgetown,6.804,-58.155,1.2,8.55,-61.39,-56.48,SR BR VE,779004,GY,guyana,guyana,220348
+HK,HKG,344,HK,Hong Kong,Hong Kong,AS,Hong Kong,22.278,114.175,22.2,22.57,113.84,114.34,,7396076,HK,hong-kong,hong-kong,200854
+HM,HMD,334,HM,Heard Island and McDonald Islands,Heard I. and McDonald Is.,AN,,,,-53.19,-52.97,73.25,73.84,,0,,,,
+HN,HND,340,HO,Honduras,Honduras,NA,Tegucigalpa,14.082,-87.207,12.98,16.51,-89.36,-83.16,GT NI SV,9587522,HO,honduras,honduras,221078
+HR,HRV,191,HR,Croatia,Croatia,EU,Zagreb,45.814,15.978,42.43,46.53,13.52,19.4,HU SI BA ME RS,3871833,HR,croatia,croatia,210072
+HT,HTI,332,HA,Haiti,Haiti,NA,Port-au-Prince,18.543,-72.339,18.04,20.09,-74.48,-71.65,DO,11123176,HA,haiti,haiti,205048
+HU,HUN,348,HU,Hungary,Hungary,EU,Budapest,47.498,19.04,45.75,48.55,16.09,22.88,SK SI RO UA HR AT RS,9768785,HU,hungary,hungary,210332
+ID,IDN,360,ID,Indonesia,Indonesia,AS,Jakarta,-6.215,106.845,-10.91,5.91,95.21,140.98,PG TL MY,267663435,ID,indonesia,indonesia,212396
+IE,IRL,372,EI,Ireland,Ireland,EU,Dublin,53.333,-6.249,51.47,55.37,-10.39,-6.03,GB,4853506,EI,ireland,ireland,211460
+IL,ISR,376,IS,Israel,Israel,AS,Jerusalem,31.769,35.216,29.48,33.43,34.25,35.91,SY JO LB EG PS,8883800,IS,israel,israel-and-palestine,203814
+IM,IMN,833,IM,Isle of Man,Isle of Man,EU,Douglas,54.15,-4.483,54.06,54.41,-4.79,-4.34,,84077,,,,
+IN,IND,356,IN,India,India,AS,New Delhi,28.652,77.231,6.75,35.5,68.16,97.34,CN NP MM BT PK BD,1352617328,IN,india,india,205998
+IO,IOT,086,IO,British Indian Ocean Territory,Br. Indian Ocean Ter.,AS,Diego Garcia,,,-7.43,-7.22,72.35,72.5,,4000,,british-indian-ocean-territory,,
+IQ,IRQ,368,IZ,Iraq,Iraq,AS,Baghdad,33.341,44.401,29.06,37.37,38.77,48.54,SY SA IR JO TR KW,38433600,IZ,iraq,iraq,202738
+IR,IRN,364,IR,Iran,Iran,AS,Tehran,35.694,51.422,25.1,39.77,44.02,63.3,TM AF IQ AM PK AZ TR,81800269,IR,iran,iran,202396
+IS,ISL,352,IC,Iceland,Iceland,EU,Reykjavik,64.135,-21.895,63.41,66.53,-24.47,-13.56,,353574,IC,iceland,iceland,223400
+IT,ITA,380,IT,Italy,Italy,EU,Rome,41.892,12.511,36.69,47.08,6.63,18.48,CH VA SI SM FR AT,60431283,IT,italy,italy,211322
+JE,JEY,832,JE,Jersey,Jersey,EU,Saint Helier,49.188,-2.105,49.17,49.27,-2.24,-2.01,,90812,,,,
+JM,JAM,388,JM,Jamaica,Jamaica,NA,Kingston,17.997,-76.794,17.71,18.52,-78.34,-76.21,,2934855,JM,jamaica,jamaica,226490
+JO,JOR,400,JO,Jordan,Jordan,AS,Amman,31.955,35.945,29.19,33.37,34.95,39.29,SY SA IQ IL PS,9956011,JO,jordan,jordan,218008
+JP,JPN,392,JA,Japan,Japan,AS,Tokyo,35.69,139.692,24.27,45.51,123.68,145.83,,126529100,JA,japan,japan,213032
+KE,KEN,404,KE,Kenya,Kenya,AF,Nairobi,-1.283,36.817,-4.69,5.49,33.9,41.88,ET TZ SS SO UG,51393010,KE,kenya,kenya,208058
+KG,KGZ,417,KG,Kyrgyzstan,Kyrgyzstan,AS,Bishkek,42.87,74.59,39.21,43.24,69.23,80.25,CN TJ UZ KZ,6315800,KG,kyrgyzstan,kyrgyzstan,206738
+KH,KHM,116,CB,Cambodia,Cambodia,AS,Phnom Penh,11.562,104.916,10.41,14.7,102.32,107.61,LA TH VN,16249798,CB,cambodia,cambodia,220008
+KI,KIR,296,KR,Kiribati,Kiribati,OC,Tarawa,1.328,172.977,-11.46,3.92,-159.41,-151.78,,115847,KR,kiribati,kiribati,220364
+KM,COM,174,CN,Comoros,Comoros,AF,Moroni,-11.702,43.255,-12.37,-11.37,43.23,44.53,,832322,CN,comoros,comoros,226660
+KN,KNA,659,SC,Saint Kitts and Nevis,St. Kitts and Nevis,NA,Basseterre,17.296,-62.725,17.1,17.4,-62.84,-62.53,,52441,SC,st-kitts-and-nevis,saint-kitts-and-nevis,226596
+KP,PRK,408,KN,North Korea,North Korea,AS,Pyongyang,39.034,125.754,37.72,43.0,124.35,130.69,CN KR RU,25549819,KN,north-korea,north-korea,216104
+KR,KOR,410,KS,South Korea,South Korea,AS,Seoul,37.566,126.978,33.2,38.62,126.01,130.94,KP,51635256,KS,south-korea,south-korea,216132
+KW,KWT,414,KU,Kuwait,Kuwait,AS,Kuwait City,29.367,47.974,28.53,30.1,46.53,48.44,SA IQ,4137309,KU,kuwait,kuwait,204130
+KY,CYM,136,CJ,Cayman Islands,Cayman Is.,NA,George Town,19.287,-81.374,19.27,19.77,-81.42,-79.74,,64174,CJ,cayman-islands,cayman-islands,
+KZ,KAZ,398,KZ,Kazakhstan,Kazakhstan,AS,Nur-Sultan,51.18,71.446,40.61,55.39,46.61,87.32,TM CN KG UZ RU,18276499,KZ,kazakhstan,kazakhstan,206342
+LA,LAO,418,LA,Laos,Laos,AS,Vientiane,17.967,102.6,13.92,22.5,100.12,107.65,CN MM KH TH VN,7061507,LA,laos,laos,201048
+LB,LBN,422,LE,Lebanon,Lebanon,AS,Beirut,33.893,35.502,33.07,34.68,35.11,36.59,SY IL,6848925,LE,lebanon,lebanon,204048
+LC,LCA,662,ST,Saint Lucia,Saint Lucia,NA,Castries,13.996,-61.006,13.72,14.09,-61.07,-60.89,,181889,ST,st-lucia,saint-lucia,226750
+LI,LIE,438,LS,Liechtenstein,Liechtenstein,EU,Vaduz,47.142,9.522,47.06,47.27,9.48,9.61,CH AT,37910,LS,liechtenstein,liechtenstein,222960
+LK,LKA,144,CE,Sri Lanka,Sri Lanka,AS,Colombo,6.935,79.849,5.95,9.81,79.71,81.88,,21670000,CE,sri-lanka,sri-lanka,212254
+LR,LBR,430,LI,Liberia,Liberia,AF,Monrovia,6.301,-10.797,4.35,8.54,-11.51,-7.4,SL CI GN,4818977,LI,liberia,liberia,222378
+LS,LSO,426,LT,Lesotho,Lesotho,AF,Maseru,-29.317,27.483,-30.64,-28.58,27.05,29.39,ZA,2108132,LT,lesotho,lesotho,226974
+LT,LTU,440,LH,Lithuania,Lithuania,EU,Vilnius,54.689,25.28,53.89,56.41,20.9,26.78,PL BY RU LV,2789533,LH,lithuania,lithuania,200620
+LU,LUX,442,LU,Luxembourg,Luxembourg,EU,Luxembourg,49.61,6.133,49.45,50.17,5.73,6.49,DE BE FR,607728,LU,luxembourg,luxembourg,211256
+LV,LVA,428,LG,Latvia,Latvia,EU,Riga,56.946,24.106,55.67,58.06,21.02,28.2,LT EE BY RU,1926542,LG,latvia,latvia,200674
+LY,LBY,434,LY,Libya,Libya,AF,Tripoli,32.887,13.187,19.5,33.18,9.31,25.15,TD NE DZ SD TN EG,6678567,LY,libya,libya,219624
+MA,MAR,504,MO,Morocco,Morocco,AF,Rabat,34.013,-6.833,21.42,35.93,-17.0,-1.06,DZ EH ES,36029138,MO,morocco,morocco,224080
+MC,MCO,492,MN,Monaco,Monaco,EU,Monaco,43.737,7.421,43.73,43.77,7.38,7.44,FR,38682,,monaco,monaco,226868
+MD,MDA,498,MD,Moldova,Moldova,EU,Chisinau,47.009,28.859,45.45,48.48,26.62,30.13,RO UA,3545883,MD,moldova,moldova,201932
+ME,MNE,499,MJ,Montenegro,Montenegro,EU,Podgorica,42.441,19.263,41.87,43.54,18.44,20.35,AL HR BA RS XK,622345,MJ,montenegro,montenegro,216330
+MF,MAF,663,RN,Saint Martin,St-Martin,NA,Marigot,18.068,-63.083,18.07,18.12,-63.12,-63.01,SX,37264,MF A3,st-martin-and-st-barthelemy,saint-martin,
+MG,MDG,450,MA,Madagascar,Madagascar,AF,Antananarivo,-18.914,47.536,-25.57,-12.08,43.26,50.48,,26262368,MA,madagascar,madagascar,207960
+MH,MHL,584,RM,Marshall Islands,Marshall Is.,OC,Majuro,7.09,171.38,5.8,11.17,166.85,171.76,,58413,RM,marshall-islands,marshall-islands,220400
+MK,MKD,807,MK,North Macedonia,Macedonia,EU,Skopje,41.996,21.431,40.85,42.36,20.45,23.01,AL GR BG RS XK,2082958,MK,north-macedonia,north-macedonia,207612
+ML,MLI,466,ML,Mali,Mali,AF,Bamako,12.609,-7.975,10.14,25.0,-12.28,4.24,SN NE DZ CI GN MR BF,19077690,ML,mali,mali,208258
+MM,MMR,104,BM,Myanmar,Myanmar,AS,Nay Pyi Taw,19.745,96.13,9.88,28.52,92.18,101.15,CN LA TH BD IN,53708395,BM,myanmar,myanmar,212100
+MN,MNG,496,MG,Mongolia,Mongolia,AS,Ulaanbaatar,47.908,106.883,41.6,52.12,87.74,119.9,CN RU,3170208,MG,mongolia,mongolia,222842
+MO,MAC,446,MC,Macao,Macao,AS,Macao,22.201,113.546,22.2,22.25,113.48,113.55,,631636,MC,macao,macao,200872
+MP,MNP,580,CQ,Northern Mariana Islands,N. Mariana Is.,OC,Saipan,15.212,145.755,14.11,18.81,145.15,145.84,,56882,,,northern-marianas,
+MQ,MTQ,474,MB,Martinique,,NA,Fort-de-France,14.604,-61.074,,,,,,432900,MQ A3,martinique,martinique,
+MR,MRT,478,MR,Mauritania,Mauritania,AF,Nouakchott,18.086,-15.979,14.74,27.29,-17.06,-4.82,SN DZ EH ML,4403319,MR,mauritania,mauritania,219190
+MS,MSR,500,MH,Montserrat,Montserrat,NA,Plymouth,16.706,-62.213,16.68,16.81,-62.22,-62.15,,9341,MH,montserrat,montserrat,
+MT,MLT,470,MT,Malta,Malta,EU,Valletta,35.9,14.515,35.82,36.08,14.18,14.57,,483530,MT,malta,malta,211188
+MU,MUS,480,MP,Mauritius,Mauritius,AF,Port Louis,-20.162,57.499,-20.51,-19.99,57.32,57.79,,1265303,MP,mauritius,mauritius,206994
+MV,MDV,462,MV,Maldives,Maldives,AS,Male,4.175,73.509,3.23,4.25,73.38,73.53,,515696,MV,maldives,maldives,220382
+MW,MWI,454,MI,Malawi,Malawi,AF,Lilongwe,-13.967,33.787,-17.13,-9.39,32.67,35.89,TZ MZ ZM,17563749,MI,malawi,malawi,208508
+MX,MEX,484,MX,Mexico,Mexico,NA,Mexico City,19.428,-99.128,14.54,32.72,-118.4,-86.7,GT US BZ,126190788,MX,mexico,mexico,213648
+MY,MYS,458,MY,Malaysia,Malaysia,AS,Kuala Lumpur,3.141,101.687,0.86,7.35,99.65,119.27,BN TH ID,31528585,MY,malaysia,malaysia,223616
+MZ,MOZ,508,MZ,Mozambique,Mozambique,AF,Maputo,-25.966,32.583,-26.86,-10.46,30.22,40.84,ZW TZ SZ ZA ZM MW,29495962,MZ,mozambique,mozambique,221782
+NA,NAM,516,WA,Namibia,Namibia,AF,Windhoek,-22.559,17.083,-28.94,-16.97,11.72,25.26,ZA BW ZM AO,2448255,WA,namibia,namibia,208314
+NC,NCL,540,NC,New Caledonia,New Caledonia,OC,Noumea,-22.274,166.449,-22.66,-19.11,159.93,168.14,,284060,NC,new-caledonia,new-caledonia,
+NE,NER,562,NG,Niger,Niger,AF,Niamey,13.514,2.11,11.7,23.52,0.16,15.96,TD BJ DZ LY BF NG ML,22442948,NG,niger,niger,226384
+NF,NFK,574,NF,Norfolk Island,Norfolk Island,OC,Kingston,-29.055,167.966,-29.1,-29.01,167.91,167.99,,1828,,,,
+NG,NGA,566,NI,Nigeria,Nigeria,AF,Abuja,9.058,7.495,4.28,13.87,2.69,14.63,TD NE BJ CM,195874740,NI,nigeria,nigeria,205788
+NI,NIC,558,NU,Nicaragua,Nicaragua,NA,Managua,12.133,-86.25,10.74,15.01,-87.67,-83.16,CR HN,6465513,NU,nicaragua,nicaragua,223316
+NL,NLD,528,NL,The Netherlands,Netherlands,EU,Amsterdam,52.374,4.89,50.75,53.63,3.35,7.2,DE BE,17231017,NL,netherlands,netherlands,211084
+NO,NOR,578,NO,Norway,Norway,EU,Oslo,59.913,10.746,58.02,80.48,4.8,33.63,FI RU SE,5314336,NO,norway,norway,205878
+NP,NPL,524,NP,Nepal,Nepal,AS,Kathmandu,27.702,85.321,26.36,30.39,80.05,88.16,CN IN,28087871,NP,nepal,nepal,221216
+NR,NRU,520,NR,Nauru,Nauru,OC,Yaren,-0.551,166.925,-0.55,-0.49,166.91,166.96,,12704,NR,naoero,nauru,220416
+NU,NIU,570,NE,Niue,Niue,OC,Alofi,-19.053,-169.92,-19.14,-18.97,-169.95,-169.79,,2166,,cook-islands-tokelau-and-niue,niue,2753126
+NZ,NZL,554,NZ,New Zealand,New Zealand,OC,Wellington,-41.287,174.776,-52.57,-34.43,165.89,178.53,,4885500,NZ,new-zealand,new-zealand,220146
+OM,OMN,512,MU,Oman,Oman,AS,Muscat,23.584,58.408,16.65,26.36,51.98,59.84,SA YE AE,4829483,MU,oman,oman,204160
+PA,PAN,591,PM,Panama,Panama,NA,Panama City,8.994,-79.52,7.22,9.6,-83.03,-77.2,CR CO,4176873,PM,panama,panama,206378
+PE,PER,604,PE,Peru,Peru,SA,Lima,-12.043,-77.028,-18.35,-0.04,-81.34,-68.69,EC CL BO BR CO,31989256,PE,peru,peru,211938
+PF,PYF,258,FP,French Polynesia,Fr. Polynesia,OC,Papeete,-17.535,-149.568,-20.88,-8.78,-151.51,-136.3,,277679,FP,french-polynesia,french-polynesia,
+PG,PNG,598,PP,Papua New Guinea,Papua New Guinea,OC,Port Moresby,-9.477,147.151,-11.63,-1.35,140.86,155.96,ID,8606316,PP,papua-new-guinea,papua-new-guinea,220698
+PH,PHL,608,RP,Philippines,Philippines,AS,Manila,14.604,120.982,5.06,20.84,116.97,126.59,,106651922,RP,philippines,philippines,212492
+PK,PAK,586,PK,Pakistan,Pakistan,AS,Islamabad,33.721,73.043,23.75,37.04,60.84,77.05,CN AF IR IN,212215030,PK,pakistan,pakistan,204974
+PL,POL,616,PL,Poland,Poland,EU,Warsaw,52.23,21.012,49.02,54.84,14.13,24.1,DE LT SK CZ BY UA RU,37978548,PL,poland,poland,199124
+PM,SPM,666,SB,Saint Pierre and Miquelon,St. Pierre and Miquelon,NA,Saint-Pierre,46.779,-56.177,46.75,47.1,-56.39,-56.14,,7012,,st-pierre-and-miquelon,saint-pierre-et-miquelon,
+PN,PCN,612,PC,Pitcairn,Pitcairn Is.,OC,Adamstown,-25.066,-130.101,-24.41,-24.32,-128.35,-128.29,,46,,pitcairn-island,,
+PR,PRI,630,RQ,Puerto Rico,Puerto Rico,NA,San Juan,18.466,-66.106,17.95,18.52,-67.94,-65.3,,3195153,,,puerto-rico,
+PS,PSE,275,WE,Palestine,Palestine,AS,East Jerusalem,31.783,35.234,31.21,32.54,34.2,35.57,JO IL EG,4569087,IS,palestine,,203674
+PT,PRT,620,PO,Portugal,Portugal,EU,Lisbon,38.725,-9.15,32.65,42.14,-31.28,-6.21,ES,10281762,PO,portugal,portugal,210900
+PW,PLW,585,PS,Palau,Palau,OC,Melekeok,,,3.02,7.71,131.14,134.66,,17907,PS,palau,palau,220958
+PY,PRY,600,PA,Paraguay,Paraguay,SA,Asuncion,-25.286,-57.647,-27.55,-19.29,-62.65,-54.24,BO BR AR,6956071,PA,paraguay,paraguay,224964
+QA,QAT,634,QA,Qatar,Qatar,AS,Doha,25.285,51.531,24.57,26.15,50.76,51.61,SA,2781677,QA,qatar,qatar,202280
+RE,REU,638,RE,Reunion,,AF,Saint-Denis,-20.882,55.45,,,,,,776948,,reunion,reunion,
+RO,ROU,642,RO,Romania,Romania,EU,Bucharest,44.432,26.106,43.67,48.26,20.24,29.71,MD HU UA BG RS,19473936,RO,romania,romania,210822
+RS,SRB,688,RI,Serbia,Serbia,EU,Belgrade,44.804,20.465,42.24,46.17,18.84,22.98,AL HU MK RO HR BA BG ME XK,6982084,RI,serbia,serbia,207502
+RU,RUS,643,RS,Russia,Russia,EU,Moscow,55.752,37.618,41.2,81.85,19.6,180.0,GE CN BY UA KZ LV PL EE LT FI MN NO AZ KP,144478050,RS,russia,russia,201536
+RW,RWA,646,RW,Rwanda,Rwanda,AF,Kigali,-1.95,30.059,-2.81,-1.06,28.86,30.88,TZ CD BI UG,12301939,RW,rwanda,rwanda,212026
+SA,SAU,682,SA,Saudi Arabia,Saudi Arabia,AS,Riyadh,24.688,46.722,16.37,32.13,34.62,55.64,QA OM IQ YE JO AE KW,33699947,SA,saudi-arabia,saudi-arabia,202298
+SB,SLB,090,BP,Solomon Islands,Solomon Is.,OC,Honiara,-9.433,159.95,-11.83,-6.61,155.68,166.93,,652858,BP,solomon-islands,solomon-islands,220650
+SC,SYC,690,SE,Seychelles,Seychelles,AF,Victoria,-4.62,55.455,-4.79,-4.56,55.38,55.54,,96762,SE,seychelles,seychelles,226912
+SD,SDN,729,SU,Sudan,Sudan,AF,Khartoum,15.552,32.532,8.67,22.2,21.83,38.61,SS TD EG ET ER LY CF,41801533,SU,sudan,sudan,203266
+SE,SWE,752,SW,Sweden,Sweden,EU,Stockholm,59.329,18.069,55.35,69.04,11.15,24.15,NO FI,10183175,SW,sweden,sweden,210708
+SG,SGP,702,SN,Singapore,Singapore,AS,Singapore,1.29,103.85,1.27,1.45,103.65,104.0,,5638676,SN,singapore,singapore,225412
+SH,SHN,654,SH,Saint Helena,Saint Helena,AF,Jamestown,-15.925,-5.718,-16.0,-15.91,-5.78,-5.66,,7460,,st-helena-ascension-and-tristan-da-cunha,,
+SI,SVN,705,SI,Slovenia,Slovenia,EU,Ljubljana,46.051,14.505,45.43,46.86,13.38,16.52,HU IT HR AT,2067372,SI,slovenia,slovenia,210644
+SJ,SJM,744,SV,Svalbard and Jan Mayen,,EU,Longyearbyen,78.223,15.647,,,,,,2550,,,,
+SK,SVK,703,LO,Slovakia,Slovakia,EU,Bratislava,48.148,17.107,47.76,49.6,16.86,22.54,PL HU CZ UA AT,5447011,LO,slovakia,slovakia,206360
+SL,SLE,694,SL,Sierra Leone,Sierra Leone,AF,Freetown,8.487,-13.236,6.91,10.0,-13.29,-10.28,LR GN,7650154,SL,sierra-leone,sierra-leone,203500
+SM,SMR,674,SM,San Marino,San Marino,EU,San Marino,43.937,12.446,43.89,43.99,12.4,12.52,IT,33785,,san-marino,san-marino,227014
+SN,SEN,686,SG,Senegal,Senegal,AF,Dakar,14.694,-17.444,12.33,16.68,-17.53,-11.38,GN MR GW GM ML,15854360,SG,senegal,senegal,208190
+SO,SOM,706,SO,Somalia,Somalia,AF,Mogadishu,2.037,45.344,-1.7,11.98,40.96,51.39,ET KE DJ,15008154,SO,somalia,somalia,203132
+SR,SUR,740,NS,Suriname,Suriname,SA,Paramaribo,5.866,-55.167,1.84,5.99,-58.06,-53.99,GY BR GF,575991,NS,suriname,suriname,220450
+SS,SSD,728,OD,South Sudan,S. Sudan,AF,Juba,4.852,31.582,3.49,12.22,24.15,35.27,CD CF ET KE SD UG,8260490,OD,south-sudan,south-sudan,244250
+ST,STP,678,TP,Sao Tome and Principe,São Tomé and Principe,AF,Sao Tome,0.338,6.73,0.05,1.7,6.47,7.45,,197700,TP,sao-tome-and-principe,sao-tome-and-principe,220434
+SV,SLV,222,ES,El Salvador,El Salvador,NA,San Salvador,13.689,-89.187,13.16,14.43,-90.11,-87.72,GT HN,6420744,ES,el-salvador,el-salvador,221864
+SX,SXM,534,NN,Sint Maarten,Sint Maarten,NA,Philipsburg,18.026,-63.046,18.02,18.07,-63.12,-63.01,MF,40654,NN,sint-maarten,sint-maarten,
+SY,SYR,760,SY,Syria,Syria,AS,Damascus,33.51,36.291,32.32,37.3,35.76,42.36,IQ JO IL TR LB,16906283,SY,syria,syria,204278
+SZ,SWZ,748,WZ,Eswatini,eSwatini,AF,Mbabane,-26.317,31.133,-27.31,-25.74,30.79,32.11,ZA MZ,1136191,WZ,eswatini,eswatini,226240
+TC,TCA,796,TK,Turks and Caicos Islands,Turks and Caicos Is.,NA,Cockburn Town,21.461,-71.142,21.75,21.95,-72.34,-71.64,,37665,TK,turks-and-caicos-islands,turks-and-caicos-islands,
+TD,TCD,148,CD,Chad,Chad,AF,N'Djamena,12.107,15.044,7.48,23.45,13.45,23.98,NE LY CF SD CM NG,15477751,CD,chad,chad,225774
+TF,ATF,260,FS,French Southern Territories,Fr. S. Antarctic Lands,AN,Port-aux-Francais,-49.349,70.219,-49.71,-48.66,68.77,70.56,,140,,,,
+TG,TGO,768,TO,Togo,Togo,AF,Lome,6.129,1.222,6.09,11.12,-0.09,1.78,BJ GH BF,7889094,TO,togo,togo,213850
+TH,THA,764,TH,Thailand,Thailand,AS,Bangkok,13.754,100.501,5.64,20.42,97.38,105.64,LA MM KH MY,69428524,TH,thailand,thailand,201558
+TJ,TJK,762,TI,Tajikistan,Tajikistan,AS,Dushanbe,38.536,68.779,36.68,41.03,67.35,75.12,CN AF KG UZ,9100837,TI,tajikistan,tajikistan,206756
+TK,TKL,772,TL,Tokelau,,OC,,,,,,,,,1466,,cook-islands-tokelau-and-niue,tokelau,
+TL,TLS,626,TT,Timor Leste,Timor-Leste,OC,Dili,-8.559,125.574,-9.51,-8.14,124.04,127.3,ID,1267972,TT,timor-leste,timor-leste-east-timor,221388
+TM,TKM,795,TX,Turkmenistan,Turkmenistan,AS,Ashgabat,37.95,58.383,35.17,42.78,52.49,66.63,AF IR UZ KZ,5850908,TX,turkmenistan,turkmenistan,206774
+TN,TUN,788,TS,Tunisia,Tunisia,AF,Tunis,36.819,10.166,30.23,37.34,7.5,11.54,DZ LY,11565204,TS,tunisia,tunisia,219024
+TO,TON,776,TN,Tonga,Tonga,OC,Nuku'alofa,-21.137,-175.201,-21.45,-18.57,-175.36,-173.92,,103197,TN TA,tonga,tonga,213790
+TR,TUR,792,TU,Turkey,Turkey,AS,Ankara,39.92,32.854,35.83,42.09,25.67,44.82,SY GE IQ IR GR AM AZ BG,82319724,TU,turkey,turkiye,201962
+TT,TTO,780,TD,Trinidad and Tobago,Trinidad and Tobago,NA,Port of Spain,10.667,-61.519,10.06,11.32,-61.9,-60.53,,1389858,TD,trinidad-and-tobago,trinidad-and-tobago,220466
+TV,TUV,798,TV,Tuvalu,,OC,Funafuti,-8.524,179.194,,,,,,11508,TV,tuvalu,tuvalu,220666
+TW,TWN,158,TW,Taiwan,Taiwan,AS,Taipei,25.053,121.526,21.92,25.28,118.29,121.93,,23451837,TW,taiwan,taiwan,200896
+TZ,TZA,834,TZ,Tanzania,Tanzania,AF,Dodoma,-6.172,35.739,-11.72,-0.99,29.32,40.46,MZ KE CD RW ZM BI UG MW,56318348,TZ,tanzania,tanzania,208662
+UA,UKR,804,UP,Ukraine,Ukraine,EU,Kyiv,50.455,30.524,45.23,52.35,22.13,40.13,PL MD HU SK BY RO RU,40000000,UP,ukraine,ukraine,201946
+UG,UGA,800,UG,Uganda,Uganda,AF,Kampala,0.316,32.582,-1.47,4.22,29.56,34.98,TZ KE SS CD RW,42723139,UG,uganda,uganda,208752
+UM,UMI,581,,United States Minor Outlying Islands,,OC,,,,,,,,,0,,,,
+US,USA,840,US,United States,United States of America,NA,Washington,38.895,-77.036,24.54,71.41,-178.19,-66.99,CA MX CU,327167434,,usa,united-states,201382
+UY,URY,858,UY,Uruguay,Uruguay,SA,Montevideo,-34.903,-56.188,-34.93,-30.1,-58.44,-53.12,BR AR,3449299,UY,uruguay,uruguay,201138
+UZ,UZB,860,UZ,Uzbekistan,Uzbekistan,AS,Tashkent,41.265,69.216,37.17,45.56,55.98,73.14,TM AF KG TJ KZ,32955400,UZ,uzbekistan,uzbekistan,206790
+VA,VAT,336,VT,Vatican,Vatican,EU,Vatican City,41.903,12.454,41.9,41.91,12.43,12.44,IT,921,,,,226808
+VC,VCT,670,VC,Saint Vincent and the Grenadines,St. Vin. and Gren.,NA,Kingstown,13.155,-61.227,12.69,13.36,-61.35,-61.12,,110211,VC,st-vincent-and-the-grenadines,saint-vincent-the-grenadines,226268
+VE,VEN,862,VE,Venezuela,Venezuela,SA,Caracas,10.488,-66.879,0.69,12.18,-73.37,-59.83,GY BR CO,28870195,VE,venezuela,venezuela,224982
+VG,VGB,092,VI,British Virgin Islands,British Virgin Is.,NA,Road Town,18.427,-64.621,18.4,18.75,-64.69,-64.27,,29802,VI,british-virgin-islands,british-virgin-islands,
+VI,VIR,850,VQ,U.S. Virgin Islands,U.S. Virgin Is.,NA,Charlotte Amalie,18.342,-64.931,17.7,18.38,-65.02,-64.58,,106977,,,virgin-islands-u-s,
+VN,VNM,704,VM,Vietnam,Vietnam,AS,Hanoi,21.024,105.841,8.58,23.34,102.13,109.45,CN LA KH,95540395,VM,vietnam,vietnam,217274
+VU,VUT,548,NH,Vanuatu,Vanuatu,OC,Port Vila,-17.736,168.314,-20.24,-13.71,166.53,169.89,,292680,NH,vanuatu,vanuatu,220498
+WF,WLF,876,WF,Wallis and Futuna,Wallis and Futuna Is.,OC,Mata Utu,-13.282,-176.175,-14.32,-13.22,-178.19,-176.13,,16025,,wallis-and-futuna,,
+WS,WSM,882,WS,Samoa,Samoa,OC,Apia,-13.833,-171.767,-14.05,-13.47,-172.78,-171.45,,196130,WS,samoa,samoa,213758
+XK,XKX,000,KV,Kosovo,Kosovo,EU,Pristina,42.673,21.167,41.85,43.26,20.03,21.75,RS AL MK ME,1845300,KV,kosovo,kosovo,207442
+YE,YEM,887,YM,Yemen,Yemen,AS,Sanaa,15.355,44.206,12.32,19.0,42.55,54.51,SA OM,28498687,YM,yemen,yemen,202260
+YT,MYT,175,MF,Mayotte,,AF,Mamoudzou,-12.782,45.229,,,,,,279471,,mayotte,mayotte,
+ZA,ZAF,710,SF,South Africa,South Africa,AF,Pretoria,-25.745,28.188,-34.79,-22.15,16.45,32.88,ZW SZ MZ BW NA LS,57779622,SF,south-africa,south-africa,208400
+ZM,ZMB,894,ZA,Zambia,Zambia,AF,Lusaka,-15.407,28.287,-18.04,-8.19,21.98,33.66,ZW TZ MZ CD NA MW AO,17351822,ZA,zambia,zambia,208606
+ZW,ZWE,716,ZI,Zimbabwe,Zimbabwe,AF,Harare,-17.828,31.053,-22.4,-15.64,25.22,33.01,ZA MZ BW ZM,16868409,ZI,zimbabwe,zimbabwe,208948
