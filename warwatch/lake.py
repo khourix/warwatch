@@ -2,12 +2,16 @@
 """Dated snapshots of public feeds that keep no history of their own, stored under GitHub, so a later study can read what was
 known on the day and not what the source says now (global monitoring plan, phase 0: collect before the build).
 
-    python3 warwatch/lake.py collect fast            # disaster alerts, quakes, internet outages (lake.yml, every 3 hours)
-    python3 warwatch/lake.py collect slow            # notices, travel advice, forecasts (lake.yml, daily at 06:07 UTC)
+    python3 warwatch/lake.py collect due             # every group whose last slot has passed with no try since (lake.yml)
+    python3 warwatch/lake.py collect fast            # disaster alerts, quakes, internet outages (slots every 3 hours, at :37)
+    python3 warwatch/lake.py collect slow            # notices, travel advice, forecasts (slot daily at 06:07 UTC)
     python3 warwatch/lake.py collect daily           # yesterday's whole-world grids: fires, news events, jamming, blocking (12:17)
     python3 warwatch/lake.py collect all --dry-run   # fetch every source, report, store nothing (lake.yml on a pull request)
     python3 warwatch/lake.py status                  # one line per source, from lake/health.json
     python3 warwatch/lake.py check                   # fails when a source is down or stale (freshness.yml)
+
+GitHub fires this repo's crons hours late or not at all, so lake.yml does not rely on them: the warwatch.yml chain, which runs
+every 30 minutes, starts lake.yml, and `collect due` fetches only the groups whose slot has passed since their last try.
 
 Each snapshot is compact JSON with sorted keys, gzipped, named <source>-<UTC stamp>.json.gz, and uploaded as an asset of the
 GitHub release lake-<source>-<YYYY-MM>: a prerelease that is never marked latest. A stored file is never replaced. A snapshot
@@ -64,6 +68,9 @@ import sources as S  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(HERE), "lake")
 HEAD = ["stored_at", "source", "release", "asset", "rows", "json_bytes", "gz_bytes", "sha256"]
+# each group's slot: (minutes after midnight UTC of the first slot, hours between slots); `collect due` fetches a group once its
+# latest slot has passed with no try since
+SLOTS = {"fast": (37, 3), "slow": (6 * 60 + 7, 24), "daily": (12 * 60 + 17, 24)}
 STALE_H = {"fast": 18, "slow": 54, "daily": 54}   # GitHub fires crons late and sometimes not at all, so allow missed runs
 SECRET_ENV = ("CLOUDFLARE_API_TOKEN", "FIRMS_MAP_KEY", "UCDP_TOKEN", "RELIEFWEB_APPNAME", "GITHUB_TOKEN")
 DOWN_AFTER = 3                       # consecutive failed tries before `check` fails
@@ -330,8 +337,17 @@ def gdelt_counts(text):
 
 
 def fetch_gdelt(get, now, fetch=None):
+    """Yesterday's daily events file. GDELT posts it in the morning UTC, so before then (a pull request's dry run at night)
+    yesterday's file is a 404 and the day before is read instead; the payload names the day it holds."""
+    fetch = fetch or fetch_bytes
     day = now.date() - dt.timedelta(days=1)
-    raw = (fetch or fetch_bytes)(GDELT.format(day.strftime("%Y%m%d")))
+    try:
+        raw = fetch(GDELT.format(day.strftime("%Y%m%d")))
+    except RuntimeError as e:
+        if not str(e).startswith("HTTP 404"):
+            raise
+        day -= dt.timedelta(days=1)
+        raw = fetch(GDELT.format(day.strftime("%Y%m%d")))
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         name = z.namelist()[0]
         text = z.read(name).decode("utf-8", "replace")
@@ -677,6 +693,29 @@ def collect(names, store=None, now=None, get=None, dry=False, log=print):
 
 
 # ---- status and check ------------------------------------------------------------------------------------------------------
+def last_slot(group, now):
+    """-> the latest slot of the group at or before now (fast: 00:37, 03:37 ... UTC; slow: 06:07; daily: 12:17)."""
+    first, every = SLOTS[group]
+    step = every * 60
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    mins = int((now - midnight).total_seconds() // 60)
+    if mins >= first:
+        return midnight + dt.timedelta(minutes=first + (mins - first) // step * step)
+    return midnight - dt.timedelta(days=1) + dt.timedelta(minutes=first + (24 * 60 - 1 - first) // step * step)
+
+
+def due_groups(health, now):
+    """-> the groups whose latest slot has passed with no try of any of their sources since, in SLOTS order. A group never
+    tried is due."""
+    out = []
+    for group in SLOTS:
+        tries = [h.get("last_try") for k, h in health.items() if (h.get("group") or SOURCES.get(k, ("",))[0]) == group]
+        tries = [dt.datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc) for t in tries if t]
+        if not tries or max(tries) < last_slot(group, now):
+            out.append(group)
+    return out
+
+
 def _age_h(ts, now):
     if not ts:
         return None
@@ -722,7 +761,15 @@ def main(argv):
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     if len(argv) >= 2 and argv[0] == "collect":
         dry = "--dry-run" in argv[2:]
-        names = select(argv[1])
+        if argv[1] == "due":
+            groups = due_groups(health_load(), now)
+            if not groups:
+                print("lake: no group is due")
+                return 0
+            print(f"lake: due now: {', '.join(groups)}")
+            names = [k for k, v in SOURCES.items() if v[0] in groups]
+        else:
+            names = select(argv[1])
         store = None if dry else GitHubStore(os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"))
         tried, code = collect(names, store=store, dry=dry)
         summ = os.environ.get("GITHUB_STEP_SUMMARY")

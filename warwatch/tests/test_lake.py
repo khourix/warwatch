@@ -256,6 +256,24 @@ class LakeSecondWave(unittest.TestCase):
         self.assertEqual(urls, ["http://data.gdeltproject.org/events/20261210.export.CSV.zip"])
         self.assertEqual((n, payload["day"], payload["file"]), (1, "2026-12-10", "20261210.export.CSV"))
 
+    def test_gdelt_reads_the_day_before_when_yesterday_is_not_out(self):
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("20261209.export.CSV", _gdelt_line("20261209", "UP", "UP14", "19", "4") + "\n")
+        urls = []
+
+        def fetch(url):
+            urls.append(url)
+            if "20261210" in url:
+                raise RuntimeError("HTTP 404 @ data.gdeltproject.org")
+            return buf.getvalue()
+        payload, n = L.fetch_gdelt(None, NOW, fetch=fetch)
+        self.assertEqual([u.rsplit("/", 1)[1] for u in urls], ["20261210.export.CSV.zip", "20261209.export.CSV.zip"])
+        self.assertEqual((n, payload["day"]), (1, "2026-12-09"))
+        with self.assertRaisesRegex(RuntimeError, "HTTP 500"):
+            L.fetch_gdelt(None, NOW, fetch=lambda url: (_ for _ in ()).throw(RuntimeError("HTTP 500 @ data.gdeltproject.org")))
+
     def test_gpsjam_ooni_hdx(self):
         seen = []
         p, n = L.fetch_gpsjam(lambda url, **k: seen.append(url) or "hex,count_good_aircraft,count_bad_aircraft\n841f053ffffffff,30,12\n", NOW)
@@ -421,6 +439,59 @@ class LakeCollect(_TmpLake, unittest.TestCase):
         self.assertIn("25 h ago", bad["b"])
         self.assertIn("3 tries", bad["c"])
         self.assertEqual(len(L.status_lines(h, NOW)), len(L.SOURCES))
+
+
+class LakeDue(_TmpLake, unittest.TestCase):
+    """GitHub fires crons hours late or not at all, so the 30-minute chain starts lake.yml and `collect due` picks the groups."""
+
+    def at(self, s):
+        return dt.datetime.fromisoformat(s).replace(tzinfo=dt.timezone.utc)
+
+    def test_last_slot_follows_the_old_crons(self):
+        self.assertEqual(L.last_slot("fast", self.at("2026-12-12T01:42:00")), self.at("2026-12-12T00:37:00"))
+        self.assertEqual(L.last_slot("fast", self.at("2026-12-12T00:37:00")), self.at("2026-12-12T00:37:00"))
+        self.assertEqual(L.last_slot("fast", self.at("2026-12-12T00:36:59")), self.at("2026-12-11T21:37:00"))
+        self.assertEqual(L.last_slot("slow", self.at("2026-12-12T05:00:00")), self.at("2026-12-11T06:07:00"))
+        self.assertEqual(L.last_slot("slow", self.at("2026-12-12T06:07:00")), self.at("2026-12-12T06:07:00"))
+        self.assertEqual(L.last_slot("daily", self.at("2026-12-12T23:59:00")), self.at("2026-12-12T12:17:00"))
+
+    def test_nothing_tried_means_every_group_is_due(self):
+        self.assertEqual(L.due_groups({}, self.at("2026-12-12T01:42:00")), ["fast", "slow", "daily"])
+
+    def test_a_group_is_due_once_per_slot(self):
+        h = {"gdacs": {"group": "fast", "last_try": "2026-12-12T00:50:02Z"},
+             "usgs": {"group": "fast", "last_try": "2026-12-12T00:50:09Z"},
+             "who_don": {"group": "slow", "last_try": "2026-12-11T19:01:00Z"},
+             "gdelt": {"group": "daily", "last_try": "2026-12-11T12:40:00Z"}}
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T03:00:00")), [])
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T03:40:00")), ["fast"])
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T06:30:00")), ["fast", "slow"])
+        self.assertEqual(L.due_groups(h, self.at("2026-12-12T12:20:00")), ["fast", "slow", "daily"])
+
+    def test_a_late_try_still_counts_for_its_slot(self):
+        # the 06:07 slot collected at 19:01 (GitHub ran it 13 hours late): not due again until the next 06:07
+        h = {"who_don": {"group": "slow", "last_try": "2026-12-11T19:01:00Z"}}
+        self.assertNotIn("slow", L.due_groups(h, self.at("2026-12-12T06:06:00")))
+        self.assertIn("slow", L.due_groups(h, self.at("2026-12-12T06:07:00")))
+
+    def test_collect_due_with_nothing_due_fetches_nothing(self):
+        now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+        L.health_save({k: {"group": v[0], "last_try": L.stamp(now)} for k, v in L.SOURCES.items()})
+        called = []
+        old = L.collect
+        L.collect = lambda *a, **k: called.append(a) or ({}, 0)
+        try:
+            out = io.StringIO()
+            old_out, sys.stdout = sys.stdout, out
+            try:
+                code = L.main(["collect", "due"])
+            finally:
+                sys.stdout = old_out
+        finally:
+            L.collect = old
+        self.assertEqual(code, 0)
+        self.assertEqual(called, [])
+        self.assertIn("no group is due", out.getvalue())
 
 
 class LakeGitHubStore(unittest.TestCase):

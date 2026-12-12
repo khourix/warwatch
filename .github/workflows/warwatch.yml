@@ -227,13 +227,14 @@ jobs:
       - name: Start the collectors GitHub's schedule skipped
         # GitHub runs frequent schedules only now and then (ais.yml, every 30 minutes on paper, ran about 4 times a day), so this
         # chain, which does run every 30 minutes, starts each collector that is due. Their crons stay as a fallback.
+        # lake.yml is started at most every 25 minutes and itself fetches only the groups whose slot has passed (lake.py collect due).
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           R: ${{ github.repository }}
         run: |
           now=$(date +%s)
-          for spec in ais.yml:25 news.yml:355 imagery.yml:355; do
+          for spec in ais.yml:25 news.yml:355 imagery.yml:355 lake.yml:25; do
             wf=${spec%%:*}; every=${spec##*:}
             # a run still "queued" or "in progress" after 3 hours is stuck on GitHub's side (one sat queued from 7 to 11 Dec 2026
             # and stopped the whole chain): it no longer counts as busy

@@ -46,6 +46,14 @@ Not collected yet, and why:
 - WFP food prices, POLECAT, CrisisWatch, ECDC's weekly report and INFORM keep their history online, and
   election calendars look forward, so these are read when the screen needs them.
 
+## When it runs
+
+GitHub fires this repo's crons hours late or not at all: the daily jobs ran 13 to 17 hours late on 11 December,
+and no lake cron fired in its first five slots. So the lake does not depend on them. The `warwatch.yml` chain,
+which runs every 30 minutes, starts `lake.yml` at most every 25 minutes, and `lake.py collect due` fetches only
+the groups whose slot has passed with no try since: fast every 3 hours from 00:37 UTC, slow daily from 06:07,
+daily from 12:17. The crons stay as a fallback if the chain stops, and they collect only what is due too.
+
 ## Where it is stored
 
 - Each snapshot is gzipped JSON, named `<source>-<UTC stamp>.json.gz`, and stored as an asset of the
