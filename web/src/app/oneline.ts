@@ -19,7 +19,8 @@ import {
 import { perDay } from '../data/events'
 import { stateOf, timesUsual, timesWord } from '../data/list'
 
-type Data = { brief: Brief; live?: LiveMap; places?: PlacesFile; day: string | null }
+/* sounding: what the live lane says of sirens in Israel now, which takes the place of Today's own line */
+type Data = { brief: Brief; live?: LiveMap; places?: PlacesFile; day: string | null; sounding?: string }
 export type OneLine = { name: string; line: string | null }
 const some = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
@@ -34,7 +35,7 @@ function theatreLine(t: BriefTheatre, { brief, day }: Data): string {
 }
 
 export function oneLine(r: Route, d: Data): OneLine {
-  const { brief, live, places, day } = d
+  const { brief, live, places, day, sounding } = d
   if (r.v === 'theatre') {
     const t = boardTheatres(brief).find(t => t.id === r.id)
     return t ? { name: short(t.name), line: theatreLine(t, d) } : { name: 'Theatre', line: null }
@@ -64,6 +65,7 @@ export function oneLine(r: Route, d: Data): OneLine {
     const p = places?.places.find(p => p.k === 'l' && p.id === r.id)
     return { name: p?.n ?? 'Sea lane', line: 'Sea lane' }
   }
+  if (sounding && !day) return { name: 'Today', line: sounding }
   const at = day ?? brief.generated.slice(0, 10),
     days = Array.from({ length: 7 }, (_, i) =>
       new Date(Date.parse(at + 'T12:00Z') - i * 864e5).toISOString().slice(0, 10),

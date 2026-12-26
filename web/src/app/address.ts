@@ -36,7 +36,21 @@ export const standsOn = (r: Route): r is Under => STANDS_ON.includes(r.v)
 export const LISTS = ['tripwires', 'sites', 'signals', 'ships', 'health'] as const
 export type ListName = (typeof LISTS)[number]
 /* the kinds of mark a name can begin with */
-export const MARKS = ['ship', 'air', 'navy', 'heat', 'alert', 'airport', 'sea', 'flight', 'dark', 'loiter'] as const
+export const MARKS = [
+  'ship',
+  'air',
+  'navy',
+  'heat',
+  'alert',
+  'airport',
+  'sea',
+  'flight',
+  'dark',
+  'loiter',
+  'siren',
+  'hot',
+  'fight',
+] as const
 export type MarkKind = (typeof MARKS)[number]
 const MARK_ID = new RegExp(`^(${MARKS.join('|')}):[\\w.,:/-]{1,120}$`)
 

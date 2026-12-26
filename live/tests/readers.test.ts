@@ -7,7 +7,7 @@ import * as alarms from '../src/alarms.ts'
 import * as news from '../src/news.ts'
 import * as sea from '../src/sea.ts'
 import * as world from '../src/world.ts'
-import { countryAt, iso, link, plain, rss, theatreAt, when } from '../src/util.ts'
+import { iso, link, plain, rss, theatreAt, when } from '../src/util.ts'
 
 const raw = (f: string) => readFileSync(new URL(`./samples/${f}`, import.meta.url), 'utf8')
 const json = (f: string) => JSON.parse(raw(f))
@@ -39,44 +39,6 @@ test('an emergency code is news once a day for each aircraft', () => {
   assert.equal(r.items![0]!.th, 'iraq')
   assert.throws(() => air.military({} as never, NOW), /no aircraft list/)
 })
-test('GPS near a hub: the share needs ten aircraft before it is filed', () => {
-  const h = { id: 'israel', th: 'israel', lat: 32, lon: 35.5, r: 250 }
-  const few = air.hub(json('hub.json'), h, NOW)
-  assert.deepEqual(
-    few.counts!.map(c => c.key),
-    ['hub.israel.n'],
-  )
-  const ac = Array.from({ length: 20 }, (_, i) => ({ lat: 32, lon: 35, nac_p: i < 5 ? 0 : 9 }))
-  const r = air.hub({ ac: [...ac, { lat: 32, lon: 35, nac_p: 0, alt_baro: 'ground' }] }, h, NOW)
-  assert.deepEqual([r.part!.n, r.part!.bad, r.counts![1]!.v], [20, 5, 25])
-})
-test('the whole sky: counted by country and theatre, and half an answer is an error, not an empty sky', () => {
-  const s = json('opensky.json')
-  assert.throws(() => air.skies(s), /only \d+ aircraft/)
-  const at = (lat: number, lon: number, ground = false, seen = s.time) => [
-    'a',
-    'b',
-    'c',
-    seen,
-    seen,
-    lon,
-    lat,
-    9000,
-    ground,
-  ]
-  const states = [
-    ...Array(600).fill(at(48.8, 2.3)),
-    at(50.4, 30.5),
-    at(50.4, 30.5, true),
-    at(50.4, 30.5, false, s.time - 500),
-  ]
-  const r = air.skies({ time: s.time, states })
-  assert.deepEqual(
-    [r.part!.all, r.part!.cc.FR, r.part!.cc.UA, r.part!.th.ukraine, r.part!.th.korea],
-    [601, 600, 1, 1, 0],
-  )
-})
-
 const known: alarms.Cities = Object.fromEntries(
   Object.entries(json('tzeva_cities.json').cities as Record<string, { en: string; lat: number; lng: number }>).map(
     ([k, v]) => [k, [v.en, v.lat, v.lng]],
@@ -237,6 +199,27 @@ test('news events: read from the zip, inside the theatres, and shown only when t
     'http://x.org/20261224144500.export.CSV.zip',
   )
 })
+test('news events: a file that is listed and not there yet is asked for again, and none is read twice', async () => {
+  const name = (hhmm: string) => `http://x.org/20261224${hhmm}00.translation.export.CSV.zip`
+  const row = { id: '1', root: '19', mentions: 1, lat: 50.4, lon: 30.5, n: 'Kyiv', url: 'https://example.org/a' }
+  const look = async (there: string[], had: string[] = []) => {
+    const asked: string[] = []
+    const r = await world.eventsNew(name('1500'), new Set(had.map(h => `2026-12-24T${h}:00Z`)), async u => {
+      asked.push(u.slice(21, 25))
+      return there.some(h => u === name(h)) ? [row] : undefined
+    })
+    return [asked.length, iso(r.at!).slice(11, 16), ...r.part!.map(e => e.t.slice(11, 16))]
+  }
+  assert.deepEqual(await look(['1415', '1400']), [8, '14:15', '14:15', '14:00'])
+  assert.deepEqual(await look(['1430', '1415', '1400'], ['14:15', '14:00']), [6, '14:30', '14:30'])
+  assert.deepEqual(await look(['1430', '1415'], ['14:30']), [7, '14:30', '14:15'], 'one that came after a later one')
+  assert.deepEqual(await look([], ['14:30']), [7, '14:30'], 'nothing new')
+  await assert.rejects(look([]), /no file is there yet/)
+  await assert.rejects(
+    world.eventsNew(undefined, new Set(), async () => []),
+    /no file listed/,
+  )
+})
 test('prices, the rial, markets', () => {
   assert.deepEqual(
     world.prices(json('hyper.json'), NOW).part!.map(q => [q.id, q.px]),
@@ -259,11 +242,9 @@ test('prices, the rial, markets', () => {
     [true],
   )
 })
-test('space weather and launches', () => {
+test('space weather', () => {
   assert.equal(world.kp(json('kp.json'), NOW).items!.length, 0)
   assert.match(world.kp([{ time_tag: '2026-12-24T14:39:00', estimated_kp: 6.67 }], NOW).items![0]!.title, /Kp 6.7/)
-  const l = world.launches(json('launches.json'), NOW).part!
-  assert.deepEqual(l.map(x => x.n)[0], 'Long March 2C | Unknown Payload')
 })
 
 test('headlines: about a war and a theatre, from the last day, title, source and link only', () => {
@@ -280,15 +261,6 @@ test('headlines: a feed that stopped in 2018 or leads with last year gives none,
     assert.ok(r.at! < NOW - 365 * 24 * 60 * MIN)
   }
   assert.throws(() => news.outlet('<html>Just a moment</html>', news.OUTLETS[0]!, NOW), /no items/)
-})
-test('Google News: the outlet comes off the title, and the same story has one name', () => {
-  const r = news.search(raw('gnews.xml'), 'iran', NOW)
-  assert.ok(r.items!.length >= 1 && r.items!.every(i => i.src && !i.title.endsWith(i.src)))
-  assert.ok(
-    news.search(raw('gnews.xml'), 'drc', NOW).items!.every(i => i.th !== 'drc'),
-    'the theatre its words name, whichever search found it',
-  )
-  assert.equal(news.storyId('Iran strike: 3 killed'), news.storyId('Iran Strike – 3 killed'))
 })
 test('embassies: the last week, no holiday hours', () => {
   const p = news.POSTS.find(x => x.cc === 'IQ')!
@@ -364,7 +336,4 @@ test('a source’s words can carry no markup, no hidden marks and no odd link', 
     '<feed><entry><title>T</title><link href="https://a.org/1"/><updated>2026-12-24T01:00:00Z</updated><id>x</id></entry></feed>',
   )
   assert.deepEqual([e!.url, e!.t, e!.id], ['https://a.org/1', Date.parse('2026-12-24T01:00:00Z'), 'x'])
-})
-test('the country under a point', () => {
-  assert.deepEqual([countryAt(50.4, 30.5), countryAt(35.7, 51.4), countryAt(0, -30)], ['UA', 'IR', undefined])
 })

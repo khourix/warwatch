@@ -55,6 +55,7 @@ from test_feedgroups import *  # noqa: E402,F401,F403  one name for each item of
 from test_shortnames import *  # noqa: E402,F401,F403  names that fit a row (shortnames.py)
 from test_flights_map import *  # noqa: E402,F401,F403  the map's airports and flight days read in part (flights.py)
 from test_trim import *  # noqa: E402,F401,F403  the shorter build: failing sources left alone, cards once per slot (backoff.py, drawcards.py)
+from test_pizza import *  # noqa: E402,F401,F403  the pizza places by the Pentagon, twice an evening (pizza.py)
 from test_live import *  # noqa: E402,F401,F403  the live lane's tables and the verdict on its trial (live/)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
@@ -650,15 +651,6 @@ class TestSources(unittest.TestCase):
                     {"t": "E3TF", "lat": 30, "lon": 50}, {"t": "F16", "lat": 80, "lon": 0}]}
         c = S.adsb_classes(p, (24, 40, 44, 64))
         self.assertEqual((c["mil"], c["tanker"], c["fighter"], c["lift"], c["isr"]), (4, 1, 1, 2, 1))
-
-    def test_pizza_parse(self):
-        self.assertEqual(extras.parse_pizza({"overall_index": 31, "active_spikes": 1, "data": [{"current_popularity": 5}, {}]}),
-                         (31.0, 1, 1))
-
-    def test_pizza_index_is_missing_when_no_place_has_a_reading(self):
-        """PizzINT's scraper died on 13 Oct 2026: every place answers current_popularity null and the index reads 0."""
-        dead = {"overall_index": 0, "active_spikes": 0, "data": [{"current_popularity": None, "data_source": "none"}] * 6}
-        self.assertEqual(extras.parse_pizza(dead), (None, 0, 0))
 
     def test_retired_nga_series_are_gone_and_the_sea_tell_reads_navwarn(self):
         import tells

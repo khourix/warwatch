@@ -126,6 +126,7 @@ not remove this.
 | `FRED_API_KEY` | fredaccount.stlouisfed.org/apikeys | Brent, VIX |
 | `ACLED_EMAIL`, `ACLED_PASSWORD` | acleddata.com/register | Conflict events, Ukraine and Middle East (phase 2) |
 | `FIRMS_MAP_KEY` | firms.modaps.eosdis.nasa.gov/api/map_key | Fires and strikes (phase 2) |
+| `SERPAPI_KEY` | serpapi.com/users/sign_up, then "Your private API key" | How busy the pizza places by the Pentagon are, twice an evening (`pizza.py`) |
 | `COMTRADE_API_KEY` | comtradedeveloper.un.org | Trade to Ukraine and the Middle East beyond EU and US (phase 2) |
 
 ## 7. Roadmap

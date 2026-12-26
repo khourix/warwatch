@@ -136,6 +136,9 @@ const BRIEF: Partial<Record<Layer, string>> = {
   aircraft: 'Aircraft',
   ships: 'Warship',
   dark: 'Dark ship',
+  sirens: 'Siren',
+  hot: 'Fresh heat',
+  fighting: 'In the news',
 }
 /* the key, on one row under the bar: the land's colours, then the marks that are on the map now, as many as fit. It is words over the
    sky; closer in, where it would lie on the land, it gets a backing (soft). */
@@ -343,6 +346,14 @@ const SWATCH: Record<Layer, React.ReactNode> = {
   airports: <rect x={3.5} y={3.5} width={7} height={7} {...slate} />,
   warnings: <circle cx={7} cy={7} r={5} {...slate} strokeDasharray="2.6 1.9" />,
   blind: lines('M0 14L14 0M0 7l7-7M7 14l7-7', '--fg3'),
+  sirens: (
+    <>
+      <circle cx={7} cy={7} r={6} fill="var(--crit)" opacity={0.25} />
+      <circle cx={7} cy={7} r={3.2} fill="var(--crit)" />
+    </>
+  ),
+  hot: <rect x={4} y={4} width={6} height={6} fill="none" stroke="var(--z3)" strokeWidth={1.6} />,
+  fighting: <path d="M3 3l8 8M11 3l-8 8" stroke="var(--happened)" strokeWidth={1.6} strokeLinecap="round" />,
   names: (
     <text x={7} y={11} textAnchor="middle" fontStyle="italic" fill="var(--fg2)" className="font-serif text-xs">
       a

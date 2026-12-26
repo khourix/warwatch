@@ -25,11 +25,13 @@ def report(h, first=False):
     out, ok = [f"lane {h['lane']}, awake since {h['awake']}, started {h['starts']} time(s), last round {h['round']}"], bool(h["ok"])
     if not ok:
         out.append("FAIL  no round in the last minute")
+    on = [f for f in h["feeds"] if f["status"] != "off"]
     bad = [f for f in h["feeds"] if f["status"] != "live"]
-    out.append(f"{len(h['feeds']) - len(bad)} of {len(h['feeds'])} feeds live now")
+    out.append(f"{sum(f['status'] == 'live' for f in on)} of {len(on)} feeds live now")
     out += [f"  {f['status']:5} {f['id']:10} {f.get('err') or ''}" for f in bad]
     for name, s in h["streams"].items():
-        out.append(f"  stream {name}: {'open' if s['open'] else 'closed'}, {s['heard']} messages{', ' + s['err'] if s.get('err') else ''}")
+        out.append(f"  stream {name}: {'open' if s['open'] else 'closed'}, {s['heard']} messages{', ' + s['err'] if s.get('err') else ''}"
+                   f"{', fell ' + str(s['falls']) + ' time(s)' if s.get('falls') else ''}")
     if first:
         return out, ok
     days = sorted(h["days"])
@@ -66,7 +68,7 @@ def main(argv):
         except OSError as e:          # a new address takes a moment to exist
             print(f"no answer yet: {type(e).__name__}")
             continue
-        waiting = [f for f in h["feeds"] if f["status"] == "down" and not f.get("err")]
+        waiting = not h["ok"] or any(f["status"] == "down" and not f.get("err") for f in h["feeds"])
         if first and waiting and i < 17:
             continue
         lines, ok = report(h, first)

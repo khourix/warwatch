@@ -7,7 +7,7 @@ export type Trouble = { name: string; says: string; instead: string | null; raw:
 const NAMES: Record<string, string> = {
   nga: 'NGA sea warnings',
   'msi.nga.mil': 'NGA sea warnings',
-  pizza: 'Pentagon pizza index',
+  pizza: 'Pizza places by the Pentagon',
   fires: 'NASA FIRMS heat',
   'fire caches': 'Stored heat reports',
   'attack counts': 'Weekly attack counts',

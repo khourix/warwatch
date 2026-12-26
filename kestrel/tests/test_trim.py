@@ -221,16 +221,6 @@ class MapFeedsLeftAlone(OwnHistory):
             self.assertIn("map shows NAVAREA warnings", errors[0])
         self.assertEqual(asked, [1, 1, 0, 1])
 
-    def test_pizza_is_asked_once_for_the_series_and_the_panel(self):
-        backoff.start(T0)
-        with mock.patch.object(extras, "fetch_pizza", side_effect=RuntimeError("HTTP Error 402")) as pizza:
-            for _ in range(2):
-                self.assertRaises(RuntimeError, extras.pizza_now)
-            self.assertEqual(pizza.call_count, 1)
-            extras.forget_failures()        # the retry pass really asks again
-            self.assertRaises(RuntimeError, extras.pizza_now)
-            self.assertEqual(pizza.call_count, 2)
-
 
 class SideBySide(unittest.TestCase):
     def test_results_keep_their_order_and_a_failure_is_none(self):
@@ -374,6 +364,13 @@ class Workflows(unittest.TestCase):
                 for line in f:
                     for cmd in re.findall(r"^\s*(?!#).*?(git pull [^&|)]*)", line):
                         self.assertRegex(cmd, r" origin (main|\"\$GITHUB_REF_NAME\")", fn)
+
+    def test_a_build_that_waited_in_the_queue_starts_from_the_newest_commit(self):
+        """On 25 December 2026 a queued build began from the commit it was queued with and read the slow tender sources again."""
+        with open(os.path.join(REPO, ".github", "workflows", "kestrel.yml"), encoding="utf-8") as f:
+            build = f.read().split("\n  build:\n", 1)[1]
+        first = build[build.index("actions/checkout@"):]
+        self.assertRegex(first, r"\Aactions/checkout@v\d+\n +with:\n +ref: \$\{\{ github\.ref_name \}\}\n")
 
     def test_the_build_draws_cards_by_slot(self):
         with open(os.path.join(REPO, ".github", "workflows", "kestrel.yml"), encoding="utf-8") as f:

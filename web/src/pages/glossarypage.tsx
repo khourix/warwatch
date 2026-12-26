@@ -24,6 +24,7 @@ import {
   type Now,
 } from '../data/data'
 import { NAME, FORMER } from '../data/brand'
+import { laneOn } from '../data/livelane'
 
 /* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
    is a live row of World's list with five callouts (pointing at a callout lights its part in the row), the two scales with the chance each
@@ -575,6 +576,28 @@ function KeysPart() {
 
 /* ---------------------------------------------------------------- sources */
 /* source, what Kestrel takes from it, its terms as Kestrel uses them, and where to read more */
+/* what only the live lane reads */
+const LIVE_SOURCES: [string, string, string, string][] = [
+  ['aisstream.io', 'Navy and coastguard ships, live', 'aisstream.io terms of use', 'https://aisstream.io'],
+  ['FAA NOTAM service', 'Airspace notices, live', 'US government work', 'https://notams.aim.faa.gov/notamSearch/'],
+  ['EMSC', 'Earthquakes, live', 'CC BY 4.0', 'https://www.seismicportal.eu'],
+  ['US embassies', 'Security alerts to US citizens, live', 'US government work', 'https://travel.state.gov'],
+  [
+    'Newsrooms',
+    'Titles from public feeds, each with its outlet',
+    'Linked, not copied',
+    'https://github.com/khourix/kestrel/blob/main/live/src/news.ts',
+  ],
+  ['NetBlocks', 'Posts on internet outages, live', 'Linked, with credit', 'https://mastodon.social/@netblocks'],
+  ['ReliefWeb', 'Titles of humanitarian reports, live', 'Linked, not copied', 'https://reliefweb.int'],
+  [
+    'Hyperliquid, Bitpin and Polymarket',
+    'Oil, gold, the rial and bets, live',
+    'Public prices',
+    'https://polymarket.com',
+  ],
+  ['NOAA', 'Solar storms, which also make GPS poor', 'US government work', 'https://www.swpc.noaa.gov'],
+]
 const SOURCES: [string, string, string, string][] = [
   [
     'Copernicus Sentinel-1 and Sentinel-2',
@@ -658,7 +681,7 @@ function Sources() {
         {NAME} only reads public data. Each signal's own page links to where it comes from.
       </p>
       <ul className="mt-3 grid gap-x-6 rounded-r3 border border-line bg-s1 px-4 min-[1100px]:grid-cols-2">
-        {SOURCES.map(([name, what, terms, url]) => (
+        {[...SOURCES, ...(laneOn ? LIVE_SOURCES : [])].map(([name, what, terms, url]) => (
           <li
             key={name}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-line py-2 min-[1100px]:[&:nth-child(-n+2)]:border-0 first:border-0"

@@ -172,6 +172,22 @@ the sheet over the globe ("On a phone", below). Every part and state of it is on
 - A past day, chosen on the timeline, is a page too: the world's, with its own four counts and events, or an open theatre's, whose first
   card gives that day's level, tripwires and events and says that the rest is today's. Any other page gives way to the world's day.
 
+### The live lane
+
+- Today opens with the Live card (`web/src/pages/livecard.tsx`): four things at a glance, then the newest three events, or headlines,
+  each with its source, its age and, where the source belongs to a side of a war, whose it is. An open theatre has its own, once there
+  is something to tell. A past day has none.
+- The lane stands beside the data and never in it: it changes no level, count or chart, and the card says so. The card also says to
+  follow the official alert app first.
+- Down is never shown as quiet. A feed that stopped says since when it was not read, in place of its number, and its layer says "Not
+  being read now". A line that fell takes every live mark off the globe, and the card says since when it is down.
+- `crit` is for a siren that sounds now, and for nothing else on the card. `z3` is serious and `fg3` is worth knowing. A ring is over,
+  older than ten minutes for a siren and an hour for the rest, or from before the line fell.
+- On the globe, sirens are on from the start; unknown heat and fighting in the news are under Layers with the rest. The
+  aircraft and warships move to where they are now. Each live mark has a page that says what it cannot tell.
+- With Today closed to its bar, sirens that sound now take the bar's line.
+- It is one setting, `VITE_LIVE_URL` at build time. Without it the app draws nothing of this and opens no connection.
+
 ### A full briefing
 
 A theatre, a country, a site or a sea lane opens over the whole of World from the button beside the one that hides the panel. It is the

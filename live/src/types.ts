@@ -21,8 +21,6 @@ export type Kind =
   | 'siren'
   | 'raid'
   | 'aircraft'
-  | 'gps'
-  | 'skies'
   | 'airspace'
   | 'outage'
   | 'heat'
@@ -89,7 +87,6 @@ export type Raid = {
   since: string
   standing: boolean
 }
-export type Hub = { id: string; th: string; ll: LonLat; r: number; n: number; bad: number; t: string }
 export type Outage = { cc: string; n: string; by: string; pct: number; since: string; th?: string }
 export type Heat = { ll: LonLat; t: string; first: string; n: number; frp: number; th?: string; sat: string }
 export type Quote = { id: string; n: string; px: number; unit: string; day?: number; t: string }
@@ -104,22 +101,17 @@ export type NewsPlace = {
   url?: string
   t: string
 }
-export type Launch = { n: string; t: string; status: string; sure: boolean }
-export type Skies = { t: string; all: number; cc: Record<string, number>; th: Record<string, number> }
 
 export type Parts = {
   mil?: Aircraft[]
   ships?: Ship[]
   sirens?: Siren[]
   raids?: Raid[]
-  gps?: Hub[]
-  skies?: Skies
   outages?: Outage[]
   heat?: Heat[]
   events?: NewsPlace[]
   quotes?: Quote[]
   odds?: Odds[]
-  launches?: Launch[]
   kp?: { t: string; kp: number }
 }
 export type Live = { v: 1; generated: string; feeds: FeedState[]; items: Item[]; parts: Parts }

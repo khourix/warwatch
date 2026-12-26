@@ -29,6 +29,8 @@ type Stream = {
   heard: number
   last?: number
   err?: string
+  falls: number
+  lasted?: number // seconds the last one stayed open
 }
 
 export class Collector extends DurableObject<Env> {
@@ -44,8 +46,8 @@ export class Collector extends DurableObject<Env> {
   private ships = new Map<string, Ship>()
   private moved = false
   private streams: Record<'sirens' | 'ships', Stream> = {
-    sirens: { next: 0, fails: 0, heard: 0 },
-    ships: { next: 0, fails: 0, heard: 0 },
+    sirens: { next: 0, fails: 0, heard: 0, falls: 0 },
+    ships: { next: 0, fails: 0, heard: 0, falls: 0 },
   }
   private awake?: ReturnType<typeof setTimeout>
 
@@ -126,6 +128,7 @@ export class Collector extends DurableObject<Env> {
         this.keep('cities', JSON.stringify(c))
       },
       since: (feed, sub = '') => this.book.mark(feed, sub).ok,
+      had: this.book.filesRead,
       get: async (url, init) => {
         this.load.asked++
         const r = await fetch(url, {
@@ -182,7 +185,11 @@ export class Collector extends DurableObject<Env> {
       now = Date.now()
     if (s.ws || now < s.next) return
     const fell = (why: string) => {
-      if (s.opened && Date.now() - s.opened > 10 * 60_000) s.fails = 0
+      if (s.ws) {
+        s.falls++
+        s.lasted = Math.round((Date.now() - s.opened!) / 1000)
+        if (s.lasted > 60) s.fails = -1 // it worked, so it is called back in the next round
+      }
       delete s.ws
       s.err = why
       s.fails++
@@ -202,6 +209,7 @@ export class Collector extends DurableObject<Env> {
         await r.body?.cancel()
         return fell(`HTTP ${r.status}`)
       }
+      ws.binaryType = 'arraybuffer' // or a binary message, as aisstream sends, comes as a Blob that can't be read at once
       ws.accept()
       s.ws = ws
       s.opened = now
@@ -340,7 +348,14 @@ export class Collector extends DurableObject<Env> {
     const streams = Object.fromEntries(
       Object.entries(this.streams).map(([k, s]) => [
         k,
-        { open: !!s.ws, heard: s.heard, ...(s.last ? { last: iso(s.last) } : {}), ...(s.err ? { err: s.err } : {}) },
+        {
+          open: !!s.ws,
+          heard: s.heard,
+          falls: s.falls,
+          lasted: s.lasted,
+          last: s.last ? iso(s.last) : undefined,
+          err: s.err,
+        },
       ]),
     )
     const sizes = Object.fromEntries(Object.entries(this.saved).map(([k, v]) => [k, v.length]))
@@ -354,8 +369,8 @@ export class Collector extends DurableObject<Env> {
       rows: this.rows,
       apps: this.ctx.getWebSockets().length,
       feeds: this.book.feeds
-        .map(f => this.book.state(f, now))
-        .map(({ id, status, ok, at, err }) => ({ id, status, ok, at, err })),
+        .map(f => [this.book.state(f, now), this.book.behind(f, now)] as const)
+        .map(([{ id, status, ok, at, err }, not]) => ({ id, status, ok, at, err, ...(not.length ? { not } : {}) })),
       streams,
       items: this.book.s.items.length,
       days,

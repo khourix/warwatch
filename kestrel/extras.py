@@ -504,8 +504,8 @@ def parse_nav(payload):
 
 
 def forget_failures():
-    """Drop the failed hub and PizzINT fetches kept this run, so the end-of-run retry pass really asks them again."""
-    for k in [k for k, v in _CACHE.items() if (k == "pizza" or isinstance(k, tuple) and k[:1] == ("hub",)) and isinstance(v, Exception)]:
+    """Drop the failed hub fetches kept this run, so the end-of-run retry pass really asks them again."""
+    for k in [k for k, v in _CACHE.items() if isinstance(k, tuple) and k[:1] == ("hub",) and isinstance(v, Exception)]:
         del _CACHE[k]
 
 
@@ -740,36 +740,6 @@ def fetch_markets():
     return top
 
 
-def parse_pizza(payload):
-    """PizzINT (a third-party scrape of Google 'popular times' for pizza places near the Pentagon).
-    -> (index 0-100, active spikes, places with a reading now)."""
-    spikes = payload.get("active_spikes")
-    idx = payload.get("overall_index")
-    live = sum(1 for d in payload.get("data", []) if d.get("current_popularity") is not None)
-    # Since 13 Oct 2026 every place answers with no current reading (data_source "none") and the index reads 0: that is
-    # PizzINT's scraper being down, not a quiet Pentagon. No place with a reading -> no index, so the series goes stale
-    # (and out of the score) instead of recording zeros.
-    if not live:
-        idx = None
-    return (float(idx) if idx is not None else None, int(spikes or 0), live)
-
-
-def fetch_pizza():
-    return parse_pizza(S.get("https://www.pizzint.watch/api/dashboard-data", retries=2, wait=3))
-
-
-def pizza_now():
-    """PizzINT's reading, asked once per run for the series and the panel; a failure is kept too (forget_failures drops it)."""
-    if "pizza" not in _CACHE:
-        try:
-            _CACHE["pizza"] = _asked("feed:pizza", fetch_pizza)
-        except Exception as e:
-            _CACHE["pizza"] = e
-    if isinstance(_CACHE["pizza"], Exception):
-        raise RuntimeError(str(_CACHE["pizza"])[:200])
-    return _CACHE["pizza"]
-
-
 # ---- US advisory level by country (map shading) --------------------------------------
 ALIAS = {"Türkiye": "Turkey", "Burma (Myanmar)": "Myanmar", "Congo, Democratic Republic of the": "Dem. Rep. Congo",
          "Israel, The West Bank and Gaza": "Israel", "South Sudan": "S. Sudan", "Bosnia and Herzegovina": "Bosnia and Herz."}
@@ -898,7 +868,7 @@ def collect():
                     ("nga", nga),
                     ("czib", czib),
                     ("markets", fetch_markets),
-                    ("pizza", pizza_now),
+                    ("pizza", lambda: __import__("pizza").newest()),
                     ("levels", lambda: country_levels(S.fetch_state()))):
         t = time.monotonic()
         try:      # fires keeps its own, shorter limit; a second alarm here would cancel it
@@ -910,7 +880,7 @@ def collect():
             ex["errors"].append(f"{key}: {str(e)[:80]}")
         print(f"layer {key:8} {time.monotonic() - t:5.0f}s", flush=True)
     try:
-        backoff.current().save()     # with NGA and PizzINT asked, the build's list of failing sources is complete
+        backoff.current().save()     # with NGA asked, the build's list of failing sources is complete
     except Exception as e:
         print("failing list:", str(e)[:120], flush=True)
     try:      # theatre airports and diversions from the archive tables (flights.py), one day behind

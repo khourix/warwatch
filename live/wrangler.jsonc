@@ -7,7 +7,11 @@
   "send_metrics": false,
   "workers_dev": true,
   "preview_urls": false,
-  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Collector" }] },
+  "durable_objects": {
+    "bindings": [{ "name": "LIVE", "class_name": "Collector" }],
+    /* it is awake all day, so it would only run the old code for five minutes more */
+    "code_update_strategy": { "mode": "immediate" },
+  },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Collector"] }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": { "LANE": "trial", "APP_ORIGINS": "https://khourix.github.io" },

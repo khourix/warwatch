@@ -80,30 +80,6 @@ export function outlet(xml: string, o: Outlet, now: number): Reading {
   })
   return { at: newest(all, now), items }
 }
-/* Google News, one search per theatre over the last hour. Its titles end in the outlet's name */
-export function search(xml: string, th: string, now: number): Reading {
-  if (!/<rss|<feed/.test(xml)) throw new Error('not a feed')
-  const all = rss(xml)
-  const items: Item[] = all.flatMap(e => {
-    const m = /^(.*) - ([^-]{2,60})$/.exec(e.title)
-    if (!m || !fresh(e.t, now) || !e.url || !ACT.test(m[1]!)) return []
-    return [
-      {
-        id: storyId(m[1]!),
-        feed: 'search',
-        kind: 'headline' as const,
-        t: iso(e.t),
-        title: m[1]!,
-        src: m[2]!,
-        url: e.url,
-        /* one story comes up in several searches: the theatre its own words name is the same in all of them */
-        th: theatreOf(m[1]!) ?? th,
-      },
-    ]
-  })
-  return { at: now, items, counts: [{ key: `search.${th}`, v: all.length, how: 'mean' }] }
-}
-
 export type Post = { cc: string; name: string; url: string }
 const post = (cc: string, name: string, host = `${cc.toLowerCase()}.usembassy.gov`): Post => ({
   cc,

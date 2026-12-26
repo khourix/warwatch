@@ -2,6 +2,8 @@
    address (?l=bases.fires), so a copied link reopens the map as it was. Kept apart from MapView so the shell can hold the choice
    before the map library has loaded. */
 
+import { laneOn } from '../data/livelane'
+
 export type Layer =
   | 'incidents'
   | 'bases'
@@ -16,11 +18,26 @@ export type Layer =
   | 'warnings'
   | 'blind'
   | 'names'
+  | 'sirens'
+  | 'hot'
+  | 'fighting'
 /* key, name, the map layers it switches, what its mark is, in the order the Layers panel lists them (layerpanel.tsx). Aircraft carry
    the diverted and turned-back flights, and dark ships the loitering carrier vessels (both from Global Fishing Watch). Official
    alerts (December 2026) cover every country, not only the theatres. Sees little (KESTREL_SPEC.md 9) hatches the countries live.json's
    sight names, poor or unknown (countrydata.overall: thin news, few aircraft heard, few internet tests), so silence there does not read
    as calm. */
+/* the live lane's three (data/livelane.ts), at the end so that an address from before keeps its meaning. With the lane switched off they are
+   not in the list, and nothing on the map or in the panel tells of them. */
+const LANE_LAYERS: [Layer, string, string[], string][] = [
+  [
+    'sirens',
+    'Sirens and air raids',
+    ['sirens', 'sirens-glow'],
+    'Live: red while sirens sound in Israel, orange for a new alert in Ukraine, hollow for one that has stood for days',
+  ],
+  ['hot', 'Heat in the last 6 hours', ['hot'], 'Live: seen from space every 10 minutes, cause unknown'],
+  ['fighting', 'Fighting in the news', ['fighting'], 'Live: places that two or more articles name, read by a machine'],
+]
 export const LAYERS: [Layer, string, string[], string][] = [
   [
     'incidents',
@@ -75,6 +92,7 @@ export const LAYERS: [Layer, string, string[], string][] = [
     'Hatched in grey: thin news, few aircraft heard and few internet tests, so quiet there is not calm',
   ],
   ['names', 'Names of seas and cities', [], 'Seas from the whole globe on, cities from closer in'],
+  ...(laneOn ? LANE_LAYERS : []),
 ]
 /* how many days back the ship reports go */
 export const AGES = [7, 14, 30, 90] as const
@@ -97,6 +115,9 @@ export const DEFAULT_LAYERS: Layers = {
   warnings: false,
   blind: false,
   names: true,
+  sirens: true,
+  hot: false,
+  fighting: false,
   age: 30,
 }
 const KEY = 'ww-layers'

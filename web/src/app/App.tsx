@@ -25,6 +25,7 @@ import { last30 } from '../data/events'
 import { Timeline } from '../components/timeline'
 import { Dispatch, Status, type Kind } from '../pages/watch'
 import { Today } from '../pages/today'
+import { mapNow, marksIn, sounding, useLiveLaneMap } from '../data/livelane'
 import { Board, WorldTabs, useBoardOrder, type List } from '../pages/board'
 import { byRegion, type CountryOrder, type Order } from '../data/list'
 import { NotificationBell } from './bell'
@@ -245,7 +246,11 @@ const needsLive = () => spec(currentRoute()).live
 const showsMap = (r: Route) => mapOf(r)
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
-  const live = useLiveMap(liveOn).data
+  const built = useLiveMap(liveOn).data
+  /* the live lane (data/livelane.ts): the aircraft and ships where they are now, and marks of its own */
+  const lane = useLiveLaneMap()
+  const live = mapNow(built, lane),
+    laneNow = marksIn(lane)
   const loadLive = useCallback(() => setLiveOn(true), [])
   const [big, land] = useBreakpoint(),
     wide = big && !land
@@ -925,6 +930,7 @@ function Shell({ brief }: { brief: Brief }) {
           <MapView
             brief={brief}
             live={live}
+            lane={laneNow}
             route={route}
             onPick={go}
             theme={theme}
@@ -969,8 +975,11 @@ function Shell({ brief }: { brief: Brief }) {
   const reports = useShips(kindOpen === 'ship').data?.reports,
     alerts = useAlerts(kindOpen === 'alert').data?.alerts
   const marks = useMemo(
-    () => (kindOpen ? inOrder(kindOpen, marksOf(kindOpen, { live, ships: reports, alerts }) ?? []).map(m => m.id) : []),
-    [kindOpen, live, reports, alerts],
+    () =>
+      kindOpen
+        ? inOrder(kindOpen, marksOf(kindOpen, { live, ships: reports, alerts, lane: laneNow }) ?? []).map(m => m.id)
+        : [],
+    [kindOpen, live, reports, alerts, laneNow],
   )
   const around =
     wide && dossier
@@ -1576,7 +1585,13 @@ function Shell({ brief }: { brief: Brief }) {
                                 at.v === 'list' ? LIST_TITLE[at.list] : (opened ?? (signal ? 'Signal' : 'On the map')),
                               line: under.name,
                             }
-                          : oneLine(route, { brief, live, places: allPlaces, day: replaying ? day : null })
+                          : oneLine(route, {
+                              brief,
+                              live,
+                              places: allPlaces,
+                              day: replaying ? day : null,
+                              sounding: sounding(lane),
+                            })
                       }
                       width={P.barOf(winW)}
                       show={() => pressPanel('detail')}

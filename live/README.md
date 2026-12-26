@@ -43,7 +43,34 @@ After a change to Kestrel's tables run `python3 live/tables.py`. `kestrel/tests/
 - `on`: the app may read it.
 - `off`: it reads nothing.
 
+A feed whose key is missing is `off`: it is not read, and the app does not speak of it. A new key reaches the lane with the next
+deploy. `ADSBLOL_API_KEY` is free (<https://www.adsb.lol/request>); without it the lane has no aircraft and the app shows the build's.
+
+The siren stream hangs up every two to three minutes. The lane calls it back in the next round, and the check every 15 seconds covers
+the gap.
+
 The trial passes when `python3 live/trial.py <address>` says so for one whole day: at least 99% of the rounds, inside the limits.
+
+`/health` also names the parts of a feed that are not live (`not`), and how often a stream fell and how long it had stood (`falls`,
+`lasted`).
+
+## What it does not read, and why (tried from Cloudflare on 25 December 2026)
+
+| Source                             | Answer from Cloudflare                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| adsb.lol without a key             | 429 on every request: it allows 500 a day for each address, and Cloudflare's are shared      |
+| adsb.lol near the 21 hubs, for GPS | One key's 1,000 a day are better spent on the aircraft. The build reads GPS every 30 minutes |
+| adsb.fi                            | 403                                                                                          |
+| OpenSky Network                    | None in 10 seconds. It says that it may block cloud companies                                |
+| Google News searches               | 503 on all 17                                                                                |
+| Launch Library (rocket launches)   | 429: it allows 15 an hour for each address, and Cloudflare's are shared                      |
+
+## What the build does with it
+
+With the repository variable `KESTREL_LIVE_URL` set to the lane's address, two things happen every 30 minutes. The app is built to
+open the lane (`VITE_LIVE_URL`). And `kestrel/livelane.py` reads `/health` and says on Data health what is wrong with the lane, then
+files each whole UTC day once in `kestrel/history/live_daily.csv`. Nothing that scores reads that file. Empty the variable and the
+next build has neither.
 
 ## The free plan (read 24 December 2026)
 

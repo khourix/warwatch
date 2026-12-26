@@ -28,7 +28,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
+      # the newest commit, not the one this run was queued with: a run that waited behind another would not see what that one saved,
+      # and would read the slow sources again (25 Dec 2026: 7 minutes)
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
       - name: Basemap (Natural Earth countries, public domain)
         run: |
           mkdir -p $WW/assets
@@ -88,6 +92,8 @@ jobs:
           KESTREL_AIS_STATE: ${{ runner.temp }}/ais_state.json
           OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
           OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}   # eight lookups an evening, never more (pizza.py)
+          KESTREL_LIVE_URL: ${{ vars.KESTREL_LIVE_URL }}   # the live lane, asked how it is; empty = not asked (livelane.py)
         run: python3 $WW/run.py --only "${{ github.event.inputs.only }}" --out site/index.html
       - uses: actions/upload-artifact@v7
         # A 30-day backup copy of the site, not the deploy: when GitHub's artifact service failed (11 Nov 2026) this step
@@ -176,6 +182,9 @@ jobs:
       # The old one-file page retired on 7 Dec 2026 (audit S3); /kestrel/classic/ now sends its links to the app. If the build or
       # pages.py fails, the job stops here: nothing is uploaded, so the last good site stays live, and the next run tries again.
       - name: App (web/ built, then written to site/ with a page per address)
+        env:
+          # The live lane (live/README.md). Empty, or no such repository variable: the app is built without it and opens no line.
+          VITE_LIVE_URL: ${{ vars.KESTREL_LIVE_URL }}
         run: |
           # a registry hiccup is retried, as this step now stops the deploy when it fails (no old page to fall back on)
           cd web && for i in 1 2 3; do npm ci --no-audit --no-fund && break; [ $i = 3 ] && exit 1; sleep $((i * 15)); done

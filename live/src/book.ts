@@ -3,14 +3,13 @@
    live file: an empty map must never be mistaken for a quiet one. */
 import { SIREN_MS, raidNews } from './alarms.ts'
 import { FEEDS, type Feed, type Keys } from './feeds.ts'
-import type { Count, FeedState, Hub, Item, Message, Odds, Parts, Raid, Reading, Siren, Skies, Status } from './types.ts'
-import { T, country, day, iso, theatreIn } from './util.ts'
+import type { Count, FeedState, Item, Message, Odds, Parts, Raid, Reading, Siren, Status } from './types.ts'
+import { day, iso } from './util.ts'
 import { EVENT_MS, type NewsRow, newsPlaces, sameQuake } from './world.ts'
 
 const MIN = 60_000,
   HOUR = 60 * MIN,
   DAY = 24 * HOUR
-const NAME = T.names as Record<string, string>
 
 type Mark = { ok?: number; at?: number; err?: string; fails: number; next: number }
 type Sum = { n: number; sum: number; lo: number; hi: number }
@@ -29,25 +28,25 @@ export type State = {
   items: Item[]
   days: Record<string, Tally>
   burn: Record<string, string[]> // the cells the satellites saw burning, by day
-  hours: Record<string, Record<string, number[]>> // aircraft per country or "@theatre", by day and hour
-  open: Record<string, string> // a state that began and has not ended, by its item
 }
-export const empty = (): State => ({ v: 1, marks: {}, parts: {}, items: [], days: {}, burn: {}, hours: {}, open: {} })
+export const empty = (): State => ({ v: 1, marks: {}, parts: {}, items: [], days: {}, burn: {} })
 
 const KEEP: Partial<Record<Item['feed'], number>> = { embassy: 7 * DAY, netblocks: 3 * DAY }
 const PER_FEED = 80,
   MOST = 400
 const KEEP_DAYS = 40,
-  KEEP_HOURS = 14
+  KEEP_BURN = 14
 /* a feed the source itself lets go stale: how old its newest data may be before "live" would be a lie */
 const STALE: Record<string, number> = {
   ships: 3 * HOUR,
-  skies: 10 * MIN,
   heat: 3 * HOUR,
   events: HOUR,
+  'events/translated': 4 * HOUR, // it comes about an hour after the English one, and later on some days
   kp: HOUR,
   rial: HOUR,
 }
+/* the parts of these are one instrument: a part with nothing in it is not old while another has something new */
+const ONE = new Set(['heat'])
 
 export class Book {
   s: State
@@ -57,6 +56,9 @@ export class Book {
     this.s = s
     this.env = env
     this.feeds = feeds
+    /* what is kept of a feed that is no longer read */
+    for (const o of [s.marks, s.parts])
+      for (const k of Object.keys(o)) if (!feeds.some(f => k.startsWith(`${f.id}/`))) delete o[k]
   }
 
   subs = (f: Feed) => f.subs ?? ['']
@@ -108,17 +110,15 @@ export class Book {
       const over = this.s.items.filter(i => i.feed === 'outages' && !i.end && !is.has(i.id)).map(i => i.id)
       items.push(...this.end(over, now))
     }
-    if (f.id === 'gps') items.push(...this.jamming(r.part as Hub, now))
-    if (f.id === 'skies') items.push(...this.emptied(r.part as Skies, was as Skies | undefined, now))
     for (const [d, cells] of r.cells ?? []) {
       const all = new Set([...(this.s.burn[d] ?? []), ...cells])
       this.s.burn[d] = [...all]
     }
     if (f.id === 'events') {
-      const old = ((was as NewsRow[] | undefined) ?? []).filter(
-        e => now - Date.parse(e.t) < EVENT_MS && e.t !== iso(r.at ?? 0),
-      )
-      r.part = [...(r.part as NewsRow[]), ...old].slice(0, 2000)
+      const part = r.part as NewsRow[],
+        is = new Set(part.map(e => e.t))
+      const old = ((was as NewsRow[] | undefined) ?? []).filter(e => now - Date.parse(e.t) < EVENT_MS && !is.has(e.t))
+      r.part = [...part, ...old].slice(0, 2000)
     }
     if (r.part !== undefined) this.s.parts[key] = r.part
     for (const c of r.counts ?? []) this.count(c, now)
@@ -140,99 +140,7 @@ export class Book {
     return this.s.items.filter(i => set.has(i.id) && !i.end).map(i => ({ ...i, end: iso(now) }))
   }
 
-  /* GPS near a hub is news when it is bad and well above that hub's own usual week: some hubs are jammed every day */
-  private jamming(h: Hub, now: number): Item[] {
-    const share = h.n ? (100 * h.bad) / h.n : 0,
-      key = `gps-${h.id}`,
-      open = this.s.open[key],
-      usual = this.usual(`hub.${h.id}.bad`, now)
-    if (open) {
-      if (h.n >= 20 && share < 10) {
-        delete this.s.open[key]
-        return this.end([open], now)
-      }
-      return []
-    }
-    if (h.n < 20 || share < 15 || usual === undefined || share < 1.5 * usual) return []
-    const id = `${key}-${iso(now)}`
-    this.s.open[key] = id
-    const storm = (this.s.parts['kp/'] as { kp: number } | undefined)?.kp ?? 0
-    return [
-      {
-        id,
-        feed: 'gps',
-        kind: 'gps',
-        t: iso(now),
-        title: `GPS is poor on ${Math.round(share)}% of aircraft near ${NAME[h.th] ?? h.th}, usually ${Math.round(usual)}%${storm >= 5 ? ' (a solar storm is under way)' : ''}`,
-        src: 'adsb.lol',
-        ll: h.ll,
-        th: h.th,
-        sev: 1,
-      },
-    ]
-  }
-
-  /* A country's sky is emptying when it holds under two fifths of what it held at this hour on the days before, twice in a row,
-     while the whole world's count is as usual: fewer aircraft everywhere is OpenSky's trouble, not a country's */
-  private emptied(s: Skies, was: Skies | undefined, now: number): Item[] {
-    const d = day(now),
-      h = new Date(now).getUTCHours()
-    const today = (this.s.hours[d] ??= {})
-    const all: Record<string, number> = { ...s.cc, '*': s.all }
-    const before = Object.keys(this.s.hours).filter(x => x < d)
-    const usual = (cc: string) => {
-      const v = before.flatMap(x => this.s.hours[x]![cc]?.[h] ?? []).sort((a, b) => a - b)
-      return v.length >= 3 ? v[Math.floor(v.length / 2)] : undefined
-    }
-    const out: Item[] = []
-    const world = usual('*'),
-      sound = world !== undefined && s.all >= 0.8 * world
-    const watched = new Set([...before.flatMap(x => Object.keys(this.s.hours[x]!)), ...Object.keys(all)])
-    for (const cc of watched) {
-      if (cc === '*') continue
-      const n = all[cc] ?? 0,
-        u = usual(cc),
-        key = `skies-${cc}`,
-        open = this.s.open[key]
-      if (open) {
-        if (u !== undefined && sound && n >= 0.6 * u) {
-          delete this.s.open[key]
-          out.push(...this.end([open], now))
-        }
-        continue
-      }
-      if (!sound || u === undefined || u < 20 || n > 0.4 * u || !was || (was.cc[cc] ?? 0) > 0.4 * u) continue
-      const id = `${key}-${iso(now)}`
-      this.s.open[key] = id
-      out.push({
-        id,
-        feed: 'skies',
-        kind: 'skies',
-        t: iso(now),
-        title: `The sky over ${country(cc)} is emptying: ${n} aircraft, usually ${u} at this hour`,
-        src: 'OpenSky Network',
-        cc,
-        th: theatreIn(cc),
-        sev: 2,
-      })
-    }
-    for (const cc of new Set([...Object.keys(all), ...Object.keys(today)])) {
-      const row = (today[cc] ??= [])
-      while (row.length < h) row.push(0)
-      row[h] = all[cc] ?? 0
-    }
-    return out
-  }
-
-  /* the mean of a number over the last week, once three days stand behind it */
-  usual(key: string, now: number): number | undefined {
-    const d = day(now)
-    const v = Object.entries(this.s.days)
-      .filter(([x]) => x < d && x >= day(now - 7 * DAY))
-      .flatMap(([, t]) => (t.nums[key] ? [t.nums[key].sum / t.nums[key].n] : []))
-    return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : undefined
-  }
-
+  filesRead = (sub: string) => new Set(((this.s.parts[`events/${sub}`] as NewsRow[] | undefined) ?? []).map(e => e.t))
   often = (): Set<string> => {
     const days = Object.keys(this.s.burn).sort().slice(0, -1),
       n = new Map<string, number>()
@@ -248,7 +156,7 @@ export class Book {
       if (now - Date.parse(i.t) > (KEEP[i.feed] ?? 2 * DAY)) continue
       if (old) {
         /* a source may correct itself, or say that it is over; a headline stays with the outlet that had it first */
-        if (i.feed === 'news' || i.feed === 'search' || (old.title === i.title && old.end === i.end)) continue
+        if (i.feed === 'news' || (old.title === i.title && old.end === i.end)) continue
       } else if (i.kind === 'quake' && this.s.items.some(o => o.feed !== i.feed && sameQuake(o, i))) continue
       const x = JSON.parse(JSON.stringify(i)) as Item
       by.set(i.id, x)
@@ -285,8 +193,7 @@ export class Book {
       .filter(i => now - Date.parse(i.t) <= (KEEP[i.feed] ?? 2 * DAY) && (n[i.feed] = (n[i.feed] ?? 0) + 1) <= PER_FEED)
       .slice(0, MOST)
     drop(this.s.days, day(now - KEEP_DAYS * DAY))
-    drop(this.s.burn, day(now - KEEP_HOURS * DAY))
-    drop(this.s.hours, day(now - KEEP_HOURS * DAY))
+    drop(this.s.burn, day(now - KEEP_BURN * DAY))
   }
 
   private subStatus(f: Feed, sub: string, now: number): Status {
@@ -296,8 +203,14 @@ export class Book {
     const age = now - m.ok
     if (age > Math.max(6 * every, 5 * MIN)) return 'down'
     if (age > 2.5 * every + 30_000) return 'late'
-    return STALE[f.id] && m.at !== undefined && now - m.at > STALE[f.id]! ? 'late' : 'live'
+    const old = STALE[`${f.id}/${sub}`] ?? STALE[f.id],
+      at = ONE.has(f.id) ? this.newest(f) : m.at
+    return old && at && now - at > old ? 'late' : 'live'
   }
+  private newest = (f: Feed) => Math.max(0, ...this.subs(f).map(s => this.mark(f.id, s).at ?? 0))
+  /* the parts that keep a feed from being whole, for whoever looks after it */
+  behind = (f: Feed, now: number): string[] =>
+    this.off(f) ? [] : this.subs(f).filter(s => s && this.subStatus(f, s, now) !== 'live')
   /* a feed read in parts is live while four fifths of the parts are, and down when more than half are */
   status(f: Feed, now: number): Status {
     if (this.off(f)) return 'off'
@@ -307,7 +220,8 @@ export class Book {
   }
   state(f: Feed, now: number): FeedState {
     const ms = this.subs(f).map(s => this.mark(f.id, s))
-    const top = (k: 'ok' | 'at') => Math.max(0, ...ms.map(m => m[k] ?? 0))
+    const ok = Math.max(0, ...ms.map(m => m.ok ?? 0)),
+      at = this.newest(f)
     const x: FeedState = {
       id: f.id,
       label: f.label,
@@ -316,9 +230,9 @@ export class Book {
       every: f.every,
       status: this.status(f, now),
     }
-    if (top('ok')) x.ok = iso(top('ok'))
-    if (top('at')) x.at = iso(top('at'))
-    const bad = ms.filter(m => m.err)
+    if (ok) x.ok = iso(ok)
+    if (at) x.at = iso(at)
+    const bad = x.status === 'off' ? [] : ms.filter(m => m.err)
     if (bad.length) x.err = ms.length > 1 ? `${bad.length} of ${ms.length}: ${bad[0]!.err}` : bad[0]!.err
     return x
   }
@@ -332,7 +246,7 @@ export class Book {
     )
     if (name === 'sirens' && from.length) all.push((this.s.parts['sirens/stream'] as Siren[] | undefined) ?? [])
     if (!all.length) return null
-    if (!Array.isArray(all[0]) && name !== 'gps') return all[0] as Skies
+    if (!Array.isArray(all[0])) return all[0] as Parts['kp']
     const rows = all.flat() as unknown[]
     if (name === 'sirens') {
       const by = new Map((rows as Siren[]).filter(s => now - Date.parse(s.t) < SIREN_MS).map(s => [s.id, s]))
@@ -341,7 +255,7 @@ export class Book {
     if (name === 'odds')
       return [...new Map((rows as Odds[]).map(o => [o.q, o])).values()].sort((a, b) => b.vol - a.vol).slice(0, 40)
     if (name === 'events') return newsPlaces(rows as NewsRow[], now)
-    return rows as Hub[]
+    return rows as Parts['mil']
   }
   parts(now: number): Parts {
     const out: Record<string, unknown> = {}

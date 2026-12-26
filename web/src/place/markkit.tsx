@@ -1,10 +1,12 @@
 /* The marks and the lists on the ?kit page: what the page of each kind of mark holds, a list's rows, and the timeline in its states. Sample
    data, and links that go nowhere. */
 import type { Brief, FeedItem, LiveMap, MapAlert, Route, ShipReport } from '../data/data'
+import { laneMarks } from '../data/livelane'
 import { marksOf } from '../data/marks'
 import { MARKS } from '../app/address'
 import { Timeline } from '../components/timeline'
 import { SiteRows } from './lists'
+import { LIVE_SAMPLE } from './livekit'
 import { Body, Pictures } from './mark'
 import { MarkRows } from './markrows'
 import { Card } from './page'
@@ -25,6 +27,7 @@ const report = (n: number, more = {}): ShipReport => ({
   ...more,
 })
 const FILES = {
+  lane: laneMarks(LIVE_SAMPLE.live, Date.parse(`${DAY}T11:00Z`)),
   ships: [
     report(4),
     report(3, { attack: false, what: 'Advisory about a cargo ship', text: '' }),

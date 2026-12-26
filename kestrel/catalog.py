@@ -15,6 +15,7 @@ import config as C
 import extras
 import flights
 import openfeeds
+import pizza
 import gfw
 import sources as S
 import store
@@ -210,9 +211,9 @@ for th, ccs in POP.items():
         "Construction at host-nation bases (aprons, ammunition storage, barracks) precedes a surge; it is the slowest to hide.",
         (lambda c=ccs: S.fetch_usaspending(naics=BUILD, pop=list(c), dod=True)), drop=DOD, url=USA, sub="Engineering")
 
-add("pizza_index", "Pentagon pizza index (PizzINT, 0-100)", "behavioral", "global", "daily", False,
-    "Crisis staffing shows up as late-night food-delivery demand around the Pentagon. Weak signal from a third-party scrape of Google popular times; snapshots start now.",
-    _snap("pizza_index", lambda: extras.pizza_now()[0]), url="https://www.pizzint.watch/", sub="Behaviour")
+add("pizza_busy", "Pizza places by the Pentagon, busyness as % of their usual", "behavioral", "global", "daily", False,
+    "Crisis staffing is said to show up as late food orders around the Pentagon. Four places are read twice an evening from Google Maps' live busyness, through SerpApi. A weak signal: a game night or bad weather moves it too.",
+    _cached(pizza.series), needs=[pizza.KEY], url="https://serpapi.com/google-maps-api", sub="Behaviour")
 add("czib_global", "Airspace risk bulletins revised in last 30 days, worldwide (EASA)", "geospatial", "global", "daily", False,
     "EASA revises its conflict-zone bulletins when it sees rising danger to airliners. Snapshots start now.",
     _snap("czib_global", lambda: extras.czib_recent()),
@@ -1123,7 +1124,7 @@ for _s in SERIES:
     _s["cached"] = _s["local"] or bool(getattr(_s["fetch"], "cached", False))
     _s["offline"] = _s["local"] or bool(getattr(_s["fetch"], "offline", False))   # no network call (_offline)
 
-NOT_TESTED = ("flights_", "bizjet_", "darkships_", "darkshare_", "loiter_", "portcalls_", "choke_", "navwarn_",
+NOT_TESTED = ("pizza_", "flights_", "bizjet_", "darkships_", "darkshare_", "loiter_", "portcalls_", "choke_", "navwarn_",
               "hormuz_", "geoconf_", "ca_", "deepstate_", "warspot_", "aisday_sanctioned_")   # the last six from the Argos Atlas review, November 2026
 for _s in SERIES:
     if _s["id"].startswith(NOT_TESTED):

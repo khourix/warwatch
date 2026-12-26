@@ -1,6 +1,6 @@
 /* The rest of the world's instruments: quakes and disasters, outages, airspace notices, heat from space, news events, prices,
-   space weather and launches. */
-import type { Count, Heat, Item, Launch, LonLat, NewsPlace, Odds, Outage, Quote, Reading } from './types.ts'
+   space weather. */
+import type { Count, Heat, Item, LonLat, NewsPlace, Odds, Outage, Quote, Reading } from './types.ts'
 import {
   T,
   at,
@@ -404,6 +404,29 @@ export function events(rows: NewsEvent[], t: number): Reading<NewsRow[]> {
   }
   return { at: t, part, counts: Object.entries(per).map(([k, v]) => ({ key: `events.${k}`, v, how: 'sum' })) }
 }
+/* The files of the last two hours that were not read yet, newest first. A translated file is listed about an hour before it can be
+   fetched, and a later one may be there before it, so each is asked for until it comes. had: the times of the files that were read */
+const QUARTER = 15 * 60_000,
+  BACK = 8
+export async function eventsNew(
+  listed: string | undefined,
+  had: Set<string>,
+  file: (url: string) => Promise<NewsEvent[] | undefined>,
+): Promise<Reading<NewsRow[]>> {
+  const m = /^(.*\/)(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)00(\..*)$/.exec(listed ?? '')
+  if (!m) throw new Error('no file listed')
+  const top = Date.UTC(+m[2]!, +m[3]! - 1, +m[4]!, +m[5]!, +m[6]!)
+  const got: Reading<NewsRow[]>[] = []
+  for (let i = 0; i < BACK; i++) {
+    const t = top - i * QUARTER
+    if (had.has(iso(t))) continue
+    const rows = await file(`${m[1]}${iso(t).replace(/\D/g, '').slice(0, 12)}00${m[7]}`)
+    if (rows) got.push(events(rows, t))
+  }
+  const at = Math.max(...got.map(r => r.at!), ...[...had].map(t => Date.parse(t)))
+  if (!Number.isFinite(at)) throw new Error('no file is there yet')
+  return { at, part: got.flatMap(r => r.part!), counts: got.flatMap(r => r.counts!) }
+}
 export type NewsRow = { ll: LonLat; n: string; root: string; m: number; th: string; url: string; t: string }
 export const EVENT_MS = 6 * 3600_000
 /* A place is shown once two different articles in six hours put force there. A machine reads the articles, and one alone is too
@@ -542,7 +565,7 @@ export const oddsNews = (rows: Odds[], now: number): Item[] =>
       sev: 1,
     }))
 
-// ---- false alarms: a solar storm reads like jamming, a planned launch like a missile ----
+// ---- false alarms: a solar storm reads like jamming ----
 export function kp(
   body: { time_tag?: string; estimated_kp?: number; kp_index?: number }[],
   now: number,
@@ -572,34 +595,4 @@ export function kp(
     items,
     counts: [{ key: 'space.kp', v, how: 'mean' }],
   }
-}
-export function launches(
-  body: {
-    results?: {
-      name?: string
-      net?: string
-      status?: { abbrev?: string }
-      net_precision?: { abbrev?: string }
-      last_updated?: string
-    }[]
-  },
-  now: number,
-): Reading<Launch[]> {
-  if (!Array.isArray(body?.results)) throw new Error('no launches')
-  const part = body.results
-    .flatMap(r => {
-      const t = when(r.net)
-      return t === undefined || t < now - 6 * 3600_000 || t > now + 48 * 3600_000
-        ? []
-        : [
-            {
-              n: plain(r.name, 80),
-              t: iso(t),
-              status: plain(r.status?.abbrev, 20),
-              sure: ['MIN', 'SEC'].includes(r.net_precision?.abbrev ?? ''),
-            },
-          ]
-    })
-    .sort((a, b) => a.t.localeCompare(b.t))
-  return { at: Math.max(0, ...body.results.map(r => when(r.last_updated) ?? 0)) || now, part }
 }

@@ -19,6 +19,7 @@ import {
   type ShipReport,
 } from './data'
 import type { MarkKind } from '../app/address'
+import { hashOf, type LaneMark, type LaneMarks } from './livelane'
 
 type What = {
   ship: ShipReport
@@ -31,10 +32,17 @@ type What = {
   flight: MapDiversion
   dark: MapDark
   loiter: MapLoiter
+  /* the live lane's own (livelane.ts): sirens and air raids, fresh heat, fighting in the news */
+  siren: LaneMark
+  hot: LaneMark
+  fight: LaneMark
 }
 export type Mark<K extends MarkKind = MarkKind> = { [P in K]: { kind: P; id: string; x: What[P] } }[K]
-/* the three files the marks come from; one that has not been read yet is undefined */
-export type MarkFiles = { live?: LiveMap; ships?: ShipReport[]; alerts?: MapAlert[] }
+export const LANE_KINDS = ['siren', 'hot', 'fight'] as const
+export type LaneKind = (typeof LANE_KINDS)[number]
+export const isLane = (k: MarkKind): k is LaneKind => (LANE_KINDS as readonly string[]).includes(k)
+/* the files the marks come from, and the live lane; one that has not been read yet is undefined */
+export type MarkFiles = { live?: LiveMap; ships?: ShipReport[]; alerts?: MapAlert[]; lane?: LaneMarks }
 
 const slug = (s: string) =>
   s
@@ -55,6 +63,9 @@ const NAME: { [K in MarkKind]: (x: What[K]) => string } = {
   flight: x => `${slug(x.call)}-${x.time}`,
   dark: x => `${at(x.ll)},${x.date}`,
   loiter: x => `${slug(x.name) || at(x.ll)},${x.start}`,
+  siren: x => hashOf(x.id), // its own name can hold Hebrew
+  hot: x => x.id,
+  fight: x => x.id,
 }
 /* aircraft in an emergency are a list of their own in the file */
 const FROM: { [K in MarkKind]: (f: MarkFiles) => What[K][] | undefined } = {
@@ -68,12 +79,21 @@ const FROM: { [K in MarkKind]: (f: MarkFiles) => What[K][] | undefined } = {
   flight: f => f.live && (f.live.diversions ?? []),
   dark: f => f.live && (f.live.darkShips ?? []),
   loiter: f => f.live && (f.live.loitering ?? []),
+  siren: f => f.lane?.siren,
+  hot: f => f.lane?.hot,
+  fight: f => f.lane?.fight,
 }
 /* every mark of one kind, in its file's order, each under a name of its own. Two that would share one are told apart by their order: a
    ship that two sources list, or an alert the map shows on the capital of each country it names. */
 const made = new WeakMap<object, Map<MarkKind, Mark[]>>()
 export function marksOf<K extends MarkKind>(kind: K, f: MarkFiles): Mark<K>[] | undefined {
-  const file: object | undefined = kind === 'ship' ? f.ships : kind === 'alert' ? f.alerts : f.live
+  const file: object | undefined = isLane(kind)
+    ? f.lane
+    : kind === 'ship'
+      ? f.ships
+      : kind === 'alert'
+        ? f.alerts
+        : f.live
   if (!file) return undefined
   const kept = made.get(file) ?? new Map<MarkKind, Mark[]>()
   made.set(file, kept)
@@ -135,6 +155,8 @@ export function markName(m: Mark): string {
       return `${plural(m.x.count, 'ship')} with no transponder`
     case 'loiter':
       return m.x.name || 'A vessel waiting at sea'
+    default:
+      return m.x.title
   }
 }
 /* the one line about it that a closed panel and a list give */
@@ -160,6 +182,8 @@ export function markLine(m: Mark): string {
       return `Seen on radar, ${shortDate(m.x.date)}`
     case 'loiter':
       return `${plural(m.x.hours, 'hour')}, from ${shortDate(m.x.start.slice(0, 10))}`
+    default:
+      return m.x.line
   }
 }
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)

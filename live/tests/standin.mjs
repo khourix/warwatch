@@ -22,20 +22,6 @@ const cities = {
   ...JSON.parse(sample('tzeva_cities.json')).cities,
   ...Object.fromEntries(Array.from({ length: 600 }, (_, i) => [`x${i}`, { en: `Town ${i}`, lat: 32, lng: 35 }])),
 }
-const sky = () => ({
-  time: Math.floor(now() / 1000),
-  states: Array.from({ length: 900 }, (_, i) => [
-    `${i}`,
-    'AB1',
-    '',
-    now() / 1000,
-    now() / 1000,
-    i % 2 ? 30.5 : 51.4,
-    i % 2 ? 50.4 : 35.7,
-    9000,
-    false,
-  ]),
-})
 const pad = n => String(n).padStart(2, '0')
 const quarter = () => {
   const d = new Date(Math.floor(now() / 900_000) * 900_000)
@@ -47,9 +33,8 @@ function answer(url, req) {
   if ([...down].some(d => url.includes(d))) return new Response('no', { status: 503 })
   switch (u.hostname) {
     case 'api.adsb.lol':
-      return u.pathname === '/v2/mil' ? json(JSON.parse(sample('mil.json'))) : json(JSON.parse(sample('hub.json')))
-    case 'opendata.adsb.fi':
-      return new Response('slow down', { status: 429, headers: { 'Retry-After': '60' } })
+      assert.equal(req.headers.get('x-api-key'), 'adsb-key')
+      return json(JSON.parse(sample('mil.json')))
     case 'www.tzevaadom.co.il':
       return json({ cities })
     case 'api.tzevaadom.co.il':
@@ -59,11 +44,6 @@ function answer(url, req) {
       return json(JSON.parse(sample('ua.json')))
     case 'raw.githubusercontent.com':
       return json({ ships: { 338000001: { t: 35, la: 26, lo: 56, ts: now() / 1000 - 600, n: 'NAVY ONE' } } })
-    case 'auth.opensky-network.org':
-      return json({ access_token: 'tok', expires_in: 1800 })
-    case 'opensky-network.org':
-      assert.equal(req.headers.get('Authorization'), 'Bearer tok')
-      return json(sky())
     case 'api.ioda.inetintel.cc.gatech.edu':
       return json(JSON.parse(sample('ioda.json')))
     case 'api-nms.aim.faa.gov':
@@ -77,9 +57,14 @@ function answer(url, req) {
     case 'www.gdacs.org':
       return json(JSON.parse(sample('gdacs.json')))
     case 'data.gdeltproject.org':
-      return u.pathname.endsWith('.zip')
-        ? new Response(sample('gdelt.zip'))
-        : new Response(`1 a http://data.gdeltproject.org/gdeltv2/${quarter()}.export.CSV.zip\n`)
+      if (!u.pathname.endsWith('.zip')) {
+        const name = u.pathname.includes('translation') ? 'translation.export' : 'export'
+        return new Response(`1 a http://data.gdeltproject.org/gdeltv2/${quarter()}.${name}.CSV.zip\n`)
+      }
+      /* the newest translated file is listed before it is there */
+      return u.pathname.includes(`${quarter()}.translation`)
+        ? new Response('not yet', { status: 404 })
+        : new Response(sample('gdelt.zip'))
     case 'api.hyperliquid.xyz':
       return json(JSON.parse(sample('hyper.json')))
     case 'api.bitpin.ir':
@@ -88,14 +73,10 @@ function answer(url, req) {
       return json(JSON.parse(sample('poly.json')))
     case 'services.swpc.noaa.gov':
       return json([{ time_tag: new Date().toISOString().slice(0, 19), estimated_kp: 3 }])
-    case 'll.thespacedevs.com':
-      return json(JSON.parse(sample('launches.json')))
     case 'reliefweb.int':
       return new Response(sample('reliefweb.xml'))
     case 'mastodon.social':
       return rss(['Metrics show an outage that is long over'], 4 * 864e5)
-    case 'news.google.com':
-      return new Response(sample('gnews.xml'))
     case 'feeds.bbci.co.uk':
       return new Response(sample('news_bbc.xml'))
     case 'rss.dw.com':
@@ -112,11 +93,23 @@ function answer(url, req) {
       return rss(['Local bakery wins a prize - The Paper'])
   }
 }
+/* the ship moves as soon as it is asked for. aisstream sends its JSON as binary messages */
+const moved = () =>
+  new TextEncoder().encode(
+    JSON.stringify({
+      MessageType: 'PositionReport',
+      MetaData: { MMSI: 338000001, latitude: 26.5, longitude: 56.5, time_utc: '' },
+      Message: { PositionReport: { Sog: 12 } },
+    }),
+  )
 function stream(name) {
   const { 0: theirs, 1: ours } = new WebSocketPair()
   ours.accept()
   sockets[name] = { ws: ours, said: [] }
-  ours.addEventListener('message', e => sockets[name].said.push(e.data))
+  ours.addEventListener('message', e => {
+    sockets[name].said.push(e.data)
+    if (name === 'stream.aisstream.io') ours.send(moved())
+  })
   return new Response(null, { status: 101, webSocket: theirs })
 }
 
@@ -132,8 +125,7 @@ const options = origins => ({
     APP_ORIGINS: origins,
     ALERTS_IN_UA_TOKEN: 'ua-key',
     FIRMS_MAP_KEY: 'firms-key',
-    OPENSKY_CLIENT_ID: 'id',
-    OPENSKY_CLIENT_SECRET: 'secret',
+    ADSBLOL_API_KEY: 'adsb-key',
     FAA_CLIENT_ID: 'id',
     FAA_CLIENT_SECRET: 'secret',
     AISSTREAM_API_KEY: 'ais-key',

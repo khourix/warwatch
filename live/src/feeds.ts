@@ -5,13 +5,12 @@ import * as news from './news.ts'
 import * as sea from './sea.ts'
 import * as world from './world.ts'
 import type { Odds, Reading, Ship } from './types.ts'
-import { T, iso } from './util.ts'
+import { iso } from './util.ts'
 
 export type Keys = {
   ALERTS_IN_UA_TOKEN?: string
   FIRMS_MAP_KEY?: string
-  OPENSKY_CLIENT_ID?: string
-  OPENSKY_CLIENT_SECRET?: string
+  ADSBLOL_API_KEY?: string
   FAA_CLIENT_ID?: string
   FAA_CLIENT_SECRET?: string
   AISSTREAM_API_KEY?: string
@@ -35,6 +34,7 @@ export type Ctx = {
   cities: () => alarms.Cities | undefined
   keepCities: (c: alarms.Cities) => void
   since: (feed: string, sub?: string) => number | undefined // the last good read
+  had: (sub: string) => Set<string> // the files of news events that are in the book already
 }
 export type Feed = {
   id: string
@@ -67,9 +67,6 @@ const form = (o: Record<string, string>): RequestInit => ({
   body: new URLSearchParams(o).toString(),
 })
 
-export const HUBS = Object.entries(T.hubs as unknown as Record<string, [number, number, number][]>).flatMap(
-  ([th, hs]) => hs.map(([lat, lon, r], i) => ({ id: hs.length > 1 ? `${th}${i + 1}` : th, th, lat, lon, r })),
-)
 const HEAT_BOXES: Record<string, string> = { middleeast: '32,12,64,40', ukraine: '22,44,41,53', libya: '10,24,25,34' }
 const SEARCHES = [
   'Iran war',
@@ -91,17 +88,16 @@ export const FEEDS: Feed[] = [
   {
     id: 'mil',
     label: 'Military aircraft',
-    src: 'adsb.lol, adsb.fi',
+    src: 'adsb.lol',
     url: 'https://adsb.lol/',
-    every: 60,
+    every: 90, // its free key allows 1,000 requests a day. Without one, all of Cloudflare shares 500 for each address
+    keys: ['ADSBLOL_API_KEY'],
     part: 'mil',
-    read: async c => {
-      try {
-        return air.military(await json(c, 'https://api.adsb.lol/v2/mil'), c.now)
-      } catch {
-        return air.military(await json(c, 'https://opendata.adsb.fi/api/v2/mil'), c.now)
-      }
-    },
+    read: async c =>
+      air.military(
+        await json(c, 'https://api.adsb.lol/v2/mil', { headers: { 'x-api-key': c.env.ADSBLOL_API_KEY! } }),
+        c.now,
+      ),
   },
   {
     id: 'sirens',
@@ -152,46 +148,6 @@ export const FEEDS: Feed[] = [
     keys: ['AISSTREAM_API_KEY'],
     part: 'ships',
     read: async c => ({ at: c.now, part: sea.follow(await json(c, sea.STATE_URL)) satisfies Ship[] }),
-  },
-  {
-    id: 'gps',
-    label: 'GPS accuracy near the hubs',
-    src: 'adsb.lol',
-    url: 'https://adsb.lol/',
-    every: 600,
-    part: 'gps',
-    subs: HUBS.map(h => h.id),
-    read: async (c, sub) => {
-      const h = HUBS.find(x => x.id === sub)!
-      return air.hub(await json(c, `https://api.adsb.lol/v2/point/${h.lat}/${h.lon}/${h.r}`), h, c.now)
-    },
-  },
-  {
-    id: 'skies',
-    label: 'Aircraft over every country',
-    src: 'OpenSky Network',
-    url: 'https://opensky-network.org/',
-    every: 120,
-    keys: ['OPENSKY_CLIENT_ID', 'OPENSKY_CLIENT_SECRET'],
-    part: 'skies',
-    read: async c => {
-      const tok = await memo(c, 'opensky', 25 * 60_000, () =>
-        json<{ access_token: string }>(
-          c,
-          'https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token',
-          form({
-            grant_type: 'client_credentials',
-            client_id: c.env.OPENSKY_CLIENT_ID!,
-            client_secret: c.env.OPENSKY_CLIENT_SECRET!,
-          }),
-        ),
-      )
-      return air.skies(
-        await json(c, 'https://opensky-network.org/api/states/all', {
-          headers: { Authorization: `Bearer ${tok.access_token}` },
-        }),
-      )
-    },
   },
   {
     id: 'outages',
@@ -299,11 +255,15 @@ export const FEEDS: Feed[] = [
         c,
         `http://data.gdeltproject.org/gdeltv2/lastupdate${sub === 'translated' ? '-translation' : ''}.txt`,
       )
-      const url = world.gdeltFile(list)
-      const t = /(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)\d\d\./.exec(url ?? '')
-      if (!url || !t) throw new Error('no file listed')
-      const buf = await (await c.get(url)).arrayBuffer()
-      return world.events(world.gdelt(await world.unzip(buf)), Date.UTC(+t[1]!, +t[2]! - 1, +t[3]!, +t[4]!, +t[5]!))
+      const file = async (url: string) => {
+        try {
+          return world.gdelt(await world.unzip(await (await c.get(url)).arrayBuffer()))
+        } catch (e) {
+          if (e instanceof Refused && e.status === 404) return undefined // listed, and not there yet
+          throw e
+        }
+      }
+      return world.eventsNew(world.gdeltFile(list), c.had(sub), file)
     },
   },
   {
@@ -318,23 +278,6 @@ export const FEEDS: Feed[] = [
       const o = news.OUTLETS.find(x => x.id === sub)!
       return news.outlet(await text(c, o.url), o, c.now)
     },
-  },
-  {
-    id: 'search',
-    label: 'Headlines by theatre',
-    src: 'Google News',
-    url: 'https://news.google.com/',
-    every: 600,
-    subs: Object.keys(T.gnews),
-    read: async (c, sub) =>
-      news.search(
-        await text(
-          c,
-          `https://news.google.com/rss/search?${new URLSearchParams({ q: `${(T.gnews as Record<string, string>)[sub]} when:1h`, hl: 'en-US', gl: 'US', ceid: 'US:en' })}`,
-        ),
-        sub,
-        c.now,
-      ),
   },
   {
     id: 'embassy',
@@ -418,15 +361,5 @@ export const FEEDS: Feed[] = [
     every: 900,
     part: 'kp',
     read: async c => world.kp(await json(c, 'https://services.swpc.noaa.gov/json/planetary_k_index_1m.json'), c.now),
-  },
-  {
-    id: 'launches',
-    label: 'Rocket launches',
-    src: 'Launch Library',
-    url: 'https://thespacedevs.com/llapi',
-    every: 3600,
-    part: 'launches',
-    read: async c =>
-      world.launches(await json(c, 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=15&mode=list'), c.now),
   },
 ]

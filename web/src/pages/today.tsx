@@ -26,6 +26,7 @@ import { MonthsChart, usualMonth } from '../components/months'
 import { Card, PageHead } from '../place/page'
 import { warnColour } from '../place/warning'
 import { litUsual, SinceBlock, type Kind } from './watch'
+import { LiveCard } from './livecard'
 
 type Go = (r: Route) => void
 const fullDay = (d: string) =>
@@ -74,6 +75,8 @@ export function Today({
     present = useIsPresent()
   const parts = (
     <div data-cards className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${flow ? 'px-3 pb-6 pt-3' : 'px-5 pb-8 pt-3'}`}>
+      {/* what is live has no past day */}
+      {!day && <LiveCard brief={brief} />}
       <Tiles brief={brief} days={days} at={at} rp={rp} go={go} />
       {timeline}
       {!day && <Highest brief={brief} go={go} />}

@@ -72,8 +72,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}   # the name wrangler reads
           ALERTS_IN_UA_TOKEN: ${{ secrets.ALERTS_IN_UA_TOKEN }}
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
-          OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
-          OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
+          ADSBLOL_API_KEY: ${{ secrets.ADSBLOL_API_KEY }}
           FAA_CLIENT_ID: ${{ secrets.FAA_CLIENT_ID }}
           FAA_CLIENT_SECRET: ${{ secrets.FAA_CLIENT_SECRET }}
           AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
@@ -82,7 +81,7 @@ jobs:
           npm ci --no-audit --no-fund
           python3 -c "
           import json, os
-          keys = 'ALERTS_IN_UA_TOKEN FIRMS_MAP_KEY OPENSKY_CLIENT_ID OPENSKY_CLIENT_SECRET FAA_CLIENT_ID FAA_CLIENT_SECRET AISSTREAM_API_KEY'.split()
+          keys = 'ALERTS_IN_UA_TOKEN FIRMS_MAP_KEY ADSBLOL_API_KEY FAA_CLIENT_ID FAA_CLIENT_SECRET AISSTREAM_API_KEY'.split()
           json.dump({k: os.environ[k] for k in keys if os.environ.get(k)}, open(os.environ['RUNNER_TEMP'] + '/keys.json', 'w'))"
           trap 'rm -f "$RUNNER_TEMP/keys.json"' EXIT
           npx wrangler deploy --secrets-file "$RUNNER_TEMP/keys.json" | tee deploy.log

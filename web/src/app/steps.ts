@@ -38,6 +38,9 @@ const STEP_WORD: Record<MarkKind, string> = {
   flight: 'flight',
   dark: 'place',
   loiter: 'ship',
+  siren: 'alert',
+  hot: 'place with heat',
+  fight: 'place',
 }
 
 export function stepsOf(r: Route, l: Lists): Steps | null {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Raid } from '../src/types.ts'
 import { Book, empty } from '../src/book.ts'
-import { FEEDS, type Feed, HUBS } from '../src/feeds.ts'
+import { FEEDS, type Feed } from '../src/feeds.ts'
 import { iso } from '../src/util.ts'
 
 const T0 = Date.parse('2026-12-24T12:10:00Z')
@@ -14,8 +14,7 @@ const S = 1000,
 const KEYS = {
   ALERTS_IN_UA_TOKEN: 'x',
   FIRMS_MAP_KEY: 'x',
-  OPENSKY_CLIENT_ID: 'x',
-  OPENSKY_CLIENT_SECRET: 'x',
+  ADSBLOL_API_KEY: 'x',
   FAA_CLIENT_ID: 'x',
   FAA_CLIENT_SECRET: 'x',
   AISSTREAM_API_KEY: 'x',
@@ -30,31 +29,16 @@ test('every feed has a name, a source, a pace and a page to check it on', () => 
     assert.ok(f.id === 'news' || /^https:\/\//.test(f.url), f.id)
     if (f.subs) assert.equal(new Set(f.subs).size, f.subs.length, f.id)
   }
-  assert.equal(HUBS.length, new Set(HUBS.map(h => h.id)).size)
 })
 test('a day of reads fits the free plan: rounds, requests and the sources’ own limits', () => {
   const perDay = (f: Feed) => (f.subs ?? ['']).reduce((n, s) => n + 86400 / (f.pace?.[s] ?? f.every), 0)
-  assert.ok(perDay(feed('skies')) * 4 <= 4000, 'OpenSky: 4,000 credits a day, 4 for each look at the whole world')
-  assert.ok(perDay(feed('launches')) <= 15 * 24, 'Launch Library: 15 an hour')
+  assert.ok(perDay(feed('mil')) <= 1000, 'adsb.lol: 1,000 a day with a free key')
   /* a burst never asks for more than one round can hold: Cloudflare allows 50 requests in one go */
   const b = book()
   for (let t = T0; t < T0 + HOUR; t += 15 * S) {
     const due = b.due(t)
     assert.ok(due.length <= 12)
-    for (const d of due)
-      b.took(
-        d.f,
-        d.sub,
-        {
-          part:
-            d.f.id === 'skies'
-              ? { cc: {}, th: {}, all: 9000, t: iso(t) }
-              : d.f.id === 'gps'
-                ? { id: 'x', n: 0, bad: 0 }
-                : [],
-        },
-        t,
-      )
+    for (const d of due) b.took(d.f, d.sub, { part: [] }, t)
   }
   for (const f of FEEDS) assert.equal(b.status(f, T0 + HOUR), 'live', `${f.id} keeps its pace`)
 })
@@ -65,14 +49,16 @@ test('live, late, down: and down takes its part off the map', () => {
   assert.equal(b.part('mil', T0), null)
   b.took(f, '', { at: T0, part: [] }, T0)
   assert.deepEqual([b.status(f, T0 + 60 * S), b.part('mil', T0)], ['live', []])
-  assert.equal(b.status(f, T0 + 200 * S), 'late')
-  assert.equal(b.status(f, T0 + 7 * MIN), 'down')
-  assert.equal(b.part('mil', T0 + 7 * MIN), null)
-  assert.ok(!('mil' in b.all(T0 + 7 * MIN).parts))
+  assert.equal(b.status(f, T0 + 300 * S), 'late')
+  assert.equal(b.status(f, T0 + 10 * MIN), 'down')
+  assert.equal(b.part('mil', T0 + 10 * MIN), null)
+  assert.ok(!('mil' in b.all(T0 + 10 * MIN).parts))
 })
 test('a feed without its key is off, and is not read', () => {
   const b = book({ ...KEYS, FAA_CLIENT_SECRET: '' })
   assert.equal(b.status(feed('airspace'), T0), 'off')
+  b.failed(feed('airspace'), '', 'HTTP 403', T0)
+  assert.equal(b.state(feed('airspace'), T0).err, undefined, 'an old error of a feed that is off says nothing')
   assert.ok(!b.due(T0, 999).some(d => d.f.id === 'airspace'))
 })
 test('a source that answers with old data is late, not live', () => {
@@ -81,18 +67,55 @@ test('a source that answers with old data is late, not live', () => {
   assert.equal(b.status(feed('heat'), T0), 'down', 'two of its three boxes were never read')
   for (const s of ['ukraine', 'libya']) b.took(feed('heat'), s, { at: T0 - 5 * HOUR, part: [] }, T0)
   assert.equal(b.status(feed('heat'), T0), 'late')
+  assert.deepEqual(b.behind(feed('heat'), T0), ['middleeast', 'ukraine', 'libya'])
+  b.took(feed('heat'), 'ukraine', { at: T0, part: [] }, T0)
+  assert.equal(b.status(feed('heat'), T0), 'live', 'one instrument: nothing burned in Libya, and it is awake')
+})
+test('news in translation comes hours late, and a look that finds nothing new keeps what is known', () => {
+  const b = book(),
+    f = feed('events')
+  const row = (t: number, n: string) => ({
+    ll: [36, 50],
+    n,
+    root: '19',
+    m: 1,
+    th: 'ukraine',
+    url: `https://x.org/${n}`,
+    t: iso(t),
+  })
+  b.took(f, 'english', { at: T0, part: [row(T0, 'a')] }, T0)
+  b.took(f, 'translated', { at: T0 - 2 * HOUR, part: [row(T0 - 2 * HOUR, 'b')] }, T0)
+  assert.equal(b.status(f, T0), 'live')
+  b.took(f, 'english', { at: T0, part: [row(T0 - 15 * MIN, 'c')] }, T0 + 15 * MIN)
+  assert.deepEqual([...b.filesRead('english')], [iso(T0 - 15 * MIN), iso(T0)])
+  b.took(f, 'english', { at: T0, part: [] }, T0 + 30 * MIN)
+  assert.deepEqual(
+    b.all(T0 + 30 * MIN).parts.events!.map(p => p.articles),
+    [3],
+  )
+  b.took(f, 'english', { at: T0 - 2 * HOUR, part: [] }, T0 + 31 * MIN)
+  assert.equal(b.status(f, T0 + 31 * MIN), 'late', 'the English file is never that late')
+})
+test('a feed that is no longer read leaves nothing behind', () => {
+  const s = {
+    ...empty(),
+    marks: { 'gps/x': { fails: 9, next: 0 }, 'mil/': { fails: 0, next: 0 } },
+    parts: { 'gps/x': 1, 'sirens/stream': [] },
+  }
+  const b = new Book(s, KEYS)
+  assert.deepEqual([Object.keys(b.s.marks), Object.keys(b.s.parts)], [['mil/'], ['sirens/stream']])
 })
 test('a failing source is asked less and less, and never sooner than it says', () => {
   const b = book(),
     f = feed('mil'),
     next = () => (b.mark('mil', '').next - T0) / S
   const waits = [1, 2, 3, 4, 5, 6, 7, 8].map(() => (b.failed(f, '', 'HTTP 500', T0), next()))
-  assert.deepEqual(waits, [60, 120, 240, 480, 960, 1920, 3600, 3600])
+  assert.deepEqual(waits, [90, 180, 360, 720, 1440, 2880, 3600, 3600])
   b.failed(f, '', 'HTTP 429', T0, 7200)
   assert.equal(next(), 7200)
   assert.match(b.state(f, T0).err!, /429/)
   b.took(f, '', { part: [] }, T0)
-  assert.deepEqual([next(), b.state(f, T0).err], [60, undefined])
+  assert.deepEqual([next(), b.state(f, T0).err], [90, undefined])
 })
 
 const raid = (id: string, since: number, standing = false): Raid => ({
@@ -116,50 +139,6 @@ test('an air raid is told when it begins and closed when it ends, under one name
   const [end] = b.took(f, '', { part: [] }, T0 + 20 * MIN)
   assert.deepEqual([end!.t, end!.end], [iso(T0), iso(T0 + 20 * MIN)])
   assert.equal(b.s.items.length, 1)
-})
-test('GPS is news when it is far above that hub’s own week, once, and it ends', () => {
-  const b = book(),
-    f = feed('gps'),
-    h = HUBS[0]!
-  const read = (t: number, bad: number) =>
-    b.took(
-      f,
-      h.id,
-      {
-        part: { id: h.id, th: h.th, ll: [h.lon, h.lat], r: h.r, n: 100, bad, t: iso(t) },
-        counts: [{ key: `hub.${h.id}.bad`, v: bad, how: 'mean' }],
-      },
-      t,
-    )
-  assert.deepEqual(read(T0, 40), [], 'no week to compare with yet')
-  for (let d = 1; d <= 3; d++) read(T0 + d * DAY, 12)
-  const t = T0 + 4 * DAY
-  assert.equal(read(t, 20).length, 0, 'above 15%, but near its usual')
-  const [i] = read(t + 10 * MIN, 45)
-  assert.match(i!.title, /^GPS is poor on 45% of aircraft near .*, usually \d+%$/)
-  assert.deepEqual(read(t + 20 * MIN, 50), [])
-  assert.ok(read(t + 30 * MIN, 5)[0]!.end)
-})
-test('an emptying sky needs three days of the same hour, two looks, and a whole world that is as usual', () => {
-  const b = book(),
-    f = feed('skies')
-  const read = (t: number, ir: number, all = 9000) =>
-    b.took(f, '', { part: { t: iso(t), all, cc: { IR: ir, FR: 500 }, th: {} } }, t)
-  for (let d = 0; d < 3; d++) assert.deepEqual(read(T0 + d * DAY, 100), [])
-  const t = T0 + 3 * DAY
-  assert.deepEqual(read(t, 10), [], 'one look')
-  const [i] = read(t + 2 * MIN, 10)
-  assert.equal(i!.title, 'The sky over Iran is emptying: 10 aircraft, usually 100 at this hour')
-  assert.equal(i!.th, 'iran')
-  assert.deepEqual(read(t + 4 * MIN, 5), [])
-  assert.ok(read(t + 6 * MIN, 90)[0]!.end)
-  const c = new Book(JSON.parse(JSON.stringify(b.s)), KEYS)
-  c.took(f, '', { part: { t: iso(t), all: 3000, cc: { IR: 10 }, th: {} } }, t + 8 * MIN)
-  assert.deepEqual(
-    c.took(f, '', { part: { t: iso(t), all: 3000, cc: { IR: 10 }, th: {} } }, t + 10 * MIN),
-    [],
-    'the source lost two thirds of the world',
-  )
 })
 test('a place that burned on two earlier days is an old fire', () => {
   const b = book()

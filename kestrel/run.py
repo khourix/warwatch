@@ -27,6 +27,7 @@ import dashboard  # noqa: E402
 import engine  # noqa: E402
 import extras  # noqa: E402
 import geo  # noqa: E402
+import livelane  # noqa: E402
 import model  # noqa: E402
 import scoring  # noqa: E402
 import share  # noqa: E402
@@ -417,6 +418,7 @@ def main():
     over = ex.pop("budget", [])
     if not a.demo:
         ex.setdefault("errors", []).extend(collect.long_down)
+        ex["errors"].extend(livelane.read())      # the live lane's health and its last whole day, filed and never scored
         try:     # map layers that ran out of their budgets, in the same ledger as the series
             log_budgets([("build",) + tuple(r) for r in over], dt.datetime.now(dt.timezone.utc))
         except Exception as e:

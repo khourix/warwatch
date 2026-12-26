@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Popover, usePopover } from '../components/popover'
 import { parseGen, type Brief, type Route } from '../data/data'
+import { feedsSay, laneOn, useLiveLane } from '../data/livelane'
 import { usePrefs, fmtTime } from './settings'
 import { fmtAsOf, Lnk } from '../components/ui'
 
@@ -118,6 +119,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
               <span className="num text-fg">{sources.length}</span>
             </p>
           )}
+          {laneOn && open && <LiveLine />}
         </div>
         <div className="shrink-0 border-t border-line px-4 py-2 text-xs">
           <Lnk
@@ -133,6 +135,18 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
         </div>
       </Popover>
     </div>
+  )
+}
+
+/* the live lane's feeds (data/livelane.ts), which run beside the 30-minute data */
+function LiveLine() {
+  const lane = useLiveLane(),
+    f = lane && feedsSay(lane.live.feeds)
+  return (
+    <p className="flex justify-between gap-3 py-1 text-xs">
+      <span className="text-fg2">Live feeds being read</span>
+      <span className="num text-fg">{!f ? 'connecting' : lane.lost ? 'line down' : `${f.live} of ${f.of}`}</span>
+    </p>
   )
 }
 

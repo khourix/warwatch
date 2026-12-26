@@ -20,6 +20,7 @@ import {
 import {
   airportState,
   findMark,
+  isLane,
   kindOfMark,
   markName,
   marksOf,
@@ -27,14 +28,16 @@ import {
   nearMark,
   placeOfShip,
   typeOf,
+  type LaneKind,
   type Mark,
   type MarkFiles,
 } from '../data/marks'
 import type { MarkKind } from '../app/address'
+import { laneOn, mapNow, marksIn, useLiveLaneMap } from '../data/livelane'
 import { fmtAlt, fmtSpeed, fmtTime, usePrefs } from '../app/settings'
 import { copernicusUrl, fireImages, worldviewUrl, type SatImage } from '../map/sat'
 import { NAME } from '../data/brand'
-import { Tabs } from '../components/ui'
+import { fmtAsOf, Tabs } from '../components/ui'
 import { plainDates } from '../pages/ground'
 import { Card, CardNote, PlacePage, useHeadFocus } from './page'
 import { apart, MarkRows, reach } from './markrows'
@@ -52,6 +55,9 @@ const KIND_WORD: { [K in MarkKind]: string } = {
   flight: 'Airline flight',
   dark: 'Ships gone dark',
   loiter: 'Ship waiting at sea',
+  siren: 'Siren or air raid, live',
+  hot: 'Fresh heat, live',
+  fight: 'Fighting in the news, live',
 }
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
@@ -80,12 +86,21 @@ export function MarkPage({
   phone?: boolean
 }) {
   const kind = kindOfMark(id)
-  const live = useLiveMap(kind !== 'ship' && kind !== 'alert'),
+  const onLane = isLane(kind),
+    lane = useLiveLaneMap()
+  const live = useLiveMap(!onLane && kind !== 'ship' && kind !== 'alert'),
     ships = useShips(kind === 'ship'),
     alerts = useAlerts(kind === 'alert')
   const q = kind === 'ship' ? ships : kind === 'alert' ? alerts : live
-  const files: MarkFiles = { live: live.data, ships: ships.data?.reports, alerts: alerts.data?.alerts }
-  const found = findMark(id, files)
+  const files: MarkFiles = {
+    live: mapNow(live.data, lane),
+    ships: ships.data?.reports,
+    alerts: alerts.data?.alerts,
+    lane: marksIn(lane),
+  }
+  /* with the live lane switched off, or its line down, none of its marks is there */
+  const hit = findMark(id, files),
+    found = hit === undefined && onLane && (!laneOn || lane?.lost) ? null : hit
   /* one that newer data no longer has stays as it was last known while its page is open */
   const known = useRef<Mark | null>(null)
   if (found) known.current = found
@@ -197,7 +212,28 @@ export function Body({ m, ...p }: BodyProps) {
       return <Dark m={m} {...p} />
     case 'loiter':
       return <Loiter m={m} {...p} />
+    default:
+      return <Now m={m} {...p} />
   }
+}
+/* a mark of the live lane: what it is, when, where and who says so, and what it can't tell */
+function Now({ m }: { m: Mark<LaneKind> }) {
+  const { prefs } = usePrefs()
+  const x = m.x
+  return (
+    <>
+      <Says text={`${x.line}.`}>{x.note && <CardNote>{x.note}</CardNote>}</Says>
+      <RowsCard
+        title="Where this is from"
+        rows={[
+          [m.kind === 'siren' ? 'Since' : 'Time', <span className="num">{fmtAsOf(x.t, prefs.tz)}</span>],
+          ...x.facts,
+          position(x.ll, m.kind === 'siren' && !x.id.startsWith('tz-') ? 0 : 2),
+          ['Source', x.url && /^https?:/.test(x.url) ? <Outside href={x.url}>{x.src}</Outside> : x.src],
+        ]}
+      />
+    </>
+  )
 }
 /* what it is, in a sentence, with anything else that belongs to it under that */
 const Says = ({ text, children }: { text: ReactNode; children?: ReactNode }) => (

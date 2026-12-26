@@ -26,6 +26,7 @@ import { AttacksCard, Bettors, NextFourWeeks, warnColour } from './warning'
 import { AdviceCard, AlertsCard, SightCard } from './context'
 import { FarLine } from './farrow'
 import { AttackedCard, ShipsCard } from './lane'
+import { LiveKit } from './livekit'
 import { CountryRows, TheatreRows } from './placerows'
 import { DistanceScale } from './signal'
 import { PassCard } from './site'
@@ -450,6 +451,7 @@ export function PanelKit({ part, h }: { part: string; h: string }) {
           />
           <EventDays days={[[DAY, []]]} today={DAY} brief={BRIEF} live={LIVE} name={() => ''} go={go} />
         </section>
+        <LiveKit part={part} h={h} brief={BRIEF} />
         <section className={`${part} col-span-full`} aria-label="A full briefing">
           <h2 className={h}>
             R9 · A full briefing: the head over the globe, the row of its sections, its cards in columns

@@ -44,22 +44,25 @@ try {
   assert.ok(lag < 1500, `the siren took ${lag} ms`)
   down.add('api.adsb.lol/v2/mil')
   await wait(Math.max(0, until - now()))
+  while (!sockets['stream.aisstream.io'] && now() < until + 30_000) await wait(200)
+  await wait(16_000) // the round after it: what the stream said is on the map
 
   const live = await (await get('/live.json')).json(),
     health = await (await get('/health')).json()
   const all = JSON.stringify(live) + JSON.stringify(health)
-  for (const k of ['ua-key', 'firms-key', 'secret', 'ais-key', 'nms', 'Bearer'])
+  for (const k of ['ua-key', 'firms-key', 'secret', 'ais-key', 'adsb-key', 'nms', 'Bearer'])
     assert.ok(!all.includes(k), `a key leaked: ${k}`)
   assert.equal(heard[0].m, 'all')
   assert.ok(heard.slice(1).every(m => m.m === 'patch' || m.m === 'beat'))
-  assert.ok(
-    live.parts.mil.length > 0 &&
-      live.parts.sirens.length === 1 &&
-      live.parts.raids.length > 0 &&
-      live.parts.skies.all === 900,
+  assert.ok(live.parts.mil.length > 0 && live.parts.sirens.length === 1 && live.parts.raids.length > 0)
+  const { said } = sockets['stream.aisstream.io']
+  assert.equal(said.length, 1)
+  assert.deepEqual(JSON.parse(said[0]).FiltersShipMMSI, ['338000001'])
+  assert.deepEqual(
+    [live.parts.ships[0].ll, live.parts.ships[0].spd],
+    [[56.5, 26.5], 12],
+    'a binary message moves the ship',
   )
-  assert.equal(sockets['stream.aisstream.io'].said.length, 1)
-  assert.deepEqual(JSON.parse(sockets['stream.aisstream.io'].said[0]).FiltersShipMMSI, ['338000001'])
   assert.deepEqual(
     [asked['ws.tzevaadom.co.il'], asked['stream.aisstream.io'], asked['www.tzevaadom.co.il']],
     [1, 1, 1],

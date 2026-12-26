@@ -87,14 +87,6 @@ export const isWar = (text: string) => WAR.test(text) && !NOT_WAR.test(text)
 export const theatreIn = (cc: string | undefined) => (cc ? (T.theatre as Record<string, string>)[cc] : undefined)
 export const country = (cc: string) => (T.country as Record<string, string>)[cc] ?? cc
 
-/* the country a point is over, from the half-degree grid (undefined at sea) */
-export function countryAt(lat: number, lon: number): string | undefined {
-  const row = T.grid.rows[Math.min(T.grid.rows.length - 1, Math.floor((lat + 90) / T.grid.step))]
-  const c = Math.floor((lon + 180) / T.grid.step)
-  if (row)
-    for (let i = 0; i < row.length; i += 3) if (row[i]! <= c && c <= row[i + 1]!) return T.grid.codes[row[i + 2]!]
-  return undefined
-}
 export function km(a: LonLat, b: LonLat): number {
   const rad = Math.PI / 180
   const x = (b[0] - a[0]) * rad * Math.cos(((a[1] + b[1]) / 2) * rad)

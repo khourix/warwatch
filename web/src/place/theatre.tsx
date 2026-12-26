@@ -1,3 +1,4 @@
+import { LiveCard } from '../pages/livecard'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useReplay } from '../app/replay'
 import { countryOf } from '../app/pairs'
@@ -210,6 +211,7 @@ export function TheatreView({
                 <p className="font-serif text-md leading-snug text-fg">{summary(t, modelOn(brief, t))}</p>
               </Card>
             )}
+            {!rp && <LiveCard brief={brief} th={t.id} />}
             <AttacksCard t={t} phone={phone} />
             {t.question && <QuestionCard q={t.question} phone={phone} />}
             {t.warning && <Bettors w={t.warning} />}

@@ -46,6 +46,7 @@ import {
   type MarkFiles,
 } from '../data/marks'
 import { eventsOn } from '../data/events'
+import { laneOn, type LaneMark, type LaneMarks } from '../data/livelane'
 import type { MarkKind } from '../app/address'
 import type { Focus } from './sat'
 import { baseWord } from '../pages/ground'
@@ -226,6 +227,8 @@ type Pad = { top: number; bottom: number; left: number; right: number }
 type Props = {
   brief: Brief
   live?: LiveMap
+  /* the live lane's marks; undefined while it is off, lost or not heard yet */
+  lane?: LaneMarks
   route: Route
   theme: string
   wide: boolean
@@ -261,12 +264,16 @@ const MARK_ZOOM: Record<MarkKind, number> = {
   ship: 6,
   dark: 6.5,
   loiter: 6.5,
+  siren: 6,
+  hot: 7,
+  fight: 7,
   heat: 7,
   airport: 7,
 }
 /* what the Layers panel says of a mark that only today's data has */
 const PAST = 'Not kept for past days',
-  TODAY_ONLY: Layer[] = ['war', 'aircraft', 'ships', 'dark', 'airports', 'warnings']
+  TODAY_ONLY: Layer[] = ['war', 'aircraft', 'ships', 'dark', 'airports', 'warnings', 'sirens', 'hot', 'fighting']
+const LIVE_ONLY: Layer[] = ['sirens', 'hot', 'fighting']
 /* the layer that draws each kind of mark (layers.ts) */
 const LAYER_OF: Record<MarkKind, Layer> = {
   ship: 'incidents',
@@ -279,8 +286,12 @@ const LAYER_OF: Record<MarkKind, Layer> = {
   flight: 'aircraft',
   dark: 'dark',
   loiter: 'dark',
+  siren: 'sirens',
+  hot: 'hot',
+  fight: 'fighting',
 }
 const PICKABLE = [
+  'sirens',
   'incidents-n',
   'aircraft-cluster',
   'bases-q-cluster',
@@ -296,6 +307,8 @@ const PICKABLE = [
   'loitering',
   'dark',
   'alerts',
+  'hot',
+  'fighting',
 ] as const
 /* how far from its middle each mark still answers, in px; a site or a report wins over a passing aircraft by being larger */
 const SIZE: Record<string, number> = {
@@ -306,6 +319,7 @@ const SIZE: Record<string, number> = {
   fires: 7,
   dark: 4,
   aircraft: 7,
+  sirens: 9,
 }
 const SHIFT: Record<string, number> = { diversions: 11 } // px a layer's icon sits up and right of its point (icon-offset × icon-size)
 const coarsePointer = () => matchMedia('(pointer: coarse)').matches
@@ -313,6 +327,7 @@ const coarsePointer = () => matchMedia('(pointer: coarse)').matches
 export function MapView({
   brief: today,
   live,
+  lane,
   route,
   theme,
   wide,
@@ -399,8 +414,8 @@ export function MapView({
   const alerts = useAlerts(!wall || kind === 'alert').data,
     ships = useShips(true).data
   const files = useMemo<MarkFiles>(
-    () => ({ live, ships: ships?.reports, alerts: alerts?.alerts }),
-    [live, ships, alerts],
+    () => ({ live, ships: ships?.reports, alerts: alerts?.alerts, lane }),
+    [live, ships, alerts, lane],
   )
   const filesRef = useRef(files)
   filesRef.current = files
@@ -996,6 +1011,10 @@ export function MapView({
     put('diversions', 'flight', d => ({ tb: d.kind === 'turnback' ? 1 : 0 }), onDay)
     put('dark', 'dark', x => ({ n: x.count }))
     put('loitering', 'loiter')
+    const now = (x: LaneMark) => ({ now: x.now ? 1 : 0, il: x.id.startsWith('tz-') ? 1 : 0 })
+    put('sirens', 'siren', now)
+    put('hot', 'hot')
+    put('fighting', 'fight')
   }, [live, files, bases, ready, day, selBase, listed])
 
   /* the UK Navy's reports on ships, as far back as the reader asked, or on a past day the week up to it: age is in days before the day
@@ -1533,7 +1552,8 @@ export function MapView({
             ? Object.fromEntries(TODAY_ONLY.map(k => [k, PAST]))
             : {
                 war: `${n(atWar.length)} countries, whatever the next four weeks say`,
-                aircraft: `${n(live.aircraft.length + live.squawks.length)} heard in the last hour`,
+                aircraft: `${n(live.aircraft.length + live.squawks.length)} heard ${lane?.mil ? 'in the last minute' : 'in the last hour'}`,
+                ...(lane?.says ?? (laneOn ? Object.fromEntries(LIVE_ONLY.map(k => [k, 'The live line is down'])) : {})),
                 ships: `${n(live.ships.length)}, from the weekly fleet tracker`,
                 dark: `${n((live.darkShips ?? []).reduce((a, x) => a + (x.count || 1), 0))} seen on radar with no transponder`,
                 airports: `${n((live.airports ?? []).length)}, orange where departures fell`,
@@ -1549,13 +1569,17 @@ export function MapView({
     ),
   }
   /* what the key lists: the marks that are on the map now */
+  const sounds = lane?.siren.some(s => s.now)
   const marksOn = LAYERS.filter(
     ([k]) =>
       k !== 'names' &&
       showing[k] &&
       !(day && TODAY_ONLY.includes(k)) &&
       (k === 'incidents' ? reports.length > 0 : k === 'war' ? atWar.length > 0 : true),
-  ).map(l => l[0])
+  )
+    .map(l => l[0])
+    /* a siren that sounds now comes before the marks that may not fit */
+    .sort((a, b) => (sounds ? Number(b === 'sirens') - Number(a === 'sirens') : 0))
   const ctl =
     'grid h-8 w-8 max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
 

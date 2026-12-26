@@ -36,7 +36,7 @@ satellite imagery by area. Each needs a call per country, so each needs a rotati
 limits (SAM.gov about 10 a day; BigQuery inside the free tier).
 
 **D. Tied to one place.** Israel's and Ukraine's alert sirens, DeepState and WarSpotting, hormuz.now, the
-base imagery, the Pentagon pizza index. These cannot widen; each stays on its own country's page.
+base imagery, the pizza places by the Pentagon. These cannot widen; each stays on its own country's page.
 
 ## The phases
 

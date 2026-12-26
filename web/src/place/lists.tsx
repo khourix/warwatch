@@ -27,6 +27,7 @@ import { KM_PER_MILE, marksOf, milesBetween, type Mark } from '../data/marks'
 import { capital, isStrong, plural, where } from '../data/signalwords'
 import type { ListName } from '../app/address'
 import { ageWords, lateAfter, StatusBar, StatusRows, useAge } from '../app/health'
+import { LiveFeeds } from '../pages/livecard'
 import { useParam } from '../app/param'
 import { LIST_TITLE } from '../app/routes'
 import { fmtTime, usePrefs } from '../app/settings'
@@ -476,6 +477,7 @@ function DataHealth(p: Props) {
           )}
         </Card>
       )}
+      <LiveFeeds />
       <Card id="updates" title="How often sources update">
         {rec.data ? (
           <ul className="grid gap-3">
